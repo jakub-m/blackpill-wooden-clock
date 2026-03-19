@@ -1,0 +1,3 @@
+default:
+    cargo check --workspace
+    cargo test --workspace
