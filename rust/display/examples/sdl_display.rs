@@ -1,6 +1,6 @@
 use embedded_graphics::{
     mono_font::{ascii::FONT_6X10, MonoTextStyle},
-    pixelcolor::BinaryColor,
+    pixelcolor::{BinaryColor, Rgb888},
     prelude::*,
     text::Text,
 };
@@ -58,14 +58,6 @@ mod menu {
         fn get_current_state(&self) -> &MenuNode<State, Output> {
             self.states.get(self.current.0).unwrap() // TODO no unwrap. Add "must use result".
         }
-        //
-        //        match n {
-        //            NodeOption::None => {}
-        //            NodeOption::Action(action) => action.act(),
-        //            NodeOption::Node(node) => self.current = node,
-        //        }
-        //    }
-        //}
     }
 
     pub enum OnChange<State> {
@@ -93,7 +85,7 @@ mod menu {
 }
 
 mod state_id {
-    incremental_consts!(START, N);
+    incremental_consts!(FOO, BAR, N);
 }
 
 fn main() {
@@ -103,26 +95,40 @@ fn main() {
         *i = *i + 1
     }
     fn decrement(i: &mut usize) {
-        *i = *i - 1
+        if *i > 0 {
+            *i = *i - 1
+        }
     }
 
-    let start = MenuNode {
+    let node_foo = MenuNode {
         on_left: OnChange::Action(decrement),
         on_right: OnChange::Action(increment),
-        on_switch: OnChange::None,
+        on_switch: OnChange::State(StateId(state_id::BAR)),
         draw: |i: &usize, display: &mut Disp| {
             let text_style = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
-            Text::new(&format!("{i}"), Point::new(0, 16), text_style)
+            Text::new(&format!(".{i}"), Point::new(0, 16), text_style)
+                .draw(display)
+                .unwrap();
+        },
+    };
+    let node_bar = MenuNode {
+        on_left: OnChange::Action(increment),
+        on_right: OnChange::Action(decrement),
+        on_switch: OnChange::State(StateId(state_id::FOO)),
+        draw: |i: &usize, display: &mut Disp| {
+            let text_style = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
+            Text::new(&format!("!{i}"), Point::new(0, 16), text_style)
                 .draw(display)
                 .unwrap();
         },
     };
 
-    let mut states: [&MenuNode<usize, Disp>; state_id::N] = [&start];
-    states[state_id::START] = &start;
+    let mut states: [&MenuNode<usize, Disp>; state_id::N] = [&node_foo; state_id::N];
+    states[state_id::FOO] = &node_foo;
+    states[state_id::BAR] = &node_bar;
     let mut menu = Menu::<usize, Disp, _> {
         states,
-        current: StateId(state_id::START),
+        current: StateId(state_id::FOO),
     };
     let mut display: Disp = SimulatorDisplay::<BinaryColor>::new(Size::new(128, 64));
 
@@ -132,7 +138,10 @@ fn main() {
     //    .unwrap();
 
     let output_settings = OutputSettingsBuilder::new()
-        .theme(BinaryColorTheme::OledBlue)
+        .theme(BinaryColorTheme::Custom {
+            color_off: Rgb888::new(12, 13, 19),
+            color_on: Rgb888::new(144, 245, 74),
+        })
         .scale(4)
         .build();
 
