@@ -12,50 +12,77 @@ use embedded_graphics_simulator::{
 use display::menu::*;
 
 mod state_id {
-    display::incremental_consts!(FOO, BAR, N);
+    display::incremental_consts!(APPLE, ORANGE, N);
+}
+
+struct AppState {
+    apples: usize,
+    oranges: usize,
+}
+
+impl AppState {
+    fn new() -> Self {
+        AppState {
+            apples: 0,
+            oranges: 0,
+        }
+    }
 }
 
 fn main() {
     type Disp = SimulatorDisplay<BinaryColor>;
-    let mut app_state: usize = 0;
-    fn increment(i: &mut usize) {
-        *i = *i + 1
+
+    let mut app_state = AppState::new();
+    fn dec_apples(s: &mut AppState) {
+        if s.apples > 0 {
+            s.apples = s.apples - 1;
+        }
     }
-    fn decrement(i: &mut usize) {
-        if *i > 0 {
-            *i = *i - 1
+    fn inc_apples(s: &mut AppState) {
+        if s.apples < 100 {
+            s.apples = s.apples + 1;
+        }
+    }
+    fn dec_oranges(s: &mut AppState) {
+        if s.oranges > 0 {
+            s.oranges = s.oranges - 1;
+        }
+    }
+    fn inc_oranges(s: &mut AppState) {
+        if s.oranges < 100 {
+            s.oranges = s.oranges + 1;
         }
     }
 
-    let node_foo = MenuNode {
-        on_left: OnChange::Action(decrement),
-        on_right: OnChange::Action(increment),
-        on_switch: OnChange::State(StateId(state_id::BAR)),
-        draw: |i: &usize, display: &mut Disp| {
+    let node_apples = MenuNode {
+        on_left: OnChange::Action(dec_apples),
+        on_right: OnChange::Action(inc_apples),
+        on_switch: OnChange::State(StateId(state_id::ORANGE)),
+        draw: |s: &AppState, display: &mut Disp| {
             let text_style = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
-            Text::new(&format!(".{i}"), Point::new(0, 16), text_style)
+            Text::new(&format!("A{}", s.apples), Point::new(0, 16), text_style)
                 .draw(display)
                 .unwrap();
         },
     };
-    let node_bar = MenuNode {
-        on_left: OnChange::Action(increment),
-        on_right: OnChange::Action(decrement),
-        on_switch: OnChange::State(StateId(state_id::FOO)),
-        draw: |i: &usize, display: &mut Disp| {
+    let node_oranges = MenuNode {
+        on_left: OnChange::Action(dec_oranges),
+        on_right: OnChange::Action(inc_oranges),
+        on_switch: OnChange::State(StateId(state_id::APPLE)),
+        draw: |s: &AppState, display: &mut Disp| {
             let text_style = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
-            Text::new(&format!("!{i}"), Point::new(0, 16), text_style)
+            Text::new(&format!("O{}", s.oranges), Point::new(0, 16), text_style)
                 .draw(display)
                 .unwrap();
         },
     };
 
-    let mut states: [&MenuNode<usize, Disp>; state_id::N] = [&node_foo; state_id::N];
-    states[state_id::FOO] = &node_foo;
-    states[state_id::BAR] = &node_bar;
-    let mut menu = Menu::<usize, Disp, _> {
+    let mut states: [&MenuNode<AppState, Disp>; state_id::N] = [&node_apples; state_id::N];
+    states[state_id::APPLE] = &node_apples;
+    states[state_id::ORANGE] = &node_oranges;
+    let mut menu = Menu::<AppState, Disp, _> {
         states,
-        current: StateId(state_id::FOO),
+        current: StateId(state_id::APPLE),
     };
     let mut display: Disp = SimulatorDisplay::<BinaryColor>::new(Size::new(128, 64));
 
