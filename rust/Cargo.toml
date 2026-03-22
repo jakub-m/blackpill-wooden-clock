@@ -1,3 +1,3 @@
 [workspace]
-members = ["display", "display_test"]
+members = ["display"]
 resolver = "2"
