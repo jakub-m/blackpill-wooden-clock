@@ -2,6 +2,7 @@ use embedded_graphics::{
     mono_font::{ascii::FONT_6X10, MonoTextStyle},
     pixelcolor::{BinaryColor, Rgb888},
     prelude::*,
+    primitives::{Polyline, PrimitiveStyle},
     text::Text,
 };
 use embedded_graphics_simulator::{
@@ -14,6 +15,9 @@ use display::menu::*;
 mod state_id {
     display::incremental_consts!(APPLE, ORANGE, N);
 }
+
+const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
+const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
 
 struct AppState {
     apples: usize,
@@ -59,12 +63,26 @@ fn main() {
         on_right: OnChange::Action(inc_apples),
         on_switch: OnChange::State(StateId(state_id::ORANGE)),
         draw: |s: &AppState, display: &mut Disp| {
-            let text_style = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
-            Text::new(&format!("A{}", s.apples), Point::new(0, 16), text_style)
+            let font = &FONT_6X10;
+            let h = font.character_size.width as i32;
+            let h2 = h / 2;
+            let w = font.character_size.height as i32;
+            let w2 = w / 2;
+            let w4 = w / 4;
+            let text_style = MonoTextStyle::new(font, BinaryColor::On);
+            let text = format!("A{}", s.apples);
+            let point = Point::new(16, 16);
+            Text::new(&text, point, text_style).draw(display).unwrap();
+            let line_style = PrimitiveStyle::with_stroke(BinaryColor::On, 1);
+            let p = |x, y| Point::new(x, y);
+            Polyline::new(&[p(w4 * 0, h), p(w4 * 1, h), p(w4, 0), p(w4 * 2, 0)])
+                .translate(point + p(-w2 - w4, -h + h / 4))
+                .into_styled(line_style)
                 .draw(display)
                 .unwrap();
         },
     };
+
     let node_oranges = MenuNode {
         on_left: OnChange::Action(dec_oranges),
         on_right: OnChange::Action(inc_oranges),
@@ -93,8 +111,8 @@ fn main() {
 
     let output_settings = OutputSettingsBuilder::new()
         .theme(BinaryColorTheme::Custom {
-            color_off: Rgb888::new(12, 13, 19),
-            color_on: Rgb888::new(144, 245, 74),
+            color_off: GREEN_BG,
+            color_on: GREEN,
         })
         .scale(4)
         .build();
