@@ -10,8 +10,8 @@ use embedded_graphics_simulator::{
     Window,
 };
 
-use display::{menu::*, widgets::VerticalMenu};
 use display::widgets::HorizontalMenu;
+use display::{menu::*, widgets::VerticalMenu};
 
 mod state_id {
     display::incremental_consts!(APPLE, ORANGE, N);
@@ -59,41 +59,35 @@ fn main() {
         }
     }
 
-
-    let vertical_menu = VerticalMenu{
+    let vertical_menu = VerticalMenu {
         font: &ascii::FONT_8X13,
-        texts: &["alarm", "date", "time"],
-    }
+        texts: &["ALARM", "DATE", "TIME"],
+    };
 
+    let draw_apples = |_s: &AppState, display: &mut Disp| {
+        vertical_menu.draw(display).unwrap();
+    };
     let node_apples = MenuNode {
         on_left: OnChange::Action(dec_apples),
         on_right: OnChange::Action(inc_apples),
         on_switch: OnChange::State(StateId(state_id::ORANGE)),
-        draw: |s: &AppState, display: &mut Disp| {
-            //let text = format!("ALARM {}", s.apples);
-            //let horizontal_menu = HorizontalMenu {
-            //    text: &text,
-            //    font: &ascii::FONT_8X13,
-            //    point: Point::new(30, 30),
-            //};
-            //horizontal_menu.draw(display).unwrap();
-            vertical_menu.draw(display).unwrap();
-        },
+        draw: &draw_apples,
     };
 
+    let draw_oranges = |s: &AppState, display: &mut Disp| {
+        let text_style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
+        Text::new(&format!("O{}", s.oranges), Point::new(0, 16), text_style)
+            .draw(display)
+            .unwrap();
+    };
     let node_oranges = MenuNode {
         on_left: OnChange::Action(dec_oranges),
         on_right: OnChange::Action(inc_oranges),
         on_switch: OnChange::State(StateId(state_id::APPLE)),
-        draw: |s: &AppState, display: &mut Disp| {
-            let text_style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
-            Text::new(&format!("O{}", s.oranges), Point::new(0, 16), text_style)
-                .draw(display)
-                .unwrap();
-        },
+        draw: &draw_oranges,
     };
 
-    let mut states: [&MenuNode<AppState, Disp>; state_id::N] = [&node_apples; state_id::N];
+    let mut states: [&MenuNode<'_, AppState, Disp>; state_id::N] = [&node_apples; state_id::N];
     states[state_id::APPLE] = &node_apples;
     states[state_id::ORANGE] = &node_oranges;
     let mut menu = Menu::<AppState, Disp, _> {

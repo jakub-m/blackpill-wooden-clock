@@ -60,7 +60,7 @@ impl<'a> Drawable for VerticalMenu<'a> {
         let total_offset = Point::new(0, 0);
         let h_space = 0;
         for (i, text) in self.texts.iter().enumerate() {
-            let point = Point::new(0, (font_size.height as i32 + h_space) * i as i32);
+            let point = Point::new(0, (font_size.height as i32 + h_space) * (i + 1) as i32);
             Text::new(text, point, text_style).draw(display)?;
         }
         Ok(())
