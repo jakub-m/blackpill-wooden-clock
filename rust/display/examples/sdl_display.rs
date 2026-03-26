@@ -61,7 +61,9 @@ fn main() {
 
     let vertical_menu = VerticalMenu {
         font: &ascii::FONT_8X13,
-        texts: &["ALARM", "DATE", "TIME"],
+        texts: &[
+            "ALARM", "DATE", "TIME", "DISPLAY", "SOUND", "TIMEZONE", "LOGS",
+        ],
     };
 
     let draw_apples = |_s: &AppState, display: &mut Disp| {
@@ -101,7 +103,7 @@ fn main() {
             color_off: GREEN_BG,
             color_on: GREEN,
         })
-        .scale(1)
+        .scale(2)
         .build();
 
     let mut window = Window::new("SSD1309", &output_settings);
