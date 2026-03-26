@@ -39,3 +39,30 @@ impl<'a> Drawable for HorizontalMenu<'a> {
         Ok(())
     }
 }
+
+/// Print a vertical list of selectable options. The selected option is centered.
+pub struct VerticalMenu<'a> {
+    pub texts: &'a [&'a str],
+    pub font: &'a MonoFont<'a>,
+}
+
+impl<'a> Drawable for VerticalMenu<'a> {
+    type Color = BinaryColor;
+    type Output = ();
+
+    fn draw<D>(&self, display: &mut D) -> Result<Self::Output, D::Error>
+    where
+        D: DrawTarget<Color = Self::Color>,
+    {
+        let display_size = display.bounding_box().size;
+        let font_size = self.font.character_size;
+        let text_style = MonoTextStyle::new(self.font, BinaryColor::On);
+        let total_offset = Point::new(0, 0);
+        let h_space = 0;
+        for (i, text) in self.texts.iter().enumerate() {
+            let point = Point::new(0, (font_size.height as i32 + h_space) * i as i32);
+            Text::new(text, point, text_style).draw(display)?;
+        }
+        Ok(())
+    }
+}

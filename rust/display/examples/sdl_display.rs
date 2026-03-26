@@ -10,7 +10,7 @@ use embedded_graphics_simulator::{
     Window,
 };
 
-use display::menu::*;
+use display::{menu::*, widgets::VerticalMenu};
 use display::widgets::HorizontalMenu;
 
 mod state_id {
@@ -59,18 +59,25 @@ fn main() {
         }
     }
 
+
+    let vertical_menu = VerticalMenu{
+        font: &ascii::FONT_8X13,
+        texts: &["alarm", "date", "time"],
+    }
+
     let node_apples = MenuNode {
         on_left: OnChange::Action(dec_apples),
         on_right: OnChange::Action(inc_apples),
         on_switch: OnChange::State(StateId(state_id::ORANGE)),
         draw: |s: &AppState, display: &mut Disp| {
-            let text = format!("ALARM {}", s.apples);
-            let horizontal_menu = HorizontalMenu {
-                text: &text,
-                font: &ascii::FONT_8X13,
-                point: Point::new(30, 30),
-            };
-            horizontal_menu.draw(display).unwrap();
+            //let text = format!("ALARM {}", s.apples);
+            //let horizontal_menu = HorizontalMenu {
+            //    text: &text,
+            //    font: &ascii::FONT_8X13,
+            //    point: Point::new(30, 30),
+            //};
+            //horizontal_menu.draw(display).unwrap();
+            vertical_menu.draw(display).unwrap();
         },
     };
 
