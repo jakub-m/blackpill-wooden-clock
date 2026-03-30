@@ -1,5 +1,5 @@
 (fp_lib_table
 	(version 7)
-	(lib (name "MikiansFootprints") (type "KiCad") (uri "/Users/mikiansj/Private/Coding/wooden-clock/kicad") (options "") (descr ""))
 	(lib (name "MikiansFootprints") (type "KiCad") (uri "${KIPRJMOD}/MikiansFootprints.pretty") (options "") (descr ""))
+	(lib (name "STM32Footprints") (type "KiCad") (uri "${KIPRJMOD}/Kicad-STM32/Footprints") (options "") (descr ""))
 )
