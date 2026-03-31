@@ -141,6 +141,56 @@ def _(fs, np, plt, sd, sos):
     ax_f.set_ylabel("Magnitude")
     ax_f.set_title("FFT of filtered sigma-delta signal")
     fig5
+    return sd_filtered,
+
+
+@app.cell
+def _(f1, fs, np, sd_filtered):
+    fft_vals = np.fft.rfft(sd_filtered)
+    freqs_snr = np.fft.rfftfreq(len(sd_filtered), d=1 / fs)
+    f1_bin = int(np.argmin(np.abs(freqs_snr - f1)))
+    # Include one neighbor on each side to capture spectral leakage at f1
+    signal_bins = set(range(max(0, f1_bin - 1), min(len(fft_vals), f1_bin + 2)))
+    signal_power = sum(np.abs(fft_vals[b]) ** 2 for b in signal_bins)
+    noise_power = sum(np.abs(fft_vals[b]) ** 2 for b in range(len(fft_vals)) if b not in signal_bins)
+    snr_db = 10 * np.log10(signal_power / noise_power) if noise_power > 0 else float("inf")
+    # Standard ENOB formula derived from ideal ADC SNR = 6.02*N + 1.76 dB
+    enob = (snr_db - 1.76) / 6.02
+    return enob, snr_db
+
+
+@app.cell
+def _(enob, f1, mo, snr_db):
+    osr_note = "OSR = fs / (2·f1) — roughly **5 extra bits per decade** of oversampling"
+    explanation = mo.md(
+        f"## How this decoder works\n\n"
+        "**Sigma-delta encoding** converts the analog sine wave into a 1-bit stream (±1) "
+        "by running a feedback loop: at each clock tick the input is added to an accumulator, "
+        "the sign of the accumulator is output as the bit, and that bit is subtracted back — "
+        "keeping the accumulator bounded and forcing the *average* bit density to track the input amplitude.\n\n"
+        "**Decoding = low-pass filtering.** The high-frequency content of the 1-bit stream is "
+        "quantisation noise that the modulator deliberately shaped away from the signal band (noise shaping). "
+        f"The Butterworth filter passes the signal at **f1 = {f1} Hz** and rejects everything above the cutoff.\n\n"
+        "**SNR and ENOB** are measured empirically from the FFT of the filtered output:\n\n"
+        "- Signal power = energy in the FFT bin(s) at f1\n"
+        "- Noise power = energy in all other bins\n"
+        "- SNR = 10 · log₁₀(P_signal / P_noise)\n"
+        "- ENOB = (SNR − 1.76) / 6.02  (same formula as for an ideal N-bit ADC)\n\n"
+        "**What the knobs do**\n\n"
+        "| Parameter | Effect |\n"
+        "|-----------|--------|\n"
+        "| Higher fs (oversampling ratio) | More noise pushed out of band → higher SNR |\n"
+        "| Higher filter order | Steeper rolloff → more noise rejected → higher SNR |\n"
+        "| Lower cutoff | Narrower passband → less noise, but must stay above f1 |\n\n"
+        f"A first-order sigma-delta at {osr_note}."
+    )
+    mo.vstack([
+        mo.hstack([
+            mo.stat(value=f"{snr_db:.1f} dB", label="SNR"),
+            mo.stat(value=f"{enob:.2f} bits", label="ENOB"),
+        ]),
+        explanation,
+    ])
 
 
 if __name__ == "__main__":
