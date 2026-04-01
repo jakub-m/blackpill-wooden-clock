@@ -10,7 +10,6 @@ use embedded_graphics_simulator::{
     Window,
 };
 
-use display::widgets::HorizontalMenu;
 use display::{menu::*, widgets::VerticalMenu};
 
 mod state_id {
@@ -20,33 +19,20 @@ mod state_id {
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
 
-struct AppState {
+struct AppState<'a> {
     apples: usize,
     oranges: usize,
-}
-
-impl AppState {
-    fn new() -> Self {
-        AppState {
-            apples: 0,
-            oranges: 0,
-        }
-    }
+    menu: &'a mut VerticalMenu<'a>,
 }
 
 fn main() {
     type Disp = SimulatorDisplay<BinaryColor>;
 
-    let mut app_state = AppState::new();
     fn dec_apples(s: &mut AppState) {
-        if s.apples > 0 {
-            s.apples = s.apples - 1;
-        }
+        s.menu.change_selection(display::widgets::Dir::Prev);
     }
     fn inc_apples(s: &mut AppState) {
-        if s.apples < 100 {
-            s.apples = s.apples + 1;
-        }
+        s.menu.change_selection(display::widgets::Dir::Next);
     }
     fn dec_oranges(s: &mut AppState) {
         if s.oranges > 0 {
@@ -59,12 +45,12 @@ fn main() {
         }
     }
 
-    let vertical_menu = VerticalMenu {
-        font: &ascii::FONT_8X13,
-        texts: &[
+    let mut vertical_menu = VerticalMenu::new(
+        &ascii::FONT_8X13,
+        &[
             "ALARM", "DATE", "TIME", "DISPLAY", "SOUND", "TIMEZONE", "LOGS",
         ],
-    };
+    );
 
     let draw_apples = |_s: &AppState, display: &mut Disp| {
         vertical_menu.draw(display).unwrap();
@@ -108,6 +94,11 @@ fn main() {
 
     let mut window = Window::new("SSD1309", &output_settings);
 
+    let mut app_state = AppState {
+        apples: 0,
+        oranges: 0,
+        menu: &mut vertical_menu,
+    };
     menu.draw(&app_state, &mut display);
 
     'running: loop {
