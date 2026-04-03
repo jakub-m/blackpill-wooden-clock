@@ -290,5 +290,35 @@ def __(fig4):
     fig4
 
 
+@app.cell
+def __(bitstream_stepped, f1, f2, mo, wavetable_step, x_range):
+    import pathlib as _pathlib
+
+    save_path_input = mo.ui.text(
+        value=str(_pathlib.Path.cwd() / "out.txt"),
+        label="Save path",
+        full_width=True,
+    )
+
+    def _do_save(_value):
+        _dt = 1 / f2
+        _bits = ((bitstream_stepped + 1) / 2).astype(int)
+        _path = _pathlib.Path(save_path_input.value.strip())
+        _val_mul = 5
+        with open(_path, "w") as _f:
+            _f.write("# sigma-delta bitstream\n")
+            _f.write(
+                f"# f1 = {f1} Hz, oversampling = {f2 / f1:.0f}, wavetable_step = {wavetable_step}, x_range = {x_range} cycles\n"
+            )
+            _dt_human = f"{_dt * 1e3:.6g} ms" if _dt >= 1e-3 else f"{_dt * 1e6:.6g} us"
+            _f.write(f"# sampling interval = {_dt_human}  ({1 / _dt:.2f} Hz)\n")
+            _f.write(f"# values: 0 = low, {_val_mul} = high\n")
+            for _b in _bits:
+                _f.write(f"{_b * _val_mul}\n")
+
+    save_button = mo.ui.button(label="Save signal", on_change=_do_save)
+    mo.hstack([save_path_input, save_button])
+
+
 if __name__ == "__main__":
     app.run()

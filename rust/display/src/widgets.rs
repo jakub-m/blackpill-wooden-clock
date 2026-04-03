@@ -105,9 +105,10 @@ impl<'a> Drawable for VerticalMenu<'a> {
             let point = Point::new(0, ((font_size.height + h_space) * (i as u32 + 1)) as i32);
             match self.selected {
                 Some(selected) if selected == i => {
-                    let rect_h = font_size.height;
-                    let rect_w = (font_size.width + h_space) * text.len() as u32;
-                    Rectangle::new(point, Size::new(rect_w, rect_h))
+                    let rect_h = font_size.height + 1;
+                    let rect_w = font_size.width * text.len() as u32;
+                    let point0 = Point::new(0, (font_size.height * i as u32 + 2) as i32);
+                    Rectangle::new(point0, Size::new(rect_w, rect_h))
                         .into_styled(
                             PrimitiveStyleBuilder::new()
                                 .fill_color(BinaryColor::On)
