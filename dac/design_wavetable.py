@@ -49,26 +49,41 @@ The final wave is normalised to [-1, 1] before playback and display.
 
 @app.cell
 def __(mo):
-    base_tone_input = mo.ui.text(value="440", label="Base tone (Hz)")
-    preset_harmonics = mo.ui.button(label="Preset - Harmonics")
-    mo.hstack([base_tone_input, preset_harmonics])
+    _default = mo.query_params().get("freqs", "f=440hz mag=10")
+    get_freq_text, set_freq_text = mo.state(_default)
+    return get_freq_text, set_freq_text
 
 
 @app.cell
-def __(base_tone_input, mo, preset_harmonics):
-    _mags = [10, 5, 3.3, 2, 1]  # 100%, 50%, 33%, 20%, 10%
-    try:
-        _base = float(base_tone_input.value)
-    except ValueError:
-        _base = 440.0
-    _HARMONICS = "\n".join(
-        f"f={_base * (i + 1):.0f}hz mag={_mags[i]}" for i in range(5)
+def __(get_freq_text, mo, set_freq_text):
+    base_tone_input = mo.ui.text(value="440", label="Base tone (Hz)")
+    preset_harmonics = mo.ui.button(
+        label="Preset - Harmonics",
+        on_change=lambda _: set_freq_text(
+            "\n".join(
+                f"f={float(base_tone_input.value or 440) * (i + 1):.0f}hz mag={[10, 5, 3.3, 2, 1][i]}"
+                for i in range(5)
+            )
+        ),
     )
-    _default = mo.query_params().get("freqs", "f=440hz mag=10")
-    _val = _HARMONICS if preset_harmonics.value else _default
-    freq_input = mo.ui.text_area(value=_val, label="Frequencies", rows=5)
-    generate_button = mo.ui.button(label="Generate wave", kind="success")
-    mo.vstack([freq_input, generate_button])
+    freq_input = mo.ui.text_area(value=get_freq_text(), label="Frequencies", rows=5)
+    mo.vstack([mo.hstack([base_tone_input, preset_harmonics]), freq_input])
+
+
+@app.cell
+def __(mo):
+    get_gen_count, set_gen_count = mo.state(0)
+    return get_gen_count, set_gen_count
+
+
+@app.cell
+def __(get_gen_count, mo, set_gen_count):
+    generate_button = mo.ui.button(
+        label="Generate wave",
+        kind="success",
+        on_change=lambda _: set_gen_count(get_gen_count() + 1),
+    )
+    generate_button
 
 
 @app.cell
@@ -91,9 +106,8 @@ def __(mo):
 
 
 @app.cell
-def __(cycles_input, freq_input, generate_button, mo, np, re):
-    # only compute after the button has been clicked at least once
-    mo.stop(not generate_button.value, mo.md("Click **Generate wave** to compute."))
+def __(cycles_input, freq_input, get_gen_count, mo, np, re):
+    mo.stop(not get_gen_count(), mo.md("Click **Generate wave** to compute."))
 
     # persist current inputs to URL so the page can be bookmarked / shared
     mo.query_params()["freqs"] = freq_input.value
