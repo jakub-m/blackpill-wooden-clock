@@ -258,5 +258,94 @@ def __(SAMPLE_RATE, io, mo, np, wave, wavfile):
     _out
 
 
+@app.cell
+def __(mo):
+    get_sd_count, set_sd_count = mo.state(0)
+    return get_sd_count, set_sd_count
+
+
+@app.cell
+def __(mo):
+    sd_samples_input = mo.ui.number(value=1024, start=64, stop=65536, step=1, label="SD samples")
+    sd_filename_input = mo.ui.text(value="sigma.txt", label="Filename")
+    return sd_filename_input, sd_samples_input
+
+
+@app.cell
+def __(get_sd_count, mo, sd_filename_input, sd_samples_input, set_sd_count):
+    sd_generate_button = mo.ui.button(
+        label="Generate sigma-delta",
+        kind="success",
+        on_change=lambda _: set_sd_count(get_sd_count() + 1),
+    )
+    mo.hstack([sd_samples_input, sd_filename_input, sd_generate_button])
+
+
+@app.cell
+def __(get_sd_count, mo, np, tone_list, sd_samples_input):
+    mo.stop(not get_sd_count() or not tone_list, None)
+
+    _n = int(sd_samples_input.value or 1024)
+    _base_freq = min(f for f, _ in tone_list)
+    _period = 1.0 / _base_freq
+
+    # recompute wave for exactly 1 cycle at N evenly-spaced points
+    _t = np.linspace(0, _period, _n, endpoint=False)
+    _wave1 = sum((mag / 10.0) * np.sin(2 * np.pi * f * _t) for f, mag in tone_list)
+    _peak = np.max(np.abs(_wave1))
+    if _peak > 0:
+        _wave1 = _wave1 / _peak
+
+    # first-order sigma-delta: accumulator tracks running error between
+    # the analog input and the 1-bit output stream (+1/-1)
+    _acc = 0.0
+    sd_bits = []
+    for _s in _wave1:
+        _acc += _s
+        if _acc >= 0:
+            sd_bits.append(1)
+            _acc -= 1.0
+        else:
+            sd_bits.append(0)
+            _acc += 1.0
+
+    sd_bits = np.array(sd_bits, dtype=np.int8)
+    sd_base_freq = _base_freq
+    sd_n = _n
+    return sd_base_freq, sd_bits, sd_n
+
+
+@app.cell
+def __(plt, sd_base_freq, sd_bits, sd_n):
+    _fig, _ax = plt.subplots(figsize=(10, 2))
+    _ax.step(range(sd_n), sd_bits, where="post", linewidth=0.6, color="steelblue")
+    _ax.set_ylim(-0.1, 1.1)
+    _ax.set_xlabel("Sample")
+    _ax.set_ylabel("Bit")
+    _ax.set_title(f"Sigma-delta  —  {sd_n} samples @ {sd_base_freq:.1f} Hz (1 cycle)")
+    _ax.grid(True, alpha=0.3)
+    plt.tight_layout()
+    _fig
+
+
+@app.cell
+def __(mo, sd_base_freq, sd_bits, sd_filename_input, sd_n, tone_list):
+    def _save(_):
+        _step_s = 1.0 / (sd_base_freq * sd_n)
+        _label = ", ".join(f"{f} Hz x{m}" for f, m in tone_list)
+        _lines = [
+            f"# Signal: {_label}",
+            f"# Base frequency: {sd_base_freq:.6g} Hz",
+            f"# Samples per cycle: {sd_n}",
+            f"# Sample step: {_step_s * 1e3:.6g} ms" if _step_s >= 1e-3 else f"# Sample step: {_step_s * 1e6:.6g} us",
+            f"# Sigma-delta encoding, 1-bit first-order, 1 full cycle",
+        ] + [str(b) for b in sd_bits.tolist()]
+        with open(sd_filename_input.value or "sigma.txt", "w") as _f:
+            _f.write("\n".join(_lines) + "\n")
+
+    sd_save_button = mo.ui.button(label="Save", on_change=_save)
+    sd_save_button
+
+
 if __name__ == "__main__":
     app.run()
