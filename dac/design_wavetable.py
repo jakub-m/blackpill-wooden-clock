@@ -12,8 +12,9 @@ def __():
     import re
     import io
     import scipy.io.wavfile as wavfile
+    import scipy.signal as signal
 
-    return io, mo, np, plt, re, wavfile
+    return io, mo, np, plt, re, signal, wavfile
 
 
 @app.cell
@@ -282,55 +283,59 @@ def __(get_sd_count, mo, sd_filename_input, sd_samples_input, set_sd_count):
 
 
 @app.cell
-def __(get_sd_count, mo, np, tone_list, sd_samples_input):
-    mo.stop(not get_sd_count() or not tone_list, None)
+def __(get_sd_count, np, sd_samples_input, tone_list):
+    # always return so downstream cells are never undefined
+    if not get_sd_count() or not tone_list:
+        sd_bits = np.array([], dtype=np.int8)
+        sd_base_freq = 440.0
+        sd_n = 0
+    else:
+        sd_n = int(sd_samples_input.value or 1024)
+        sd_base_freq = min(f for f, _ in tone_list)
+        _period = 1.0 / sd_base_freq
 
-    _n = int(sd_samples_input.value or 1024)
-    _base_freq = min(f for f, _ in tone_list)
-    _period = 1.0 / _base_freq
+        # recompute wave for exactly 1 cycle at N evenly-spaced points
+        _t = np.linspace(0, _period, sd_n, endpoint=False)
+        _wave1 = sum((mag / 10.0) * np.sin(2 * np.pi * f * _t) for f, mag in tone_list)
+        _peak = np.max(np.abs(_wave1))
+        if _peak > 0:
+            _wave1 = _wave1 / _peak
 
-    # recompute wave for exactly 1 cycle at N evenly-spaced points
-    _t = np.linspace(0, _period, _n, endpoint=False)
-    _wave1 = sum((mag / 10.0) * np.sin(2 * np.pi * f * _t) for f, mag in tone_list)
-    _peak = np.max(np.abs(_wave1))
-    if _peak > 0:
-        _wave1 = _wave1 / _peak
-
-    # first-order sigma-delta: accumulator tracks running error between
-    # the analog input and the 1-bit output stream (+1/-1)
-    _acc = 0.0
-    sd_bits = []
-    for _s in _wave1:
-        _acc += _s
-        if _acc >= 0:
-            sd_bits.append(1)
-            _acc -= 1.0
-        else:
-            sd_bits.append(0)
-            _acc += 1.0
-
-    sd_bits = np.array(sd_bits, dtype=np.int8)
-    sd_base_freq = _base_freq
-    sd_n = _n
+        # first-order sigma-delta: accumulator tracks running error between
+        # the analog input and the 1-bit output stream (+1/-1)
+        _acc = 0.0
+        sd_bits = []
+        for _s in _wave1:
+            _acc += _s
+            if _acc >= 0:
+                sd_bits.append(1)
+                _acc -= 1.0
+            else:
+                sd_bits.append(0)
+                _acc += 1.0
+        sd_bits = np.array(sd_bits, dtype=np.int8)
     return sd_base_freq, sd_bits, sd_n
 
 
 @app.cell
 def __(plt, sd_base_freq, sd_bits, sd_n):
-    _fig, _ax = plt.subplots(figsize=(10, 2))
-    _ax.step(range(sd_n), sd_bits, where="post", linewidth=0.6, color="steelblue")
-    _ax.set_ylim(-0.1, 1.1)
-    _ax.set_xlabel("Sample")
-    _ax.set_ylabel("Bit")
-    _ax.set_title(f"Sigma-delta  —  {sd_n} samples @ {sd_base_freq:.1f} Hz (1 cycle)")
-    _ax.grid(True, alpha=0.3)
-    plt.tight_layout()
-    _fig
+    _out = None
+    if sd_n > 0:
+        _fig, _ax = plt.subplots(figsize=(10, 2))
+        _ax.step(range(sd_n), sd_bits, where="post", linewidth=0.6, color="steelblue")
+        _ax.set_ylim(-0.1, 1.1)
+        _ax.set_xlabel("Sample")
+        _ax.set_ylabel("Bit")
+        _ax.set_title(f"Sigma-delta  —  {sd_n} samples @ {sd_base_freq:.1f} Hz (1 cycle)")
+        _ax.grid(True, alpha=0.3)
+        plt.tight_layout()
+        _out = _fig
+    _out
 
 
 @app.cell
 def __(mo, sd_base_freq, sd_bits, sd_filename_input, sd_n, tone_list):
-    def _save(_):
+    def _write(bits, reversed_polarity):
         _step_s = 1.0 / (sd_base_freq * sd_n)
         _label = ", ".join(f"{f} Hz x{m}" for f, m in tone_list)
         _lines = [
@@ -339,12 +344,97 @@ def __(mo, sd_base_freq, sd_bits, sd_filename_input, sd_n, tone_list):
             f"# Samples per cycle: {sd_n}",
             f"# Sample step: {_step_s * 1e3:.6g} ms" if _step_s >= 1e-3 else f"# Sample step: {_step_s * 1e6:.6g} us",
             f"# Sigma-delta encoding, 1-bit first-order, 1 full cycle",
-        ] + [str(b) for b in sd_bits.tolist()]
+            f"# Polarity: {'reversed (0 and 1 swapped)' if reversed_polarity else 'normal'}",
+        ] + [str(b) for b in bits.tolist()]
         with open(sd_filename_input.value or "sigma.txt", "w") as _f:
             _f.write("\n".join(_lines) + "\n")
 
-    sd_save_button = mo.ui.button(label="Save", on_change=_save)
-    sd_save_button
+    sd_reversed_checkbox = mo.ui.checkbox(label="Reversed")
+    sd_save_button = mo.ui.button(
+        label="Save",
+        on_change=lambda _: _write(1 - sd_bits if sd_reversed_checkbox.value else sd_bits, sd_reversed_checkbox.value),
+    )
+    mo.hstack([sd_save_button, sd_reversed_checkbox])
+
+
+@app.cell
+def __(mo):
+    # static default — decoupled from sd_base_freq so this cell always renders
+    cutoff_input = mo.ui.number(
+        value=880,
+        start=1,
+        stop=100000,
+        step=1,
+        label="Butterworth-1 cutoff (Hz)",
+    )
+    cutoff_input
+
+
+@app.cell
+def __(cutoff_input, cycles, np, sd_base_freq, sd_bits, sd_n, signal):
+    # always return variables so downstream cells are never undefined
+    if sd_n == 0 or len(sd_bits) == 0:
+        sd_filtered = np.array([])
+        sd_filt_t = np.array([])
+        sd_filt_sample_rate = 1.0
+    else:
+        _sd_sample_rate = sd_n * sd_base_freq
+        _total = int(sd_n * cycles)
+        _tiled = np.tile(sd_bits, int(np.ceil(cycles)))[:_total].astype(np.float64)
+        # shift 0/1 → -1/+1 so the filter operates on a zero-centred signal
+        _bipolar = _tiled * 2.0 - 1.0
+        _cutoff = float(cutoff_input.value or sd_base_freq * 2)
+        _nyq = _sd_sample_rate / 2.0
+        _b, _a = signal.butter(1, min(_cutoff / _nyq, 0.9999), btype="low")
+        sd_filtered = signal.filtfilt(_b, _a, _bipolar)
+        sd_filt_t = np.linspace(0, cycles / sd_base_freq, _total, endpoint=False)
+        sd_filt_sample_rate = _sd_sample_rate
+    return sd_filt_sample_rate, sd_filt_t, sd_filtered
+
+
+@app.cell
+def __(cycles, plt, sd_base_freq, sd_filt_t, sd_filtered):
+    _out = None
+    if len(sd_filtered):
+        _fig, _ax = plt.subplots(figsize=(10, 3))
+        _ax.plot(sd_filt_t * 1000, sd_filtered, linewidth=0.8, color="steelblue")
+        _ax.set_xlabel("Time (ms)")
+        _ax.set_ylabel("Amplitude")
+        _ax.set_title(f"Filtered sigma-delta  —  {cycles:.4g} cycles @ {sd_base_freq:.1f} Hz")
+        _ax.grid(True, alpha=0.3)
+        plt.tight_layout()
+        _out = _fig
+    _out
+
+
+@app.cell
+def __(fft_zoom_left, fft_zoom_right, mo, np, plt, sd_filt_sample_rate, sd_filtered):
+    _out = None
+    if len(sd_filtered):
+        _n = len(sd_filtered)
+        _freqs = np.fft.rfftfreq(_n, d=1.0 / sd_filt_sample_rate)
+        _mag = np.abs(np.fft.rfft(sd_filtered)) / _n
+        _fig, _ax = plt.subplots(figsize=(10, 3))
+        _ax.bar(_freqs, _mag, width=(_freqs[1] - _freqs[0]) if len(_freqs) > 1 else 1.0, color="lightgray", edgecolor="none")
+        _ax.set_xlabel("Frequency (Hz)")
+        _ax.set_ylabel("Magnitude")
+        _ax.set_title("FFT — filtered sigma-delta")
+        _ax.grid(True, alpha=0.3)
+
+        def _parse_hz(val):
+            try:
+                return float(val.strip())
+            except ValueError:
+                return None
+
+        _left = _parse_hz(fft_zoom_left.value)
+        _right = _parse_hz(fft_zoom_right.value)
+        if _left is not None or _right is not None:
+            _ax.set_xlim(left=_left, right=_right)
+
+        plt.tight_layout()
+        _out = _fig
+    _out
 
 
 if __name__ == "__main__":
