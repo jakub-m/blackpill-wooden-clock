@@ -385,6 +385,62 @@ def cmd_freq(args):
         print(f"{note_name(note):<6} {note_freq(note):>10.3f} {counts[note]:>6}")
 
 
+def cmd_json(args):
+    import json
+
+    mid = mido.MidiFile(args.file)
+    ch = args.channel
+    step = args.step
+
+    segments = collect_note_events(mid, ch)
+    if not segments:
+        print(json.dumps({}))
+        sys.exit(1)
+
+    notes_present = sorted({s[2] for s in segments})
+    total_duration = max(s[1] for s in segments)
+    num_steps = int(total_duration / step) + 1
+
+    tones = {note_name(n): {"freq": round(note_freq(n), 4)} for n in notes_present}
+
+    samples = []
+    for i in range(num_steps):
+        t = i * step
+        t_end = t + step
+        active = [note_name(s[2]) for s in segments if s[0] < t_end and s[1] > t]
+        # preserve pitch order within each sample
+        active = sorted(set(active), key=lambda name: next(n for n in notes_present if note_name(n) == name))
+        samples.append(active)
+
+    stats = collect_stats(mid)
+    ch_stats = stats.get(ch, {})
+
+    tempos = []
+    for track in mid.tracks:
+        for msg in track:
+            if msg.type == "set_tempo":
+                tempos.append(round(mido.tempo2bpm(msg.tempo), 1))
+
+    velocities = [s[3] for s in segments]
+    programs = sorted(ch_stats.get("programs", set()))
+
+    meta = {
+        "channel": ch,
+        "step": step,
+        "duration_seconds": round(total_duration, 3),
+        "tracks": sorted(ch_stats.get("tracks", set())),
+        "instrument": [GENERAL_MIDI_PROGRAMS.get(p, "Unknown") for p in programs] if ch != 9 else ["Drums"],
+        "tempo_bpm": tempos[0] if len(set(tempos)) == 1 else tempos,
+    }
+
+    out = {
+        "meta": meta,
+        "tones": tones,
+        "samples": samples,
+    }
+    print(json.dumps(out, indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser(description="MIDI file inspector")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -421,6 +477,12 @@ def main():
     )
     p_freq.add_argument("-f", "--file", help="MIDI file")
 
+    p_json = sub.add_parser("json", help="Output channel data as JSON")
+    p_json.add_argument("-c", "--channel", type=int, required=True, help="Channel number (0-based, drums=9)")
+    p_json.add_argument("-f", "--file", required=True, help="MIDI file")
+    p_json.add_argument("--step", type=float, default=0.1, metavar="SEC",
+                        help="Sample step in seconds (default: 0.1)")
+
     parser.add_argument(
         "-v", "--verbose", action="store_true", help="Enable debug logging to stderr"
     )
@@ -439,6 +501,8 @@ def main():
         cmd_plot(args)
     elif args.cmd == "freq":
         cmd_freq(args)
+    elif args.cmd == "json":
+        cmd_json(args)
 
 
 if __name__ == "__main__":
