@@ -219,11 +219,11 @@ def __(SAMPLE_RATE, fft_zoom_left, fft_zoom_right, mo, np, plt, wave):
     if len(wave):
         _n = len(wave)
         _freqs = np.fft.rfftfreq(_n, d=1 / SAMPLE_RATE)
-        _mag = np.abs(np.fft.rfft(wave)) / _n
+        _mag_db = 20 * np.log10(np.maximum(np.abs(np.fft.rfft(wave)) / _n, 1e-10))
         _fig, _ax = plt.subplots(figsize=(10, 3))
-        _ax.bar(_freqs, _mag, width=(_freqs[1] - _freqs[0]) if len(_freqs) > 1 else 1.0, color="lightgray", edgecolor="none")
+        _ax.plot(_freqs, _mag_db, linewidth=0.8, color="steelblue")
         _ax.set_xlabel("Frequency (Hz)")
-        _ax.set_ylabel("Magnitude")
+        _ax.set_ylabel("Magnitude (dB)")
         _ax.set_title("FFT")
         _ax.grid(True, alpha=0.3)
 
@@ -413,11 +413,11 @@ def __(fft_zoom_left, fft_zoom_right, mo, np, plt, sd_filt_sample_rate, sd_filte
     if len(sd_filtered):
         _n = len(sd_filtered)
         _freqs = np.fft.rfftfreq(_n, d=1.0 / sd_filt_sample_rate)
-        _mag = np.abs(np.fft.rfft(sd_filtered)) / _n
+        _mag_db = 20 * np.log10(np.maximum(np.abs(np.fft.rfft(sd_filtered)) / _n, 1e-10))
         _fig, _ax = plt.subplots(figsize=(10, 3))
-        _ax.bar(_freqs, _mag, width=(_freqs[1] - _freqs[0]) if len(_freqs) > 1 else 1.0, color="lightgray", edgecolor="none")
+        _ax.plot(_freqs, _mag_db, linewidth=0.8, color="steelblue")
         _ax.set_xlabel("Frequency (Hz)")
-        _ax.set_ylabel("Magnitude")
+        _ax.set_ylabel("Magnitude (dB)")
         _ax.set_title("FFT — filtered sigma-delta")
         _ax.grid(True, alpha=0.3)
 
