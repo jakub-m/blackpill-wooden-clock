@@ -55,19 +55,52 @@ def __(mo):
 
 
 @app.cell
-def __(get_freq_text, mo, set_freq_text):
+def __(mo, set_freq_text):
     base_tone_input = mo.ui.text(value="440", label="Base tone (Hz)")
+    num_harmonics_input = mo.ui.number(value=5, start=1, stop=32, step=1, label="Harmonics")
+    _mags = [10, 5, 3.3, 2, 1]
+    _warm_mags = [1.0, 0.5, 0.33, 0.25, 0.10]
+
+    def _make_preset(mags):
+        base = float(base_tone_input.value or 440)
+        n = int(num_harmonics_input.value or 5)
+        return "\n".join(
+            f"f={base * (i + 1):.0f}hz mag={mags[i] * 10 if i < len(mags) else round(mags[-1] * 10 / (i - len(mags) + 2), 2)}"
+            for i in range(n)
+        )
+
     preset_harmonics = mo.ui.button(
-        label="Preset - Harmonics",
-        on_change=lambda _: set_freq_text(
-            "\n".join(
-                f"f={float(base_tone_input.value or 440) * (i + 1):.0f}hz mag={[10, 5, 3.3, 2, 1][i]}"
-                for i in range(5)
-            )
-        ),
+        label="Harmonics",
+        on_change=lambda _: set_freq_text(_make_preset(_mags)),
     )
+    preset_warm = mo.ui.button(
+        label="Warm 5h",
+        on_change=lambda _: set_freq_text(_make_preset(_warm_mags)),
+    )
+    preset_woody = mo.ui.button(
+        label="Woody",
+        on_change=lambda _: set_freq_text("\n".join(
+            f"f={float(base_tone_input.value or 440) * mult:.0f}hz mag={mag * 10}"
+            for mult, mag in [(1, 1.0), (3, 0.4), (5, 0.15), (7, 0.05)]
+        )),
+    )
+    preset_brassy = mo.ui.button(
+        label="Brassy",
+        on_change=lambda _: set_freq_text("\n".join(
+            f"f={float(base_tone_input.value or 440) * mult:.0f}hz mag={mag * 10}"
+            for mult, mag in [(1, 1.0), (2, 0.7), (3, 0.5), (4, 0.4)]
+        )),
+    )
+    mo.vstack([
+        mo.hstack([base_tone_input, num_harmonics_input]),
+        mo.hstack([preset_harmonics, preset_warm, preset_woody, preset_brassy], wrap=True),
+    ])
+
+
+@app.cell
+def __(get_freq_text, mo):
     freq_input = mo.ui.text_area(value=get_freq_text(), label="Frequencies", rows=5)
-    mo.vstack([mo.hstack([base_tone_input, preset_harmonics]), freq_input])
+    freq_input
 
 
 @app.cell
@@ -174,8 +207,8 @@ def __(mo):
 @app.cell
 def __(mo):
     _p = mo.query_params()
-    fft_zoom_left = mo.ui.text(value=_p.get("zoom_left", ""), label="Zoom left (Hz)")
-    fft_zoom_right = mo.ui.text(value=_p.get("zoom_right", ""), label="Zoom right (Hz)")
+    fft_zoom_left = mo.ui.text(value=_p.get("zoom_left", "0"), label="Zoom left (Hz)")
+    fft_zoom_right = mo.ui.text(value=_p.get("zoom_right", "10000"), label="Zoom right (Hz)")
     return fft_zoom_left, fft_zoom_right
 
 
@@ -187,7 +220,7 @@ def __(SAMPLE_RATE, fft_zoom_left, fft_zoom_right, mo, np, plt, wave):
         _freqs = np.fft.rfftfreq(_n, d=1 / SAMPLE_RATE)
         _mag = np.abs(np.fft.rfft(wave)) / _n
         _fig, _ax = plt.subplots(figsize=(10, 3))
-        _ax.plot(_freqs, _mag, linewidth=1.0)
+        _ax.bar(_freqs, _mag, width=(_freqs[1] - _freqs[0]) if len(_freqs) > 1 else 1.0, color="lightgray", edgecolor="none")
         _ax.set_xlabel("Frequency (Hz)")
         _ax.set_ylabel("Magnitude")
         _ax.set_title("FFT")
