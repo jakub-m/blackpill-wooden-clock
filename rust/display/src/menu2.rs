@@ -142,17 +142,39 @@ trait Drawable<Output> {
 #[cfg(test)]
 mod test {
     extern crate std;
+    use embedded_graphics::text::Text;
+
     use super::*;
+    use core::marker::PhantomData;
     use std::io;
+    use std::string::String;
+    use std::vec::Vec;
 
     struct AppState {
         foo_value: u8,
         bar_value: u8,
     }
 
-    trait AppStateWidget<State, DrawableState, O>: Drawable<O, State = DrawableState> {
-        fn get_drawable_state(&self, state: &State) -> &DrawableState;
+    impl Default for AppState {
+        fn default() -> Self {
+            Self {
+                foo_value: Default::default(),
+                bar_value: Default::default(),
+            }
+        }
     }
+
+    //impl<State, DrawableState, Output, T> Drawable<Output> for T
+    //where
+    //    T: AppStateWidget<State, DrawableState>,
+    //{
+    //    type Error = ();
+    //    type State = DrawableState;
+
+    //    fn draw(&self, state: &Self::State, output: &mut Output) -> Result<(), Self::Error> {
+    //        todo!()
+    //    }
+    //}
 
     struct TextWidget {
         leading_spaces: usize,
@@ -173,17 +195,46 @@ mod test {
         }
     }
 
+    /// Adapter to draw parts of the app state.
+    struct AppStateWidget<Widget, StateAdapter> {
+        /// The widget sed as the visual representation of the state.
+        widget: Widget,
+        /// Getter that takes part of the app state and translates it to the form
+        /// used by the widget.
+        state_adapter: StateAdapter,
+    }
+
+    impl<Output, Widget, StateAdapter> Drawable<Output> for AppStateWidget<Widget, StateAdapter>
+    where
+        Widget: Drawable<Output>,
+        StateAdapter: for<'a> Fn(&'a AppState) -> &'a Widget::State,
+    {
+        type Error = Widget::Error;
+        type State = AppState;
+
+        fn draw(&self, state: &Self::State, output: &mut Output) -> Result<(), Self::Error> {
+            self.widget.draw((self.state_adapter)(state), output)
+        }
+    }
+
+    #[test]
     fn draw_something() {
-        let foo_id = MenuActionId(0);
-        let bar_id = MenuActionId(1);
+        let app_state = AppState {
+            foo_value: 3,
+            ..Default::default()
+        };
 
-        //let foo = Text<StateGetterFooFooGetter> {};
-        //let bar = Text<StateGetterFooBarGetter> {};
-        // Foo<Text, |s: AppState| s.foo>
+        fn get_foo(s: &AppState) -> &u8 {
+            &s.foo_value
+        }
+        let foo = AppStateWidget {
+            widget: TextWidget { leading_spaces: 2 },
+            state_adapter: get_foo,
+        };
 
-        let t = TextWidget { leading_spaces: 0 };
-        let mut out = io::stdout().lock();
-        t.draw(&1, &mut out).unwrap();
+        let mut out: Vec<u8> = Vec::new();
+        foo.draw(&app_state, &mut out).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "v=  3\n");
     }
 }
 
