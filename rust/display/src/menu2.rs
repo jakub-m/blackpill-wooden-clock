@@ -108,7 +108,7 @@ where
     };
 
     match reaction {
-        MenuReactionType::None => Ok(())
+        MenuReactionType::None => Ok(()),
         MenuReactionType::Item(target_menu) => {
             if let Err(()) = state.set_current_menu(*target_menu) {
                 Err(ActError::NoSuchMenuItem)
@@ -119,7 +119,9 @@ where
         MenuReactionType::Action(menu_action) => match menu_actions.execute(*menu_action, state) {
             Ok(()) => Ok(()),
             Err(MenuActionListErr::NoSuchActionHandler) => Err(ActError::NoSuchActionHandler),
-            Err(MenuActionListErr::ActionHandlerExecutionError) => Err(ActError::ActionHandlerExecutionError),
+            Err(MenuActionListErr::ActionHandlerExecutionError) => {
+                Err(ActError::ActionHandlerExecutionError)
+            }
         },
     }
 }
@@ -130,3 +132,68 @@ enum ActError {
     NoSuchActionHandler,
     ActionHandlerExecutionError,
 }
+
+trait Drawable<Output> {
+    type Error;
+    type State;
+    fn draw(&self, state: &Self::State, output: &mut Output) -> Result<(), Self::Error>;
+}
+
+#[cfg(test)]
+mod test {
+    extern crate std;
+    use super::*;
+    use std::io;
+
+    struct AppState {
+        foo_value: u8,
+        bar_value: u8,
+    }
+
+    trait AppStateWidget<State, DrawableState, O>: Drawable<O, State = DrawableState> {
+        fn get_drawable_state(&self, state: &State) -> &DrawableState;
+    }
+
+    struct TextWidget {
+        leading_spaces: usize,
+    }
+
+    impl<W: io::Write> Drawable<W> for TextWidget {
+        type Error = ();
+        type State = u8;
+
+        fn draw(&self, state: &Self::State, output: &mut W) -> Result<(), Self::Error> {
+            writeln!(
+                output,
+                "v={sp}{v}",
+                sp = " ".repeat(self.leading_spaces),
+                v = state,
+            )
+            .map_err(|_| ())
+        }
+    }
+
+    fn draw_something() {
+        let foo_id = MenuActionId(0);
+        let bar_id = MenuActionId(1);
+
+        //let foo = Text<StateGetterFooFooGetter> {};
+        //let bar = Text<StateGetterFooBarGetter> {};
+        // Foo<Text, |s: AppState| s.foo>
+
+        let t = TextWidget { leading_spaces: 0 };
+        let mut out = io::stdout().lock();
+        t.draw(&1, &mut out).unwrap();
+    }
+}
+
+// DISPLAY
+// renderers[current_menu_item].render(&mut left_side)
+// menu_on_enter = ...
+// if menu_on_enter {
+//   renderers[menu_on_enter].render(&mut right_side)
+// }
+// if current_menu_item.has_other_on_
+// renderers
+// get_renderer(currenT_menu_item_id).render()
+// Who is reponsible for "knowing" menu item display where? MenuStyle + top container.
