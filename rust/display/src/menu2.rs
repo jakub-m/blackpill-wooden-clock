@@ -12,55 +12,69 @@ struct MenuItemId(usize);
 #[derive(Debug, Clone, Copy)]
 struct MenuActionId(usize);
 
-enum TransitionType {
+/// [MenuRelation] tells how one item in the menu relates to other items. e.g. on back, move to other item, on fore, act.
+struct MenuReaction {
+    on_back: MenuReactionType,
+    on_fore: MenuReactionType,
+    on_enter: MenuReactionType,
+}
+
+enum MenuReactionType {
     None,
     Item(MenuItemId),
     Action(MenuActionId),
 }
 
-/// [Transition] tells how one item in the menu relates to other items. e.g. on left, move to other item.
-struct Transition {
-    on_back: TransitionType,
-    on_fore: TransitionType,
-    on_enter: TransitionType,
-}
-
-impl Default for Transition {
+impl Default for MenuReaction {
     fn default() -> Self {
         Self {
-            on_back: TransitionType::None,
-            on_fore: TransitionType::None,
-            on_enter: TransitionType::None,
+            on_back: MenuReactionType::None,
+            on_fore: MenuReactionType::None,
+            on_enter: MenuReactionType::None,
         }
     }
 }
 
 /// Position in the [Transition]s corresponds to [MenuItemId].
-struct TransitionListRef<'a>(&'a [Transition]);
+struct ReactionListRef<'a>(&'a [MenuReaction]);
 
-impl<'a> TransitionListRef<'a> {
-    fn get(&self, id: MenuItemId) -> Option<&'a Transition> {
+impl<'a> ReactionListRef<'a> {
+    fn get(&self, id: MenuItemId) -> Option<&'a MenuReaction> {
         self.0.get(id.0)
     }
 }
 
 #[derive(Debug, Clone, Copy)]
-enum Action {
+enum UserAction {
     Fore,
     Back,
     Enter,
 }
 
-/// Id in [Action] slice is [MenuActionId].
-struct MenuActionListRef<'a, Handler>(&'a [Handler]);
+/// Id in the slice is [MenuActionId].
+struct MenuActionHandlerListRef<'a, Handler>(&'a [Handler]);
 
-impl<'a, H> MenuActionListRef<'a, H> {
-    fn execute<S>(&self, id: MenuActionId, state: &mut S) -> Result<(), ()>
+impl<'a, H> MenuActionHandlerListRef<'a, H> {
+    fn execute<S>(&self, id: MenuActionId, state: &mut S) -> Result<(), MenuActionListErr>
     where
         H: MenuActionHandler<S>,
     {
-        self.0.get(id.0).ok_or(())?.execute(state)
+        //self.0.get(id.0).ok_or(())?.execute(state)
+        if let Some(a) = self.0.get(id.0) {
+            if let Err(_) = a.execute(state) {
+                Err(MenuActionListErr::ActionHandlerExecutionError)
+            } else {
+                Ok(())
+            }
+        } else {
+            Err(MenuActionListErr::NoSuchActionHandler)
+        }
     }
+}
+
+enum MenuActionListErr {
+    NoSuchActionHandler,
+    ActionHandlerExecutionError,
 }
 
 trait MenuActionHandler<State> {
@@ -74,44 +88,45 @@ trait CurrentMenuItemIdGetter {
 
 fn act<State, Handler>(
     state: &mut State,
-    action: Action,
-    transitions: &TransitionListRef,
-    menu_actions: &MenuActionListRef<Handler>,
+    user_action: UserAction,
+    reactions: &ReactionListRef,
+    menu_actions: &MenuActionHandlerListRef<Handler>,
 ) -> Result<(), ActError>
 where
     State: CurrentMenuItemIdGetter,
     Handler: MenuActionHandler<State>,
 {
     let current_menu_item = state.get_current_menu();
-    let transition = if let Some(t) = transitions.get(current_menu_item) {
-        match action {
-            Action::Fore => &t.on_fore,
-            Action::Back => &t.on_back,
-            Action::Enter => &t.on_enter,
+    let reaction = if let Some(t) = reactions.get(current_menu_item) {
+        match user_action {
+            UserAction::Fore => &t.on_fore,
+            UserAction::Back => &t.on_back,
+            UserAction::Enter => &t.on_enter,
         }
     } else {
-        return Err(ActError::NoSuchTransition);
+        return Err(ActError::NoSuchReaction);
     };
 
-    match transition {
-        TransitionType::None => {}
-        TransitionType::Item(target_menu) => {
+    match reaction {
+        MenuReactionType::None => Ok(())
+        MenuReactionType::Item(target_menu) => {
             if let Err(()) = state.set_current_menu(*target_menu) {
-                return Err(ActError::NoSuchMenuItem);
+                Err(ActError::NoSuchMenuItem)
+            } else {
+                Ok(())
             }
         }
-        TransitionType::Action(menu_action) => {
-            if let Err(()) = menu_actions.execute(*menu_action, state) {
-                return Err(ActError::MenuActionFailer);
-            }
-            todo!()
-        }
-    };
-    todo!()
+        MenuReactionType::Action(menu_action) => match menu_actions.execute(*menu_action, state) {
+            Ok(()) => Ok(()),
+            Err(MenuActionListErr::NoSuchActionHandler) => Err(ActError::NoSuchActionHandler),
+            Err(MenuActionListErr::ActionHandlerExecutionError) => Err(ActError::ActionHandlerExecutionError),
+        },
+    }
 }
 
 enum ActError {
     NoSuchMenuItem,
-    NoSuchTransition,
-    MenuActionFailer,
+    NoSuchReaction,
+    NoSuchActionHandler,
+    ActionHandlerExecutionError,
 }
