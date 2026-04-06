@@ -142,10 +142,7 @@ trait Drawable<Output> {
 #[cfg(test)]
 mod test {
     extern crate std;
-    use embedded_graphics::text::Text;
-
     use super::*;
-    use core::marker::PhantomData;
     use std::io;
     use std::string::String;
     use std::vec::Vec;
@@ -163,18 +160,6 @@ mod test {
             }
         }
     }
-
-    //impl<State, DrawableState, Output, T> Drawable<Output> for T
-    //where
-    //    T: AppStateWidget<State, DrawableState>,
-    //{
-    //    type Error = ();
-    //    type State = DrawableState;
-
-    //    fn draw(&self, state: &Self::State, output: &mut Output) -> Result<(), Self::Error> {
-    //        todo!()
-    //    }
-    //}
 
     struct TextWidget {
         leading_spaces: usize,
@@ -218,7 +203,7 @@ mod test {
     }
 
     #[test]
-    fn draw_something() {
+    fn test_state_adapter_and_display_as_text() {
         let app_state = AppState {
             foo_value: 3,
             ..Default::default()
