@@ -22,8 +22,8 @@ def main():
     print("low pass LC filter")
     print(f"R={R}ohm")
     print(f"f={f_cutoff_hz / 1_000:.1f}kHz")
-    print(f"L={L * 1_000:.1f}mH")
-    print(f"C={C * 1_000_000:.1f}uF")
+    print(f"L={L * 1_000:.2f}mH")
+    print(f"C={C * 1_000_000:.2f}uF")
 
 
 main()
