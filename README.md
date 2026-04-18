@@ -18,18 +18,7 @@
 
 [blackpill]: https://elty.pl/pl/p/Black-Pill-APM32F103CB-128KB-plytka-rozwojowa-APM32-ARM-Cortex-M3/3036
 
-# Features
-- Show hour
-  - Wake up on button pressed
-- Use USB for power, alternative to battery (have a switch)
-- Battery level check
-- Alarm clock(s) - configure, pause, snooze
-  - Wake up on Alarm
 
 
-
-## case
-- wood
-  - Figure dimensions
-
+- [blackpill footprints from erichelgeson](https://github.com/erichelgeson/Kicad-STM32/tree/master)
 
