@@ -1397,7 +1397,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "MikiansCustom:RTC_DS3231_24C32"
+		(symbol "MikiansCustom:RTC_DS3231_24C32_1"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -1424,7 +1424,7 @@
 					)
 				)
 			)
-			(property "Footprint" ""
+			(property "Footprint" "MikiansFootprints:RTC_DS3231_EEPROM_24C32_Bat_Module_Rev"
 				(at 0 -5.08 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1468,7 +1468,7 @@
 					)
 				)
 			)
-			(symbol "RTC_DS3231_24C32_0_1"
+			(symbol "RTC_DS3231_24C32_1_0_1"
 				(rectangle
 					(start 0 0)
 					(end 19.05 -22.86)
@@ -1482,7 +1482,7 @@
 					)
 				)
 			)
-			(symbol "RTC_DS3231_24C32_1_1"
+			(symbol "RTC_DS3231_24C32_1_1_1"
 				(text "RTC\nDS3231"
 					(at 1.016 -3.556 0)
 					(effects
@@ -1519,46 +1519,10 @@
 						)
 					)
 				)
-				(pin input line
-					(at 21.59 -7.62 180)
-					(length 2.54)
-					(name "SCL"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
 				(pin output line
 					(at -2.54 -10.16 0)
 					(length 2.54)
 					(name "SQW/INT"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input line
-					(at 21.59 -10.16 180)
-					(length 2.54)
-					(name "SDA"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1591,46 +1555,10 @@
 						)
 					)
 				)
-				(pin power_in line
-					(at 21.59 -12.7 180)
-					(length 2.54)
-					(name "VCC"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
 				(pin input line
 					(at -2.54 -15.24 0)
 					(length 2.54)
 					(name "SDA"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin power_in line
-					(at 21.59 -15.24 180)
-					(length 2.54)
-					(name "GND"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4746,24 +4674,8 @@
 		(uuid "fff39cb7-eda2-4796-b85f-f042d4558ae4")
 	)
 	(no_connect
-		(at 220.98 30.48)
-		(uuid "4bc888fa-1566-4d7b-bedb-a0209a43c94a")
-	)
-	(no_connect
-		(at 220.98 25.4)
-		(uuid "79b25c10-406d-4021-b5ee-c65534c5988c")
-	)
-	(no_connect
 		(at 196.85 22.86)
 		(uuid "adb14983-2548-499b-8665-03b96aafc7bb")
-	)
-	(no_connect
-		(at 220.98 27.94)
-		(uuid "c9dda353-26e0-435c-9060-d10fd6ab65d4")
-	)
-	(no_connect
-		(at 220.98 22.86)
-		(uuid "cb51b50b-3790-4fb4-a248-1c9d0f9b8295")
 	)
 	(wire
 		(pts
@@ -6377,7 +6289,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 152.908 116.84 90)
 			(hide yes)
 			(show_name no)
@@ -6538,7 +6450,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
 			(at 265.43 93.98 0)
 			(hide yes)
 			(show_name no)
@@ -7112,7 +7024,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 132.588 107.95 90)
 			(hide yes)
 			(show_name no)
@@ -7183,7 +7095,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n"
 			(at 27.94 78.7399 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7194,7 +7106,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm"
 			(at 23.1648 73.66 0)
 			(hide yes)
 			(show_name no)
@@ -7499,7 +7411,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n"
 			(at 196.85 48.2599 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7510,7 +7422,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm"
 			(at 192.0748 43.18 0)
 			(hide yes)
 			(show_name no)
@@ -7592,7 +7504,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 217.932 80.01 90)
 			(hide yes)
 			(show_name no)
@@ -7908,7 +7820,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
 			(at 134.62 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -8491,7 +8403,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm"
 			(at 131.7752 127 0)
 			(hide yes)
 			(show_name no)
@@ -8808,7 +8720,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n"
 			(at 17.78 83.058 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8819,7 +8731,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm"
 			(at 14.2748 73.66 0)
 			(hide yes)
 			(show_name no)
@@ -8900,7 +8812,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 173.482 128.27 90)
 			(hide yes)
 			(show_name no)
@@ -8943,6 +8855,100 @@
 			(project "clock"
 				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
 					(reference "R7")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "MikiansCustom:RTC_DS3231_24C32_1")
+		(at 199.39 15.24 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "951dde89-2777-4b15-92d7-9b0568960f3a")
+		(property "Reference" "U5"
+			(at 219.71 26.6699 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" ""
+			(at 199.39 20.32 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "MikiansFootprints:RTC_DS3231_EEPROM_24C32_Bat_Module_bup"
+			(at 199.39 20.32 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://sklep.msalamon.pl/produkt/modul-rtc-ds3231-eeprom-24c32-z-gniazdem-na-baterie/"
+			(at 199.39 20.32 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "RTC DS3231N and AT24C32 32k module with I2C"
+			(at 199.39 20.32 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "7470e8e5-8f32-451e-9ab6-a100616af0b0")
+		)
+		(pin "2"
+			(uuid "e0ed8564-4dd1-48e5-935a-44a783371bb1")
+		)
+		(pin "6"
+			(uuid "a3233ba6-4eaf-40b5-925b-9d95a4007b31")
+		)
+		(pin "5"
+			(uuid "c8bd104e-6249-459d-9dad-21f287e11620")
+		)
+		(pin "3"
+			(uuid "54f60a54-e095-478b-b47e-fe6fa821920f")
+		)
+		(pin "4"
+			(uuid "91a93687-2341-4e87-a5b0-7d20e099b349")
+		)
+		(instances
+			(project "clock"
+				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
+					(reference "U5")
 					(unit 1)
 				)
 			)
@@ -9049,7 +9055,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n"
 			(at 171.45 57.1499 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9060,7 +9066,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm"
 			(at 168.6052 59.69 0)
 			(hide yes)
 			(show_name no)
@@ -9765,7 +9771,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n"
 			(at 52.07 82.804 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9776,7 +9782,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm"
 			(at 56.1848 74.93 0)
 			(hide yes)
 			(show_name no)
@@ -9935,7 +9941,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 152.908 109.22 90)
 			(hide yes)
 			(show_name no)
@@ -10271,7 +10277,7 @@
 				)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "100n"
 			(at 101.6 44.45 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10360,7 +10366,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm"
 			(at 182.88 141.9352 0)
 			(hide yes)
 			(show_name no)
@@ -10439,7 +10445,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
 			(at 74.93 154.94 0)
 			(hide yes)
 			(show_name no)
@@ -10722,111 +10728,6 @@
 		)
 	)
 	(symbol
-		(lib_id "MikiansCustom:RTC_DS3231_24C32")
-		(at 199.39 15.24 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "ce07904d-785a-4e1f-aae5-fb0ffdfded96")
-		(property "Reference" "U3"
-			(at 208.915 12.7 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" ""
-			(at 199.39 20.32 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 199.39 20.32 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "https://sklep.msalamon.pl/produkt/modul-rtc-ds3231-eeprom-24c32-z-gniazdem-na-baterie/"
-			(at 199.39 20.32 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "RTC DS3231N and AT24C32 32k module with I2C"
-			(at 199.39 20.32 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "d64575b0-8203-4734-bfde-ff451abff61f")
-		)
-		(pin "3"
-			(uuid "12cdf880-60e6-470a-9ae6-2ce0809d95c1")
-		)
-		(pin "1"
-			(uuid "442ec909-a41a-4084-978d-ef6dd7f374be")
-		)
-		(pin "3"
-			(uuid "639c7215-e16b-439e-b7e5-3c1eca02cd39")
-		)
-		(pin "2"
-			(uuid "e6247474-b21d-4783-8a8c-afeed0d2c422")
-		)
-		(pin "4"
-			(uuid "ea51ebd2-e220-4de7-bcb4-ba38351f1f8f")
-		)
-		(pin "1"
-			(uuid "2911b89b-074e-4662-8eee-3197144578a7")
-		)
-		(pin "4"
-			(uuid "86bb8517-01f5-408e-a7de-5837f865e440")
-		)
-		(pin "5"
-			(uuid "b6c1224f-c35c-4a9e-a269-777c1f7aaa3d")
-		)
-		(pin "6"
-			(uuid "730a14e8-d34a-4388-ba3b-61dfc32f2dbb")
-		)
-		(instances
-			(project "clock"
-				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
-					(reference "U3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:C")
 		(at 133.35 156.21 0)
 		(unit 1)
@@ -10848,7 +10749,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "220uF"
+		(property "Value" "220u"
 			(at 136.144 157.734 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10859,7 +10760,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm"
 			(at 134.3152 160.02 0)
 			(hide yes)
 			(show_name no)
@@ -10941,7 +10842,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 148.082 40.64 90)
 			(hide yes)
 			(show_name no)
@@ -11179,7 +11080,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm"
 			(at 261.3152 110.49 0)
 			(hide yes)
 			(show_name no)
@@ -11343,7 +11244,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm"
 			(at 152.0952 128.27 0)
 			(hide yes)
 			(show_name no)
@@ -11425,7 +11326,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 217.932 107.95 90)
 			(hide yes)
 			(show_name no)
@@ -11914,7 +11815,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "MikiansFootprints:AHT20_BMP280_THT_Stackable"
 			(at 182.88 144.78 0)
 			(hide yes)
 			(show_name no)

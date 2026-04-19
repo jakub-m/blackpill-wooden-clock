@@ -1,0 +1,231 @@
+(footprint "AHT20_BMP280_THT_Stackable"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Pressure, Temperature, Humidity module, THT, stackable (small courtyard)")
+	(tags "UNFINISHED")
+	(property "Reference" "REF**"
+		(at 0 -0.5 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "2bb6c1b3-74c3-4fed-8275-2113eb5c1c8b")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "AHT20_BMP280_THT_Stackable"
+		(at 0 1 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "8ea270f2-eb19-437d-87e6-e41e58348ceb")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" "https://sklep.msalamon.pl/produkt/aht20-bmp280-czujniki-temperatury-wilgotnosci-i-cisnienia/"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "2a5eb196-87dd-4d96-a8c5-7736ec4e1712")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" "Pressure, Temperature, Humidity module, THT, stackable (small courtyard)"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "2299200a-c4e0-4367-aa22-62599dce03a1")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start 0 0)
+		(end 16 16)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "1342fd0b-94b3-4ea8-84ce-a7754e5dfa69")
+	)
+	(fp_circle
+		(center 8 3)
+		(end 6.25 2.25)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "0f338117-f3a2-4301-ac4f-c91b09aeef4e")
+	)
+	(fp_circle
+		(center 8.25 13.5)
+		(end 7.25 12)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "982a9bc3-6f55-4e0b-9866-215a0dbc3c5f")
+	)
+	(fp_rect
+		(start 12.75 2)
+		(end 16.25 13.75)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "25ea29c1-0555-4ebb-99b6-7f15a74ddefc")
+	)
+	(fp_text user "AHT20 BMP280"
+		(at 2.5 14 90)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "97798066-4a0f-4031-ac4c-7589d1872b32")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+			(justify left bottom)
+		)
+	)
+	(fp_text user "UNFINISHED"
+		(at 4.75 12.75 90)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "08d9113f-dfad-47c3-a5f1-477bdbe15a28")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+			(justify left bottom)
+		)
+	)
+	(fp_text user "SDA"
+		(at 10 7.25 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "28a4beb5-5709-4f6f-afca-b8ca6a07b0a8")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+			(justify left bottom)
+		)
+	)
+	(fp_text user "GND"
+		(at 10 9.75 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "45ef1d95-5f86-492c-8a17-2e57bc9638d9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+			(justify left bottom)
+		)
+	)
+	(fp_text user "SCL"
+		(at 10.052776 12.5 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "099127ac-c4a6-4d83-ad1d-b1218c8672e0")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+			(justify left bottom)
+		)
+	)
+	(fp_text user "VDD"
+		(at 10.25 4.75 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "5600c165-c12d-420f-9ac4-9de79924070c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+			(justify left bottom)
+		)
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 2.5 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "dcc3c46c-49cf-43c2-8729-b59e0d695588")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole roundrect
+		(at 14.5 4.13)
+		(size 1.905 1.905)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(roundrect_rratio 0.15)
+		(uuid "07e4a7da-c857-494b-90c2-40a6a5c82949")
+	)
+	(pad "2" thru_hole circle
+		(at 14.5 6.67)
+		(size 1.905 1.905)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(thermal_bridge_angle 90)
+		(uuid "4d26261f-ecee-4b21-9983-15c2e356c4d9")
+	)
+	(pad "3" thru_hole circle
+		(at 14.5 9.21)
+		(size 1.905 1.905)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(thermal_bridge_angle 90)
+		(uuid "1a3940d0-e5cd-45e5-b2f1-3c98c35b06d3")
+	)
+	(pad "4" thru_hole circle
+		(at 14.5 11.75)
+		(size 1.905 1.905)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(thermal_bridge_angle 90)
+		(uuid "b5e97d32-7ab2-412a-a6c4-619b6595c537")
+	)
+	(embedded_fonts no)
+)

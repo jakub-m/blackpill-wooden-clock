@@ -3,11 +3,12 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
+	(tags "UNFINISHED")
 	(property "Reference" "REF**"
 		(at 0 -5 0)
 		(unlocked yes)
 		(layer "F.SilkS")
-		(uuid "54d24b4c-e4ee-405c-98d8-ff628adf8e6c")
+		(uuid "de4625f9-5a43-4292-96a9-4412eb4d7ed1")
 		(effects
 			(font
 				(size 1 1)
@@ -19,7 +20,7 @@
 		(at 0 -3.5 0)
 		(unlocked yes)
 		(layer "F.Fab")
-		(uuid "cb326cbd-fb93-4748-bd6c-02305b590a5f")
+		(uuid "009ab40b-067f-4007-817b-53958b91b84c")
 		(effects
 			(font
 				(size 1 1)
@@ -32,7 +33,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "7f8017e1-1031-4f06-bd9d-0c6cf10903fd")
+		(uuid "71e39284-4725-402a-bdbf-4439a4f001f3")
 		(effects
 			(font
 				(size 1 1)
@@ -45,7 +46,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "86d3f059-03de-49e3-975d-4fb401b70c18")
+		(uuid "ab100875-90c0-47fb-9e91-a98abaf6e651")
 		(effects
 			(font
 				(size 1 1)
@@ -64,13 +65,13 @@
 		)
 		(fill no)
 		(layer "F.SilkS")
-		(uuid "60890472-16e6-488e-9057-840b958f63a0")
+		(uuid "9d990ffd-74f3-49bf-b137-b969c86d8ab2")
 	)
 	(fp_text user "Vin+"
 		(at 3.5 5.5 0)
 		(unlocked yes)
 		(layer "F.SilkS")
-		(uuid "0c460372-4004-4716-b703-56b50b734d19")
+		(uuid "f7e7cf68-cc83-4e45-a26d-d09544d47fa3")
 		(effects
 			(font
 				(size 1 1)
@@ -83,7 +84,7 @@
 		(at 3.5 12 0)
 		(unlocked yes)
 		(layer "F.SilkS")
-		(uuid "639f15a0-dd7c-43bf-b3c0-c20420adfeb0")
+		(uuid "bf758b9a-b3da-4bd6-9b82-fb961630af19")
 		(effects
 			(font
 				(size 1 1)
@@ -96,7 +97,7 @@
 		(at 9 15 0)
 		(unlocked yes)
 		(layer "F.SilkS")
-		(uuid "0aae6508-fb24-479d-a798-c1ece231d14a")
+		(uuid "fc50ceca-d999-4e24-8cf6-218539f6f13b")
 		(effects
 			(font
 				(size 1 1)
@@ -109,7 +110,7 @@
 		(at 20.5 3.5 0)
 		(unlocked yes)
 		(layer "F.SilkS")
-		(uuid "c6f5bab4-fcd4-4e19-8d74-354e30485858")
+		(uuid "76b74e24-2b6e-4541-95f0-922f4228e29b")
 		(effects
 			(font
 				(size 1 1)
@@ -122,7 +123,7 @@
 		(at 20.5 14 0)
 		(unlocked yes)
 		(layer "F.SilkS")
-		(uuid "3275331d-d042-4478-980f-5f68dba80e56")
+		(uuid "a40a2379-b3eb-4bd5-8d4e-704adec56274")
 		(effects
 			(font
 				(size 1 1)
@@ -135,7 +136,7 @@
 		(at 21.5 7 0)
 		(unlocked yes)
 		(layer "F.SilkS")
-		(uuid "a0b82afc-d609-4732-af12-2bdb92a9c450")
+		(uuid "6e2ba768-fa9e-4ee2-bdef-e27fbe3ac155")
 		(effects
 			(font
 				(size 1 1)
@@ -148,7 +149,7 @@
 		(at 21.5 10.5 0)
 		(unlocked yes)
 		(layer "F.SilkS")
-		(uuid "7681191f-1e2b-4ad6-9afa-3f106f118163")
+		(uuid "6c43a287-3a0c-414d-8d7c-85183b4975de")
 		(effects
 			(font
 				(size 1 1)
@@ -161,7 +162,7 @@
 		(at 0 -2 0)
 		(unlocked yes)
 		(layer "F.Fab")
-		(uuid "8a06d4c9-25da-4572-9271-a9f6e00e12b5")
+		(uuid "e70b68a9-c8e8-4913-b1d4-323909480a24")
 		(effects
 			(font
 				(size 1 1)
@@ -176,7 +177,7 @@
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(roundrect_rratio 0.15)
-		(uuid "ddf77a0f-7461-4e04-bbde-f4556c92ffe7")
+		(uuid "bb057242-7062-46fd-b013-e4af80cfa65e")
 	)
 	(pad "2" thru_hole roundrect
 		(at 2.5 11.5)
@@ -185,7 +186,7 @@
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(roundrect_rratio 0.15)
-		(uuid "ac51db39-6656-4037-8d7a-601a1d938add")
+		(uuid "8cd3c710-c5b3-4209-9d06-1be8b5c0d27e")
 	)
 	(pad "3" thru_hole roundrect
 		(at 25 3)
@@ -194,7 +195,7 @@
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(roundrect_rratio 0.15)
-		(uuid "0fc1c322-a42a-4a29-9b04-470bbaeecb70")
+		(uuid "4865f05a-9966-4583-b699-74e6ae622fa7")
 	)
 	(pad "4" thru_hole roundrect
 		(at 25 13.5)
@@ -203,7 +204,7 @@
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(roundrect_rratio 0.15)
-		(uuid "0a59efd9-17eb-4d8a-9258-828f8465c287")
+		(uuid "5a2eb9a9-59bb-438f-a418-31529164dc70")
 	)
 	(pad "5" thru_hole roundrect
 		(at 25 6.5)
@@ -212,7 +213,7 @@
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(roundrect_rratio 0.15)
-		(uuid "fdd9080d-f79f-4a14-90c4-a8c010a421b9")
+		(uuid "5afe3fa7-1df8-4b89-b0c2-ad20abadfaa0")
 	)
 	(pad "6" thru_hole roundrect
 		(at 25 10)
@@ -221,7 +222,7 @@
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(roundrect_rratio 0.15)
-		(uuid "c84b7982-137f-4b62-8e48-e825ad580c83")
+		(uuid "17546ac8-297f-4337-85d1-fbd7f49c8084")
 	)
 	(embedded_fonts no)
 )
