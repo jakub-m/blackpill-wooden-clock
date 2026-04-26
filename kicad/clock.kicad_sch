@@ -1709,10 +1709,10 @@
 				)
 			)
 			(symbol "Rotary_encoder_w._button_1_1"
-				(pin input line
-					(at -2.54 -5.08 0)
+				(pin power_in line
+					(at 7.62 2.54 270)
 					(length 2.54)
-					(name "CLK"
+					(name "VCC"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1720,24 +1720,6 @@
 						)
 					)
 					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin output line
-					(at -2.54 -8.89 0)
-					(length 2.54)
-					(name "DT"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1755,6 +1737,24 @@
 							)
 						)
 					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -2.54 -8.89 0)
+					(length 2.54)
+					(name "S2/DT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
 					(number "3"
 						(effects
 							(font
@@ -1763,10 +1763,10 @@
 						)
 					)
 				)
-				(pin power_in line
-					(at 7.62 2.54 270)
+				(pin input line
+					(at -2.54 -5.08 0)
 					(length 2.54)
-					(name "VCC"
+					(name "S1/CLK"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4632,12 +4632,6 @@
 		(uuid "87029ae4-cfd7-4596-9016-1263c6c2596a")
 	)
 	(junction
-		(at 246.38 93.98)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "99b29b59-5dab-46ad-8920-d645a0739660")
-	)
-	(junction
 		(at 219.71 100.33)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -4648,6 +4642,18 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "a963ebd6-1e8b-4ca1-9675-1b021d34a6f0")
+	)
+	(junction
+		(at 265.43 93.98)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "a9f5cdbf-7d82-4905-a3b0-258b6000f0b2")
+	)
+	(junction
+		(at 57.15 72.39)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b072b971-4913-40db-bcdc-641710a4f9bc")
 	)
 	(junction
 		(at 133.35 152.4)
@@ -4746,26 +4752,6 @@
 			(type default)
 		)
 		(uuid "0a05496f-96e1-4cbd-8748-0d770ecb46e6")
-	)
-	(wire
-		(pts
-			(xy 153.67 80.01) (xy 153.67 92.71)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0d8fc56e-7162-4349-b949-db0bbe022ada")
-	)
-	(wire
-		(pts
-			(xy 139.7 82.55) (xy 139.7 134.62)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0dcc3b4a-5c82-4f53-adc6-cefc5d1d52ba")
 	)
 	(wire
 		(pts
@@ -5049,6 +5035,16 @@
 	)
 	(wire
 		(pts
+			(xy 265.43 93.98) (xy 274.32 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3fbe054f-c958-46fd-869f-96218c7a385e")
+	)
+	(wire
+		(pts
 			(xy 15.24 73.66) (xy 15.24 69.85)
 		)
 		(stroke
@@ -5189,6 +5185,16 @@
 	)
 	(wire
 		(pts
+			(xy 76.2 85.09) (xy 72.39 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "63ab71e9-42f9-4335-b21b-120845d77092")
+	)
+	(wire
+		(pts
 			(xy 238.76 93.98) (xy 231.14 93.98)
 		)
 		(stroke
@@ -5269,16 +5275,6 @@
 	)
 	(wire
 		(pts
-			(xy 130.81 95.25) (xy 156.21 95.25)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "88183c29-6eb3-4817-aadb-a2b58411c915")
-	)
-	(wire
-		(pts
 			(xy 151.13 77.47) (xy 151.13 80.01)
 		)
 		(stroke
@@ -5326,6 +5322,26 @@
 			(type default)
 		)
 		(uuid "9491c680-a3ec-4d35-9e2b-3192bcb9ad6d")
+	)
+	(wire
+		(pts
+			(xy 156.21 92.71) (xy 130.81 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "94c149d9-0a32-486d-b0a7-e0aff58a2d2c")
+	)
+	(wire
+		(pts
+			(xy 72.39 85.09) (xy 72.39 72.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "96dc9d74-b8f5-422c-9987-e8709571f5f0")
 	)
 	(wire
 		(pts
@@ -5399,6 +5415,16 @@
 	)
 	(wire
 		(pts
+			(xy 265.43 111.76) (xy 265.43 101.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ada49ab3-849b-4572-b99e-3f5bfbaf4932")
+	)
+	(wire
+		(pts
 			(xy 162.56 80.01) (xy 153.67 80.01)
 		)
 		(stroke
@@ -5429,7 +5455,7 @@
 	)
 	(wire
 		(pts
-			(xy 260.35 110.49) (xy 260.35 111.76)
+			(xy 274.32 110.49) (xy 274.32 111.76)
 		)
 		(stroke
 			(width 0)
@@ -5446,16 +5472,6 @@
 			(type default)
 		)
 		(uuid "b62043a1-fef9-4fba-9482-1376fb02bcb7")
-	)
-	(wire
-		(pts
-			(xy 153.67 92.71) (xy 130.81 92.71)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b7818b46-7d3f-45e7-8811-2189905b728e")
 	)
 	(wire
 		(pts
@@ -5489,7 +5505,7 @@
 	)
 	(wire
 		(pts
-			(xy 260.35 96.52) (xy 260.35 102.87)
+			(xy 274.32 96.52) (xy 274.32 102.87)
 		)
 		(stroke
 			(width 0)
@@ -5539,6 +5555,16 @@
 	)
 	(wire
 		(pts
+			(xy 153.67 82.55) (xy 153.67 80.01)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c8434c46-8d0c-4be3-b89d-8e8b1261c267")
+	)
+	(wire
+		(pts
 			(xy 148.59 85.09) (xy 148.59 113.03)
 		)
 		(stroke
@@ -5546,6 +5572,36 @@
 			(type default)
 		)
 		(uuid "c92efe73-50fc-432a-955e-242a34085b58")
+	)
+	(wire
+		(pts
+			(xy 72.39 72.39) (xy 57.15 72.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ca85c043-1e8a-4aed-8aa3-c8e5f6b648bf")
+	)
+	(wire
+		(pts
+			(xy 156.21 82.55) (xy 156.21 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cd44ddbd-7475-4768-8f5c-c70884caa841")
+	)
+	(wire
+		(pts
+			(xy 139.7 134.62) (xy 139.7 95.25)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ce6aad1b-d274-46a1-bd82-75aa957b8c82")
 	)
 	(wire
 		(pts
@@ -5599,6 +5655,16 @@
 	)
 	(wire
 		(pts
+			(xy 246.38 93.98) (xy 248.92 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cf9f8be9-1b5b-4483-bf61-65655d75b456")
+	)
+	(wire
+		(pts
 			(xy 130.81 85.09) (xy 148.59 85.09)
 		)
 		(stroke
@@ -5619,23 +5685,13 @@
 	)
 	(wire
 		(pts
-			(xy 130.81 82.55) (xy 139.7 82.55)
+			(xy 130.81 82.55) (xy 153.67 82.55)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "d3c1a070-8ba6-479a-b3fe-7a8be41dc704")
-	)
-	(wire
-		(pts
-			(xy 246.38 111.76) (xy 246.38 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d44d7101-6f9f-484a-b69a-0bd87fe17513")
 	)
 	(wire
 		(pts
@@ -5656,6 +5712,16 @@
 			(type default)
 		)
 		(uuid "d98933b7-2ac7-41f4-ba1e-fd9decfea1c8")
+	)
+	(wire
+		(pts
+			(xy 139.7 95.25) (xy 130.81 95.25)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d9c5d3e2-5712-4419-bab1-83af85a49599")
 	)
 	(wire
 		(pts
@@ -5769,23 +5835,13 @@
 	)
 	(wire
 		(pts
-			(xy 246.38 93.98) (xy 260.35 93.98)
+			(xy 256.54 93.98) (xy 265.43 93.98)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "f62e8d65-cf82-468d-8659-2e80b4b6a2e4")
-	)
-	(wire
-		(pts
-			(xy 156.21 95.25) (xy 156.21 82.55)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f688b997-3989-49b8-9ce7-f054db02e42b")
 	)
 	(wire
 		(pts
@@ -6020,6 +6076,88 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 265.43 97.79 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "08954780-04fc-4692-b282-3f4b5fe58754")
+		(property "Reference" "C13"
+			(at 269.24 96.5199 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "6.8u"
+			(at 269.24 99.0599 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:CP_Radial_Tantal_D7.0mm_P5.00mm"
+			(at 266.3952 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 265.43 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 265.43 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
+			(uuid "9460e5ee-40c6-469c-9104-7f013612b431")
+		)
+		(pin "1"
+			(uuid "82788b1d-07b6-4814-b090-81921cbe4f29")
+		)
+		(instances
+			(project "clock"
+				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
+					(reference "C13")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+4V")
 		(at 46.99 62.23 0)
 		(unit 1)
@@ -6042,7 +6180,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 46.99 57.15 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6119,7 +6257,7 @@
 				)
 			)
 		)
-		(property "Value" "440u"
+		(property "Value" "220u/1A"
 			(at 242.57 91.44 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6129,7 +6267,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:C_Radial_D6.3mm_H7.0mm_P2.50mm"
 			(at 242.57 93.98 0)
 			(hide yes)
 			(show_name no)
@@ -6140,7 +6278,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://sklep.avt.pl/pl/products/dlawik-220uh-9x12-1-0a-pionowy-165864.html"
 			(at 242.57 93.98 0)
 			(hide yes)
 			(show_name no)
@@ -6200,7 +6338,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 182.88 119.38 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6360,7 +6498,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 222.25 71.1199 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6418,7 +6556,7 @@
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x02")
-		(at 265.43 93.98 0)
+		(at 279.4 93.98 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -6429,7 +6567,7 @@
 		(fields_autoplaced yes)
 		(uuid "2c0c68a2-bb76-4c7f-b577-2b06ba4ab464")
 		(property "Reference" "J3"
-			(at 267.97 93.9799 0)
+			(at 281.94 93.9799 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6440,7 +6578,7 @@
 			)
 		)
 		(property "Value" "Conn_01x02"
-			(at 267.97 96.5199 0)
+			(at 281.94 96.5199 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6451,7 +6589,7 @@
 			)
 		)
 		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
-			(at 265.43 93.98 0)
+			(at 279.4 93.98 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6462,7 +6600,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 265.43 93.98 0)
+			(at 279.4 93.98 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6473,7 +6611,7 @@
 			)
 		)
 		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 265.43 93.98 0)
+			(at 279.4 93.98 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6598,7 +6736,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 195.58 41.9099 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6677,7 +6815,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 175.26 119.38 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6862,7 +7000,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://sklep.msalamon.pl/produkt/ladowarka-li-ion-li-pol-z-buforem-tp4056-1a-microusb/"
 			(at 109.22 151.13 0)
 			(hide yes)
 			(show_name no)
@@ -7156,84 +7294,6 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 246.38 111.76 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "443e138f-fc6f-42d0-ae7d-54d8d4982535")
-		(property "Reference" "#PWR025"
-			(at 246.38 118.11 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 246.38 116.84 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 246.38 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 246.38 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 246.38 111.76 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "c346cd5f-8824-4f7a-adee-e174c062df66")
-		)
-		(instances
-			(project "clock"
-				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
-					(reference "#PWR025")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
 		(at 130.81 127 0)
 		(unit 1)
 		(body_style 1)
@@ -7333,7 +7393,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 172.72 90.17 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7575,7 +7635,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 233.68 71.1199 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7653,7 +7713,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 152.146 34.036 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7731,7 +7791,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 148.59 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7809,7 +7869,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "Conn_01x02"
+		(property "Value" "V_Bat"
 			(at 137.16 170.1799 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8054,7 +8114,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "MikiansFootprints:Rotary_Encoder_Header5_2.54"
 			(at 39.37 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -8065,7 +8125,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://sklep.msalamon.pl/produkt/modul-enkodera-z-przyciskiem/"
 			(at 39.37 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -8197,7 +8257,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -8774,6 +8834,86 @@
 			(project "clock"
 				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
 					(reference "C8")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:L")
+		(at 252.73 93.98 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "949a4820-fe8d-45b7-81ae-36303bac5808")
+		(property "Reference" "L2"
+			(at 252.73 88.9 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "220u/1A"
+			(at 252.73 91.44 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:C_Radial_D6.3mm_H7.0mm_P2.50mm"
+			(at 252.73 93.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://sklep.avt.pl/pl/products/dlawik-220uh-9x12-1-0a-pionowy-165864.html"
+			(at 252.73 93.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Inductor"
+			(at 252.73 93.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "dc6e343e-08d6-489d-8278-e3bb3b13b867")
+		)
+		(pin "2"
+			(uuid "b70ca986-4f53-481b-ad98-9f07242d197f")
+		)
+		(instances
+			(project "clock"
+				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
+					(reference "L2")
 					(unit 1)
 				)
 			)
@@ -9591,7 +9731,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 260.35 111.76 0)
+		(at 274.32 111.76 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9602,7 +9742,7 @@
 		(fields_autoplaced yes)
 		(uuid "ac45d2a9-af4a-451f-bff0-f2b575c9ac93")
 		(property "Reference" "#PWR026"
-			(at 260.35 118.11 0)
+			(at 274.32 118.11 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9613,7 +9753,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 260.35 116.84 0)
+			(at 274.32 116.84 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9623,7 +9763,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 260.35 111.76 0)
+			(at 274.32 111.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9634,7 +9774,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 260.35 111.76 0)
+			(at 274.32 111.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9645,7 +9785,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 260.35 111.76 0)
+			(at 274.32 111.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10068,6 +10208,84 @@
 		)
 	)
 	(symbol
+		(lib_id "power:GND")
+		(at 265.43 111.76 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "b88efdc5-71b8-4370-ba0c-5ccb1ea4f9d8")
+		(property "Reference" "#PWR035"
+			(at 265.43 118.11 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 265.43 116.84 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 265.43 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 265.43 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 265.43 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "89b9b5b1-285a-457f-bb2e-f5e92187af4d")
+		)
+		(instances
+			(project "clock"
+				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
+					(reference "#PWR035")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Transistor_BJT:2N3904")
 		(at 99.06 124.46 0)
 		(unit 1)
@@ -10200,7 +10418,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 157.48 30.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10435,7 +10653,7 @@
 				)
 			)
 		)
-		(property "Value" "Conn_01x02"
+		(property "Value" "V_in"
 			(at 74.93 148.59 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10516,7 +10734,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 151.13 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10594,7 +10812,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 105.41 41.91 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10913,7 +11131,7 @@
 				)
 			)
 		)
-		(property "Value" "+4V"
+		(property "Value" "VBAT_4V"
 			(at 80.01 20.32 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11048,7 +11266,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 260.35 106.68 0)
+		(at 274.32 106.68 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -11059,7 +11277,7 @@
 		(fields_autoplaced yes)
 		(uuid "db59e283-353a-449b-ae59-9d6dccfcedb9")
 		(property "Reference" "C11"
-			(at 264.16 105.4099 0)
+			(at 278.13 105.4099 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11070,7 +11288,7 @@
 			)
 		)
 		(property "Value" "220u"
-			(at 264.16 107.9499 0)
+			(at 278.13 107.9499 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11081,7 +11299,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm"
-			(at 261.3152 110.49 0)
+			(at 275.2852 110.49 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11092,7 +11310,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 260.35 106.68 0)
+			(at 274.32 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11103,7 +11321,7 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor"
-			(at 260.35 106.68 0)
+			(at 274.32 106.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11703,7 +11921,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -11719,7 +11937,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "EINT, WKUP"
+		(property "Value" "WKUP/EINT"
 			(at 140.97 33.528 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11826,7 +12044,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://sklep.msalamon.pl/produkt/aht20-bmp280-czujniki-temperatury-wilgotnosci-i-cisnienia/"
 			(at 186.182 122.682 0)
 			(hide yes)
 			(show_name no)
@@ -11875,88 +12093,6 @@
 			(project "clock"
 				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
 					(reference "U4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 246.38 97.79 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "f9fdc160-2ffc-469f-883f-b2766d3e7fcb")
-		(property "Reference" "C10"
-			(at 250.19 96.5199 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "6.8u"
-			(at 250.19 99.0599 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 247.3452 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 246.38 97.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 246.38 97.79 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "459ca92e-2347-4244-adfa-d8fc7356ab1c")
-		)
-		(pin "1"
-			(uuid "bf9355da-a42a-46b7-8c1a-8b2513acdf5a")
-		)
-		(instances
-			(project "clock"
-				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
-					(reference "C10")
 					(unit 1)
 				)
 			)
@@ -12063,7 +12199,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" ""
+		(property "Value" "OLED"
 			(at 187.96 76.1999 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12074,7 +12210,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "MikiansFootprints:OLED_7pin_header_2.54"
 			(at 162.56 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -12085,7 +12221,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://sklep.msalamon.pl/produkt/wyswietlacz-oled-242-128x64px-niebieski/"
 			(at 162.56 71.12 0)
 			(hide yes)
 			(show_name no)
