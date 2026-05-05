@@ -3,12 +3,12 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "SOT-23, Handsoldering")
+	(descr "Clone of SOT-23_Handsoldering  with larger pads for easier soldering")
 	(tags "SOT-23")
 	(property "Reference" "REF**"
 		(at 0 -2.75 0)
 		(layer "F.SilkS")
-		(uuid "37827ff8-2e42-4383-8a2a-6c836a555f5d")
+		(uuid "9fb19b48-fbdd-499b-9391-f2b571692cca")
 		(effects
 			(font
 				(size 1 1)
@@ -19,7 +19,7 @@
 	(property "Value" "SOT-23_Handsoldering_LargerPads"
 		(at 0 2.5 0)
 		(layer "F.Fab")
-		(uuid "b68bb8bd-bb2b-45f0-a44d-3350f096eb95")
+		(uuid "daeb5569-f1e6-48d6-be04-69f2a5674cc7")
 		(effects
 			(font
 				(size 1 1)
@@ -32,7 +32,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "26c8f248-26a8-45c2-8d66-10cbfe83b9f0")
+		(uuid "33f9c2ba-da81-436e-be76-6a11a641a956")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -45,7 +45,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "16240daa-cdd3-4685-b13d-a8e9645ccd74")
+		(uuid "de7049b0-1e2a-4ada-a451-474a206d6760")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -220,21 +220,21 @@
 	)
 	(pad "1" smd roundrect
 		(at -1.5 -0.95)
-		(size 1.9 0.8)
+		(size 2.154 1.054)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
 		(uuid "1bf3662b-ea49-41a2-958f-4f31575f62e6")
 	)
 	(pad "2" smd roundrect
 		(at -1.5 0.95)
-		(size 1.9 0.8)
+		(size 2.154 1.054)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
 		(uuid "01418143-116a-49c1-9b16-21c1589eaaa6")
 	)
 	(pad "3" smd roundrect
 		(at 1.5 0)
-		(size 1.9 0.8)
+		(size 2.154 1.054)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
 		(uuid "c605e202-f7de-4641-a205-ec970bebf52f")

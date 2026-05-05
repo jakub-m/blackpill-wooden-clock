@@ -421,14 +421,14 @@
 			)
 		)
 	)
-	(footprint "Package_TO_SOT_SMD:SOT-23_Handsoldering"
+	(footprint "MikiansFootprints:SOT-23_Handsoldering_LargerPads"
 		(layer "F.Cu")
 		(uuid "33a92f0f-858d-4304-bb85-50ddd8d72f9c")
 		(at 120.015 61.595 -90)
-		(descr "SOT-23, Handsoldering")
+		(descr "Clone of SOT-23_Handsoldering  with larger pads for easier soldering")
 		(tags "SOT-23")
 		(property "Reference" "Q2"
-			(at 0 -2.75 90)
+			(at 0 -2.75 270)
 			(layer "F.SilkS")
 			(uuid "84032f15-dea7-47eb-8b53-97ea4336a1c0")
 			(effects
@@ -439,7 +439,7 @@
 			)
 		)
 		(property "Value" "AO3400A"
-			(at 0 2.5 90)
+			(at 0 2.5 270)
 			(layer "F.Fab")
 			(uuid "077b18b8-9b79-42a0-b535-dc0099643a1c")
 			(effects
@@ -652,7 +652,7 @@
 		)
 		(pad "1" smd roundrect
 			(at -1.5 -0.95 270)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "/TMR1_CH3N")
@@ -662,7 +662,7 @@
 		)
 		(pad "2" smd roundrect
 			(at -1.5 0.95 270)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "GND")
@@ -672,7 +672,7 @@
 		)
 		(pad "3" smd roundrect
 			(at 1.5 0 270)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "Net-(Q2-D)")
@@ -693,11 +693,11 @@
 			)
 		)
 	)
-	(footprint "Package_TO_SOT_SMD:SOT-23_Handsoldering"
+	(footprint "MikiansFootprints:SOT-23_Handsoldering_LargerPads"
 		(layer "F.Cu")
 		(uuid "3fe18eae-ee48-4987-b905-7352f22f2c89")
 		(at 142.24 60.96 90)
-		(descr "SOT-23, Handsoldering")
+		(descr "Clone of SOT-23_Handsoldering  with larger pads for easier soldering")
 		(tags "SOT-23")
 		(property "Reference" "Q8"
 			(at 0 -2.75 90)
@@ -912,7 +912,7 @@
 			(uuid "a40baca9-c0c3-4756-99a1-565b2990166f")
 		)
 		(fp_text user "${REFERENCE}"
-			(at 0 0 0)
+			(at 0 0 180)
 			(layer "F.Fab")
 			(uuid "d3efab2f-4d16-4d36-b10b-ba0acf5f22f5")
 			(effects
@@ -924,7 +924,7 @@
 		)
 		(pad "1" smd roundrect
 			(at -1.5 -0.95 90)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "/TMR1_CH3")
@@ -934,7 +934,7 @@
 		)
 		(pad "2" smd roundrect
 			(at -1.5 0.95 90)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "Net-(Q2-D)")
@@ -944,7 +944,7 @@
 		)
 		(pad "3" smd roundrect
 			(at 1.5 0 90)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "Net-(JP3-A)")
@@ -3624,14 +3624,14 @@
 			)
 		)
 	)
-	(footprint "Package_TO_SOT_SMD:SOT-23_Handsoldering"
+	(footprint "MikiansFootprints:SOT-23_Handsoldering_LargerPads"
 		(layer "F.Cu")
 		(uuid "8ac12bf8-36d8-4226-9a4e-4663831905e9")
 		(at 189.865 73.66 -90)
-		(descr "SOT-23, Handsoldering")
+		(descr "Clone of SOT-23_Handsoldering  with larger pads for easier soldering")
 		(tags "SOT-23")
 		(property "Reference" "Q7"
-			(at 0 -2.75 90)
+			(at 0 -2.75 270)
 			(layer "F.SilkS")
 			(uuid "8013d3ab-d6f9-4961-8a57-cd08a12cae8e")
 			(effects
@@ -3642,7 +3642,7 @@
 			)
 		)
 		(property "Value" "AO3401A"
-			(at 0 2.5 90)
+			(at 0 2.5 270)
 			(layer "F.Fab")
 			(uuid "1de15659-c4ba-4cb5-a4ed-e1f44599d1b6")
 			(effects
@@ -3855,7 +3855,7 @@
 		)
 		(pad "1" smd roundrect
 			(at -1.5 -0.95 270)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "Net-(Q7-G)")
@@ -3865,7 +3865,7 @@
 		)
 		(pad "2" smd roundrect
 			(at -1.5 0.95 270)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "Net-(DS1-VCC)")
@@ -3875,7 +3875,7 @@
 		)
 		(pad "3" smd roundrect
 			(at 1.5 0 270)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "VBAT_4V")
@@ -4390,14 +4390,14 @@
 			)
 		)
 	)
-	(footprint "Package_TO_SOT_SMD:SOT-23_Handsoldering"
+	(footprint "MikiansFootprints:SOT-23_Handsoldering_LargerPads"
 		(layer "F.Cu")
 		(uuid "943a6b02-bf3f-4b65-923f-7d2a400deaa3")
 		(at 159.385 113.03 -90)
-		(descr "SOT-23, Handsoldering")
+		(descr "Clone of SOT-23_Handsoldering  with larger pads for easier soldering")
 		(tags "SOT-23")
 		(property "Reference" "Q3"
-			(at 0 -2.75 90)
+			(at 0 -2.75 270)
 			(layer "F.SilkS")
 			(uuid "c1cfed7e-b8dd-4055-8839-9781c0d0df43")
 			(effects
@@ -4408,7 +4408,7 @@
 			)
 		)
 		(property "Value" "AO3401A"
-			(at 0 2.5 90)
+			(at 0 2.5 270)
 			(layer "F.Fab")
 			(uuid "c82e945e-b172-4978-9cbc-1d650de07439")
 			(effects
@@ -4621,7 +4621,7 @@
 		)
 		(pad "1" smd roundrect
 			(at -1.5 -0.95 270)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "Net-(Q3-G)")
@@ -4631,7 +4631,7 @@
 		)
 		(pad "2" smd roundrect
 			(at -1.5 0.95 270)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "Net-(Q3-S)")
@@ -4641,7 +4641,7 @@
 		)
 		(pad "3" smd roundrect
 			(at 1.5 0 270)
-			(size 1.9 0.8)
+			(size 2.154 1.054)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "VBAT_4V")

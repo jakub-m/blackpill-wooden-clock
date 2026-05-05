@@ -1,3 +1,5 @@
 kicad/clock-backups/
 # git clone git@github.com:erichelgeson/Kicad-STM32.git
 kicad/Kicad-STM32/
+# git clone git@github.com:labtroll/KiCad-DesignRules.git
+kicad/KiCad-DesignRules/

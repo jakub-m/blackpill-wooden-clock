@@ -7405,7 +7405,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_SMD:SOT-23_Handsoldering"
+		(property "Footprint" "MikiansFootprints:SOT-23_Handsoldering_LargerPads"
 			(at 160.02 46.355 0)
 			(hide yes)
 			(show_name no)
@@ -9356,7 +9356,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_SMD:SOT-23_Handsoldering"
+		(property "Footprint" "MikiansFootprints:SOT-23_Handsoldering_LargerPads"
 			(at 233.68 102.235 0)
 			(hide yes)
 			(show_name no)
@@ -10110,7 +10110,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_SMD:SOT-23_Handsoldering"
+		(property "Footprint" "MikiansFootprints:SOT-23_Handsoldering_LargerPads"
 			(at 48.26 32.385 0)
 			(hide yes)
 			(show_name no)
@@ -11905,7 +11905,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_SMD:SOT-23_Handsoldering"
+		(property "Footprint" "MikiansFootprints:SOT-23_Handsoldering_LargerPads"
 			(at 233.68 89.535 0)
 			(hide yes)
 			(show_name no)
