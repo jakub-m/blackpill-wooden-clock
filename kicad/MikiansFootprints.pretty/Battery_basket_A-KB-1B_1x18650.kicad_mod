@@ -1,0 +1,149 @@
+(footprint "Battery_basket_A-KB-1B_1x18650"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Battery basket THT A-KB-1B; 1x18650; do druku poziomy; ")
+	(property "Reference" "Battery_basket_A-KB-1B_1x18650"
+		(at 0 -0.5 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "4b4d56d8-958e-4b9e-a255-dc37fbe3e7f9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" ""
+		(at 0 1 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "0af21b66-ca73-485b-bae4-8dd62bb24bb7")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" "https://www.piekarz.pl/32653-koszyk-baterii-a-kb-1b-1x18650/"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "e17069c6-9318-4981-8292-b333e8e3eb70")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" "Battery basket THT A-KB-1B; 1x18650; do druku poziomy; "
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "4f092a1f-ec2c-4655-88ac-2015718e2dc7")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start 0 0)
+		(end 79.2 21.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "b52b2ac3-cbcf-414c-8dd2-6d04df76e0cb")
+	)
+	(fp_circle
+		(center 3.4 10.75)
+		(end 4.4 10.75)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "e54cd566-5ac7-43cc-b929-00469d5cccfa")
+	)
+	(fp_circle
+		(center 75.8 10.75)
+		(end 76.7 10.3)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "91e8cd14-1ce6-4a65-8efd-991c305c0621")
+	)
+	(fp_text user "-"
+		(at 5.08 11.43 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "10e7c98d-5ca7-4839-93f4-ea40854ba8f1")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
+	)
+	(fp_text user "+"
+		(at 72.39 11.43 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "e7393db2-93bc-4634-a4bb-a95e81728343")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 2.5 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "8c5a4ff9-5f57-41d1-988e-edbdd3012779")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole roundrect
+		(at 3.4 10.75)
+		(size 3 3)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(roundrect_rratio 0.15)
+		(uuid "22b25df8-9662-4421-bd6f-2a6e16b4dddc")
+	)
+	(pad "2" thru_hole circle
+		(at 75.8 10.75)
+		(size 3 3)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "12d54515-50e6-4e09-9362-740e261324d5")
+	)
+	(embedded_fonts no)
+)

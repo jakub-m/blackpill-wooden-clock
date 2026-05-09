@@ -4542,16 +4542,6 @@
 	)
 	(wire
 		(pts
-			(xy 124.46 163.83) (xy 124.46 170.18)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "117cc233-5d5b-4f46-81b8-7dc18abb7336")
-	)
-	(wire
-		(pts
 			(xy 231.14 93.98) (xy 231.14 95.25)
 		)
 		(stroke
@@ -4722,6 +4712,16 @@
 	)
 	(wire
 		(pts
+			(xy 124.46 167.64) (xy 133.35 167.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "31f0a93b-e5ea-4780-9a57-0fd8fdd4d3fc")
+	)
+	(wire
+		(pts
 			(xy 67.31 36.83) (xy 67.31 38.1)
 		)
 		(stroke
@@ -4832,6 +4832,16 @@
 	)
 	(wire
 		(pts
+			(xy 127 160.02) (xy 127 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3d2bda04-4654-47e9-847b-701b2e679adf")
+	)
+	(wire
+		(pts
 			(xy 219.71 83.82) (xy 219.71 87.63)
 		)
 		(stroke
@@ -4849,6 +4859,16 @@
 			(type default)
 		)
 		(uuid "3fbe054f-c958-46fd-869f-96218c7a385e")
+	)
+	(wire
+		(pts
+			(xy 127 170.18) (xy 133.35 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3ff4c68c-75b9-48f7-b432-cc4afb880529")
 	)
 	(wire
 		(pts
@@ -4952,16 +4972,6 @@
 	)
 	(wire
 		(pts
-			(xy 127 167.64) (xy 129.54 167.64)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "53b979a4-337b-4b7e-8c75-f34cd51986a0")
-	)
-	(wire
-		(pts
 			(xy 157.48 35.56) (xy 157.48 39.37)
 		)
 		(stroke
@@ -5039,6 +5049,16 @@
 			(type default)
 		)
 		(uuid "6c33cff4-bac1-47bc-b369-63c7be6ce912")
+	)
+	(wire
+		(pts
+			(xy 124.46 163.83) (xy 124.46 167.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "72e9cfd4-fe4e-43f0-a7fa-b88ef7d62c37")
 	)
 	(wire
 		(pts
@@ -5302,16 +5322,6 @@
 	)
 	(wire
 		(pts
-			(xy 124.46 170.18) (xy 129.54 170.18)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b62043a1-fef9-4fba-9482-1376fb02bcb7")
-	)
-	(wire
-		(pts
 			(xy 157.48 52.07) (xy 157.48 69.85)
 		)
 		(stroke
@@ -5469,16 +5479,6 @@
 			(type default)
 		)
 		(uuid "d2c1e1ce-15e9-40bf-a0fd-838d7f819665")
-	)
-	(wire
-		(pts
-			(xy 127 160.02) (xy 127 167.64)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d368a731-5c12-481e-8ec0-84cbafb44682")
 	)
 	(wire
 		(pts
@@ -5817,6 +5817,17 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 93.98 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
 			(at 93.98 137.16 0)
 			(hide yes)
 			(show_name no)
@@ -6217,6 +6228,17 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 151.13 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
 			(at 151.13 116.84 0)
 			(hide yes)
 			(show_name no)
@@ -6680,7 +6702,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://sklep.msalamon.pl/produkt/ladowarka-li-ion-li-pol-z-buforem-tp4056-1a-microusb/"
+		(property "Datasheet" ""
 			(at 109.22 151.13 0)
 			(hide yes)
 			(show_name no)
@@ -6692,6 +6714,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 109.22 151.13 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://sklep.msalamon.pl/produkt/ladowarka-li-ion-li-pol-z-buforem-tp4056-1a-microusb/"
 			(at 109.22 151.13 0)
 			(hide yes)
 			(show_name no)
@@ -6865,6 +6898,17 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 130.81 107.95 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
 			(at 130.81 107.95 0)
 			(hide yes)
 			(show_name no)
@@ -7277,6 +7321,17 @@
 				)
 			)
 		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
+			(at 219.71 80.01 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "b24af524-a5aa-411a-a533-5d3db55e5ede")
 		)
@@ -7431,6 +7486,17 @@
 			)
 		)
 		(property "Description" "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23"
+			(at 154.94 44.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://www.piekarz.pl/33394-tranzystor-alpha-omega-semiconductor-ao3401a/"
 			(at 154.94 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -7616,7 +7682,7 @@
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x02")
-		(at 134.62 167.64 0)
+		(at 138.43 167.64 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7627,7 +7693,7 @@
 		(fields_autoplaced yes)
 		(uuid "63637372-fadc-427b-b503-42116af06449")
 		(property "Reference" "J1"
-			(at 137.16 167.6399 0)
+			(at 140.97 167.6399 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7638,7 +7704,7 @@
 			)
 		)
 		(property "Value" "V_Bat"
-			(at 137.16 170.1799 0)
+			(at 140.97 170.1799 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7648,8 +7714,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
-			(at 134.62 167.64 0)
+		(property "Footprint" "MikiansFootprints:Battery_basket_A-KB-1B_1x18650"
+			(at 138.43 167.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7660,7 +7726,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 134.62 167.64 0)
+			(at 138.43 167.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7671,7 +7737,18 @@
 			)
 		)
 		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 134.62 167.64 0)
+			(at 138.43 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://www.piekarz.pl/32653-koszyk-baterii-a-kb-1b-1x18650/"
+			(at 138.43 167.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7893,7 +7970,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://sklep.msalamon.pl/produkt/modul-enkodera-z-przyciskiem/"
+		(property "Datasheet" ""
 			(at 39.37 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -7905,6 +7982,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 39.37 64.77 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://sklep.msalamon.pl/produkt/modul-enkodera-z-przyciskiem/"
 			(at 39.37 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -7950,8 +8038,9 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "76b79824-0604-4843-a00d-1af5453da609")
-		(property "Reference" "JP3"
+		(property "Reference" "JP2"
 			(at 227.584 77.724 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7960,9 +8049,8 @@
 				)
 			)
 		)
-		(property "Value" "Jumper_2_Open"
+		(property "Value" "EN_AUDIO"
 			(at 227.33 77.47 0)
-			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8013,7 +8101,7 @@
 		(instances
 			(project "clock"
 				(path "/de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
-					(reference "JP3")
+					(reference "JP2")
 					(unit 1)
 				)
 			)
@@ -8346,6 +8434,17 @@
 				)
 			)
 		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
+			(at 41.91 172.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "07b6aa09-8302-416f-8c62-38f8c318548d")
 		)
@@ -8666,6 +8765,17 @@
 				)
 			)
 		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
+			(at 38.1 24.13 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "2ca4dd1a-64c4-4bbe-bb9f-865bc9050c93")
 		)
@@ -8726,7 +8836,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://sklep.msalamon.pl/produkt/modul-rtc-ds3231-eeprom-24c32-z-gniazdem-na-baterie/"
+		(property "Datasheet" ""
 			(at 199.39 20.32 0)
 			(hide yes)
 			(show_name no)
@@ -8739,6 +8849,17 @@
 		)
 		(property "Description" "RTC DS3231N and AT24C32 32k module with I2C"
 			(at 199.39 20.32 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://sklep.msalamon.pl/produkt/modul-rtc-ds3231-eeprom-24c32-z-gniazdem-na-baterie/"
+			(at 199.39 15.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9392,6 +9513,17 @@
 				)
 			)
 		)
+		(property "Shopping" "https://www.piekarz.pl/39715-tranzystor-alpha-omega-semiconductor-ao3400a/"
+			(at 228.6 100.33 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "3"
 			(uuid "6da20f63-4d6c-48f3-aa60-32376706336d")
 		)
@@ -9545,6 +9677,17 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 33.02 172.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
 			(at 33.02 172.72 0)
 			(hide yes)
 			(show_name no)
@@ -9795,6 +9938,17 @@
 				)
 			)
 		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
+			(at 151.13 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "0ee2553a-7238-41da-bfc2-919afbd48790")
 		)
@@ -9972,7 +10126,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -10048,6 +10202,17 @@
 			)
 		)
 		(property "Sim.Pins" "1=E 2=B 3=C"
+			(at 99.06 124.46 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://www.piekarz.pl/18918-tranzystor-hottech-2n3904/"
 			(at 99.06 124.46 0)
 			(hide yes)
 			(show_name no)
@@ -10136,6 +10301,17 @@
 			)
 		)
 		(property "Description" "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23"
+			(at 43.18 30.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://www.piekarz.pl/33394-tranzystor-alpha-omega-semiconductor-ao3401a/"
 			(at 43.18 30.48 0)
 			(hide yes)
 			(show_name no)
@@ -10414,6 +10590,7 @@
 		(uuid "c931392c-dd4f-4efe-8cd2-dbf39884be9b")
 		(property "Reference" "J2"
 			(at 74.93 146.05 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10422,7 +10599,7 @@
 				)
 			)
 		)
-		(property "Value" "V_in"
+		(property "Value" "V_IN"
 			(at 74.93 148.59 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10862,6 +11039,17 @@
 				)
 			)
 		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
+			(at 149.86 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "3cebd3d1-3e1a-47e1-a8cf-4f1e5ac3668d")
 		)
@@ -11182,6 +11370,17 @@
 				)
 			)
 		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
+			(at 158.75 88.9 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "68df3349-e4c8-435a-a5ae-8da928db2c8d")
 		)
@@ -11336,6 +11535,17 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 219.71 107.95 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://www.piekarz.pl/05286-rezystor-r08055-10k/"
 			(at 219.71 107.95 0)
 			(hide yes)
 			(show_name no)
@@ -11530,6 +11740,7 @@
 		(uuid "f35237cb-b35f-414d-87b6-0b2c6e027b92")
 		(property "Reference" "JP1"
 			(at 141.986 148.844 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11538,9 +11749,8 @@
 				)
 			)
 		)
-		(property "Value" "Jumper_2_Open"
+		(property "Value" "EN_BAT"
 			(at 142.24 148.59 0)
-			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11642,7 +11852,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://sklep.msalamon.pl/produkt/aht20-bmp280-czujniki-temperatury-wilgotnosci-i-cisnienia/"
+		(property "Datasheet" ""
 			(at 49.022 18.542 0)
 			(hide yes)
 			(show_name no)
@@ -11664,8 +11874,19 @@
 				)
 			)
 		)
-		(property "Page" "https://sklep.msalamon.pl/produkt/aht20-bmp280-czujniki-temperatury-wilgotnosci-i-cisnienia/"
+		(property "Page" ""
 			(at 28.448 22.098 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://sklep.msalamon.pl/produkt/aht20-bmp280-czujniki-temperatury-wilgotnosci-i-cisnienia/"
+			(at 45.72 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11819,7 +12040,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://sklep.msalamon.pl/produkt/wyswietlacz-oled-242-128x64px-niebieski/"
+		(property "Datasheet" ""
 			(at 162.56 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -11831,6 +12052,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 162.56 71.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://sklep.msalamon.pl/produkt/wyswietlacz-oled-242-128x64px-zielony/"
 			(at 162.56 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -11931,6 +12163,17 @@
 			)
 		)
 		(property "Description" "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23"
+			(at 228.6 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Shopping" "https://www.piekarz.pl/33394-tranzystor-alpha-omega-semiconductor-ao3401a/"
 			(at 228.6 87.63 0)
 			(hide yes)
 			(show_name no)
