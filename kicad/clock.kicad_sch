@@ -6357,6 +6357,7 @@
 		(uuid "2c0c68a2-bb76-4c7f-b577-2b06ba4ab464")
 		(property "Reference" "J3"
 			(at 281.94 93.9799 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6366,7 +6367,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "Conn_01x02"
+		(property "Value" "AUD_OUT"
 			(at 281.94 96.5199 0)
 			(show_name no)
 			(do_not_autoplace no)
