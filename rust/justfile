@@ -6,9 +6,3 @@ test:
 
 display:
     LIBRARY_PATH="$(brew --prefix sdl2)/lib" CPATH="$(brew --prefix sdl2)/include" cargo run --example sdl_display
-
-blinky:
-    cd crates/blinky && cargo run --release
-
-blinky-build:
-    cd crates/blinky && cargo build --release

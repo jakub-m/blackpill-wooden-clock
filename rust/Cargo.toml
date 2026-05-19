@@ -1,4 +1,4 @@
 [workspace]
 members = ["display"]
-exclude = ["crates/blinky"]
+exclude = ["examples/blinky"]
 resolver = "2"
