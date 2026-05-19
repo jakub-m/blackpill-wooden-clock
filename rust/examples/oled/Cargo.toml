@@ -1,10 +1,10 @@
 [package]
-name = "blinky"
+name = "oled"
 version = "0.1.0"
 edition = "2021"
 
 [[bin]]
-name = "blinky"
+name = "oled"
 path = "main.rs"
 
 [dependencies]

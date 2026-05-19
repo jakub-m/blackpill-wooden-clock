@@ -1,2 +1,3 @@
-run-info:
-    DEFMT_LOG=info cargo run --release
+import "../justfile"
+
+_default: run-info
