@@ -1,0 +1,31 @@
+[package]
+name = "blinky"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "blinky"
+path = "main.rs"
+
+[dependencies]
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
+cortex-m-rt = "0.7"
+defmt = "1.0"
+defmt-rtt = "1.0"
+panic-probe = { version = "1.0", features = ["print-defmt"] }
+
+embassy-executor = { version = "0.10", features = ["platform-cortex-m", "executor-thread", "defmt", "embassy-time-driver"] }
+embassy-stm32 = { version = "0.6", features = ["stm32f103cb", "defmt", "memory-x", "time-driver-tim2", "unstable-pac", "rt"] }
+embassy-time = { version = "0.5", features = ["defmt", "defmt-timestamp-uptime", "tick-hz-32_768"] }
+
+[profile.release]
+debug = 2
+lto = "fat"
+opt-level = "s"
+codegen-units = 1
+overflow-checks = false
+
+[profile.dev]
+debug = 2
+opt-level = "s"
+overflow-checks = false
