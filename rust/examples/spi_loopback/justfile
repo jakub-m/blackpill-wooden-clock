@@ -1,3 +1,0 @@
-import "../justfile"
-
-_default: run-info
