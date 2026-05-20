@@ -2,7 +2,8 @@
 target = "thumbv7m-none-eabi"
 
 [target.thumbv7m-none-eabi]
-runner = "probe-rs run --chip STM32F103CB"
+runner = "probe-rs run --chip STM32F103CB --connect-under-reset"
+# runner = "probe-rs run --chip STM32F103CB"
 rustflags = [
   "-C", "link-arg=--nmagic",
   "-C", "link-arg=-Tlink.x",
