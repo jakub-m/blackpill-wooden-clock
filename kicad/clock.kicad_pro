@@ -702,7 +702,7 @@
         "uuid": "de0b26b5-d6b1-47a1-8dc0-9d9d16ab0b03"
       }
     ],
-    "used_designators": "C10,C14",
+    "used_designators": "#PWR12,#PWR25,R12,C10,C14",
     "variants": []
   },
   "sheets": [
