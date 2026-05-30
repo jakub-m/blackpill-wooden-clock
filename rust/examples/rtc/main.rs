@@ -1,17 +1,9 @@
-//! DS3231 RTC over I2C.
-//!
-//! Wiring (STM32F103 "Blue Pill", I2C1):
-//!     DS3231 -> Blue Pill
-//!        GND -> GND
-//!        VCC -> 3.3V
-//!        SCL -> PB6
-//!        SDA -> PB7
-
 #![no_std]
 #![no_main]
 
 use defmt::*;
 use embassy_executor::Spawner;
+use embassy_stm32::gpio::{Input, Pull};
 use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::mode::Blocking;
 use embassy_stm32::time::Hertz;
@@ -75,6 +67,34 @@ fn ds3231_read_time(
     })
 }
 
+// Alarm 1 (reg 0x07..0x0A) supports seconds precision; Alarm 2 is minute-only.
+// Mask bits A1M1..A1M4 (bit 7 of each alarm reg) pick which fields must match:
+// setting A1M4=1 ignores day/date so the alarm fires on hh:mm:ss match alone.
+fn ds3231_set_alarm1_hms(
+    i2c: &mut I2c<'static, Blocking, Master>,
+    hour: u8,
+    minute: u8,
+    second: u8,
+) -> Result<(), embassy_stm32::i2c::Error> {
+    let buf = [
+        0x07,
+        dec_to_bcd(second) & 0x7F,
+        dec_to_bcd(minute) & 0x7F,
+        dec_to_bcd(hour) & 0x3F,
+        0x80, // A1M4=1: don't match day/date
+    ];
+    i2c.blocking_write(DS3231_ADDR, &buf)
+}
+
+// Control reg 0x0E: INTCN=1 routes alarm to INT/SQW pin, A1IE=1 enables Alarm 1.
+// Status reg 0x0F: clear A1F (write 0) so a stale flag doesn't fire immediately.
+fn ds3231_enable_alarm1(
+    i2c: &mut I2c<'static, Blocking, Master>,
+) -> Result<(), embassy_stm32::i2c::Error> {
+    i2c.blocking_write(DS3231_ADDR, &[0x0E, 0b0000_0101])?;
+    i2c.blocking_write(DS3231_ADDR, &[0x0F, 0x00])
+}
+
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
     let p = embassy_stm32::init(Default::default());
@@ -99,14 +119,33 @@ async fn main(_spawner: Spawner) {
         Err(e) => error!("Failed to set time: {:?}", e),
     }
 
+    // Alarm at start + 3s. Wrap seconds modulo 60; carry into minute/hour kept
+    // simple here because the initial time is fixed and well away from rollover.
+    let alarm_second = (initial.second + 3) % 60;
+    let alarm_minute = initial.minute + (initial.second + 3) / 60;
+    let alarm_hour = initial.hour + alarm_minute / 60;
+    let alarm_minute = alarm_minute % 60;
+    let alarm_hour = alarm_hour % 24;
+    match ds3231_set_alarm1_hms(&mut i2c, alarm_hour, alarm_minute, alarm_second) {
+        Ok(()) => info!(
+            "Alarm set to {=u8:02}:{=u8:02}:{=u8:02}",
+            alarm_hour, alarm_minute, alarm_second
+        ),
+        Err(e) => error!("Failed to set alarm: {:?}", e),
+    }
+    if let Err(e) = ds3231_enable_alarm1(&mut i2c) {
+        error!("Failed to enable alarm: {:?}", e);
+    }
+
+    // DS3231 INT/SQW is open-drain — pull-up keeps the line high until the
+    // alarm asserts it low.
+    let int_pin = Input::new(p.PB0, Pull::Up);
     loop {
-        match ds3231_read_time(&mut i2c) {
-            Ok(t) => info!(
-                "20{=u8:02}-{=u8:02}-{=u8:02} (wd {=u8}) {=u8:02}:{=u8:02}:{=u8:02}",
-                t.year, t.month, t.day, t.weekday, t.hour, t.minute, t.second
-            ),
-            Err(e) => error!("I2C read failed: {:?}", e),
+        if int_pin.is_high() {
+            info!("PB0: HIGH");
+        } else {
+            info!("PB0: LOW");
         }
-        Timer::after_secs(2).await;
+        Timer::after_secs(1).await;
     }
 }
