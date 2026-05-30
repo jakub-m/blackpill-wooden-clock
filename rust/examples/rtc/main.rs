@@ -1,14 +1,21 @@
 #![no_std]
 #![no_main]
 
+use cortex_m::peripheral::SCB;
 use defmt::*;
 use embassy_executor::Spawner;
-use embassy_stm32::gpio::{Input, Level, Output, Pull, Speed};
+use embassy_stm32::bind_interrupts;
+use embassy_stm32::exti::{ExtiInput, InterruptHandler};
+use embassy_stm32::gpio::{Level, Output, Pull, Speed};
 use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::mode::Blocking;
+use embassy_stm32::pac;
 use embassy_stm32::time::Hertz;
-use embassy_time::Timer;
 use {defmt_rtt as _, panic_probe as _};
+
+bind_interrupts!(struct Irqs {
+    EXTI0 => InterruptHandler<embassy_stm32::interrupt::typelevel::EXTI0>;
+});
 
 const DS3231_ADDR: u8 = 0x68;
 
@@ -137,19 +144,36 @@ async fn main(_spawner: Spawner) {
         error!("Failed to enable alarm: {:?}", e);
     }
 
-    // DS3231 INT/SQW is open-drain — pull-up keeps the line high until the
-    // alarm asserts it low.
-    let int_pin = Input::new(p.PB0, Pull::Up);
     // Blue Pill onboard LED on PC13 is active-low: drive LOW to light it.
     let mut led = Output::new(p.PC13, Level::High, Speed::Low);
+
+    // DS3231 INT/SQW is open-drain — pull-up keeps the line high until the
+    // alarm asserts it low. Use EXTI so the falling edge can wake STOP mode.
+    let mut int_pin = ExtiInput::new(p.PB0, p.EXTI0, Pull::Up, Irqs);
+
+    // Configure STOP mode entry:
+    // - RCC: enable PWR clock so PWR_CR is writable.
+    // - PWR_CR: PDDS=0 (STOP, not Standby), LPDS=0 (main regulator on, faster
+    //   wake-up at the cost of more current — sufficient for this demo).
+    // - SCB SCR.SLEEPDEEP=1: deep sleep selects STOP/Standby instead of plain
+    //   Sleep when the core executes WFE/WFI.
+    // The embassy executor calls WFE while no task is ready, so the await on
+    // EXTI below is what actually parks the core in STOP.
+    pac::RCC.apb1enr().modify(|w| w.set_pwren(true));
+    pac::PWR.cr().modify(|w| {
+        w.set_pdds(pac::pwr::vals::Pdds::STOP_MODE);
+        w.set_lpds(false);
+    });
+    unsafe { (*SCB::PTR).scr.modify(|v| v | (1 << 2)) };
+
+    info!("Entering STOP mode, waiting for PB0 low...");
+    // wait_for_low returns immediately if PB0 is already low, so we don't
+    // miss the wake-up if the alarm fired before we armed EXTI.
+    int_pin.wait_for_low().await;
+    info!("Woken by PB0 low — lighting LED");
+    led.set_low();
+
     loop {
-        if int_pin.is_high() {
-            info!("PB0: HIGH");
-            led.set_high();
-        } else {
-            info!("PB0: LOW");
-            led.set_low();
-        }
-        Timer::after_secs(1).await;
+        cortex_m::asm::wfe();
     }
 }
