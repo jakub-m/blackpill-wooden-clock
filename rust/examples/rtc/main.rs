@@ -3,7 +3,7 @@
 
 use defmt::*;
 use embassy_executor::Spawner;
-use embassy_stm32::gpio::{Input, Pull};
+use embassy_stm32::gpio::{Input, Level, Output, Pull, Speed};
 use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::mode::Blocking;
 use embassy_stm32::time::Hertz;
@@ -140,11 +140,15 @@ async fn main(_spawner: Spawner) {
     // DS3231 INT/SQW is open-drain — pull-up keeps the line high until the
     // alarm asserts it low.
     let int_pin = Input::new(p.PB0, Pull::Up);
+    // Blue Pill onboard LED on PC13 is active-low: drive LOW to light it.
+    let mut led = Output::new(p.PC13, Level::High, Speed::Low);
     loop {
         if int_pin.is_high() {
             info!("PB0: HIGH");
+            led.set_high();
         } else {
             info!("PB0: LOW");
+            led.set_low();
         }
         Timer::after_secs(1).await;
     }
