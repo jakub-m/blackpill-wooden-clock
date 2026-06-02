@@ -1349,635 +1349,7 @@
 				)
 			)
 		)
-		(symbol "YAAJ_BluePill_Ext_0_0"
-			(circle
-				(center -15.748 20.32)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 15.24)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 12.7)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 10.16)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 7.62)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 5.08)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 2.54)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 0)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 -2.54)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 -5.08)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 -7.62)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 -10.16)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 -12.7)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 -15.24)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 -17.78)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center -15.748 -20.32)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(polyline
-				(pts
-					(xy 5.08 -24.638) (xy 5.715 -23.622) (xy 6.35 -24.638) (xy 5.08 -24.638) (xy 5.715 -23.749) (xy 6.223 -24.638)
-					(xy 5.207 -24.511) (xy 5.715 -23.876) (xy 6.096 -24.638) (xy 5.334 -24.384) (xy 5.842 -24.003)
-					(xy 5.969 -24.638) (xy 5.461 -24.257) (xy 5.969 -24.13) (xy 5.842 -24.511) (xy 5.588 -24.257) (xy 5.842 -24.384)
-					(xy 5.715 -24.13)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(circle
-				(center 5.715 -31.242)
-				(radius 0.127)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center 5.715 -31.242)
-				(radius 0.254)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(circle
-				(center 5.715 -31.242)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(circle
-				(center 15.748 17.78)
-				(radius 0.254)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center 15.748 17.78)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(circle
-				(center 15.748 15.24)
-				(radius 0.254)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
-			(circle
-				(center 15.748 15.24)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 18.415 -13.081) (xy 19.05 -12.065) (xy 19.685 -13.081) (xy 18.415 -13.081) (xy 19.05 -12.192)
-					(xy 19.558 -13.081) (xy 18.542 -12.954) (xy 19.05 -12.319) (xy 19.431 -13.081) (xy 18.669 -12.827)
-					(xy 19.177 -12.446) (xy 19.304 -13.081) (xy 18.796 -12.7) (xy 19.304 -12.573) (xy 19.177 -12.954)
-					(xy 18.923 -12.7) (xy 19.177 -12.827) (xy 19.05 -12.573)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 18.415 -15.621) (xy 19.05 -14.605) (xy 19.685 -15.621) (xy 18.415 -15.621) (xy 19.05 -14.732)
-					(xy 19.558 -15.621) (xy 18.542 -15.494) (xy 19.05 -14.859) (xy 19.431 -15.621) (xy 18.669 -15.367)
-					(xy 19.177 -14.986) (xy 19.304 -15.621) (xy 18.796 -15.24) (xy 19.304 -15.113) (xy 19.177 -15.494)
-					(xy 18.923 -15.24) (xy 19.177 -15.367) (xy 19.05 -15.113)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 18.415 -18.161) (xy 19.05 -17.145) (xy 19.685 -18.161) (xy 18.415 -18.161) (xy 19.05 -17.272)
-					(xy 19.558 -18.161) (xy 18.542 -18.034) (xy 19.05 -17.399) (xy 19.431 -18.161) (xy 18.669 -17.907)
-					(xy 19.177 -17.526) (xy 19.304 -18.161) (xy 18.796 -17.78) (xy 19.304 -17.653) (xy 19.177 -18.034)
-					(xy 18.923 -17.78) (xy 19.177 -17.907) (xy 19.05 -17.653)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(text "TX1"
-				(at -7.493 7.62 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "RX1"
-				(at -7.366 4.953 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "SCL1"
-				(at -6.985 -12.573 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "SDA1"
-				(at -6.985 -15.24 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "NSS1"
-				(at -6.858 -2.413 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "USB-"
-				(at -6.731 2.54 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "USB+"
-				(at -6.731 0 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "RX2"
-				(at 3.81 -2.667 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "TX2"
-				(at 3.81 -5.08 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "RX3"
-				(at 7.112 17.78 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "TX3"
-				(at 7.239 15.24 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "LED"
-				(at 7.366 -17.653 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "MOSI1"
-				(at 7.493 7.62 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "MISO1"
-				(at 7.493 5.08 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "ADC9"
-				(at 7.62 12.7 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "ADC8"
-				(at 7.62 10.16 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "SCK1"
-				(at 7.747 2.54 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "ADC4"
-				(at 7.747 0 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "ADC3"
-				(at 7.747 -2.667 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "ADC2"
-				(at 7.747 -5.08 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "ADC1"
-				(at 7.747 -7.62 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "ADC0"
-				(at 7.747 -10.16 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "PWM pin"
-				(at 10.033 -29.21 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "sink 3mA"
-				(at 10.287 -24.003 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "30pF 2MHz"
-				(at 11.176 -27.051 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "5V tolerant"
-				(at 11.176 -31.242 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "source 0mA"
-				(at 11.303 -25.4 0)
-				(effects
-					(font
-						(size 0.9906 0.9906)
-					)
-				)
-			)
-			(text "Y@@J"
-				(at 13.6906 -22.1488 0)
-				(effects
-					(font
-						(size 0.508 0.508)
-					)
-				)
-			)
-		)
 		(symbol "YAAJ_BluePill_Ext_0_1"
-			(polyline
-				(pts
-					(xy -18.796 10.16) (xy -18.796 9.652) (xy -19.304 9.652) (xy -19.304 10.668) (xy -19.812 10.668)
-					(xy -19.812 10.16)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy -18.796 7.62) (xy -18.796 7.112) (xy -19.304 7.112) (xy -19.304 8.128) (xy -19.812 8.128) (xy -19.812 7.62)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy -18.796 5.08) (xy -18.796 4.572) (xy -19.304 4.572) (xy -19.304 5.588) (xy -19.812 5.588) (xy -19.812 5.08)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy -18.796 -12.7) (xy -18.796 -13.208) (xy -19.304 -13.208) (xy -19.304 -12.192) (xy -19.812 -12.192)
-					(xy -19.812 -12.7)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy -18.796 -15.24) (xy -18.796 -15.748) (xy -19.304 -15.748) (xy -19.304 -14.732) (xy -19.812 -14.732)
-					(xy -19.812 -15.24)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy -18.796 -17.78) (xy -18.796 -18.288) (xy -19.304 -18.288) (xy -19.304 -17.272) (xy -19.812 -17.272)
-					(xy -19.812 -17.78)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy -18.796 -20.32) (xy -18.796 -20.828) (xy -19.304 -20.828) (xy -19.304 -19.812) (xy -19.812 -19.812)
-					(xy -19.812 -20.32)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
 			(rectangle
 				(start -15.24 22.86)
 				(end 15.24 -22.86)
@@ -1989,128 +1361,8 @@
 					(type background)
 				)
 			)
-			(polyline
-				(pts
-					(xy 6.096 -29.21) (xy 6.096 -29.718) (xy 5.588 -29.718) (xy 5.588 -28.702) (xy 5.08 -28.702) (xy 5.08 -29.21)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 19.812 12.7) (xy 19.812 12.192) (xy 19.304 12.192) (xy 19.304 13.208) (xy 18.796 13.208) (xy 18.796 12.7)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 19.812 10.16) (xy 19.812 9.652) (xy 19.304 9.652) (xy 19.304 10.668) (xy 18.796 10.668) (xy 18.796 10.16)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 19.812 7.62) (xy 19.812 7.112) (xy 19.304 7.112) (xy 19.304 8.128) (xy 18.796 8.128) (xy 18.796 7.62)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 19.812 5.08) (xy 19.812 4.572) (xy 19.304 4.572) (xy 19.304 5.588) (xy 18.796 5.588) (xy 18.796 5.08)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 19.812 -2.54) (xy 19.812 -3.048) (xy 19.304 -3.048) (xy 19.304 -2.032) (xy 18.796 -2.032) (xy 18.796 -2.54)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 19.812 -5.08) (xy 19.812 -5.588) (xy 19.304 -5.588) (xy 19.304 -4.572) (xy 18.796 -4.572) (xy 18.796 -5.08)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 19.812 -7.62) (xy 19.812 -8.128) (xy 19.304 -8.128) (xy 19.304 -7.112) (xy 18.796 -7.112) (xy 18.796 -7.62)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 19.812 -10.16) (xy 19.812 -10.668) (xy 19.304 -10.668) (xy 19.304 -9.652) (xy 18.796 -9.652)
-					(xy 18.796 -10.16)
-				)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type none)
-				)
-			)
 		)
 		(symbol "YAAJ_BluePill_Ext_1_1"
-			(circle
-				(center -15.748 17.78)
-				(radius 0.3556)
-				(stroke
-					(width 0)
-					(type solid)
-				)
-				(fill
-					(type outline)
-				)
-			)
 			(pin bidirectional line
 				(at -20.32 20.32 0)
 				(length 5.08)
@@ -2147,8 +1399,8 @@
 						)
 					)
 				)
-				(alternate "SPI2 SCK" bidirectional line)
 				(alternate "PWM1/1N" bidirectional line)
+				(alternate "SPI2 SCK" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 15.24 0)
@@ -2167,8 +1419,8 @@
 						)
 					)
 				)
-				(alternate "SPI2 MISO" bidirectional line)
 				(alternate "PWM1/2N" bidirectional line)
+				(alternate "SPI2 MISO" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 12.7 0)
@@ -2187,8 +1439,8 @@
 						)
 					)
 				)
-				(alternate "SPI2 MOSI" bidirectional line)
 				(alternate "PWM1/3N" bidirectional line)
+				(alternate "SPI2 MOSI" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 10.16 0)
@@ -2226,8 +1478,8 @@
 						)
 					)
 				)
-				(alternate "Serial1 TX" bidirectional line)
 				(alternate "PWM1/2" bidirectional line)
+				(alternate "Serial1 TX" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 5.08 0)
@@ -2246,8 +1498,8 @@
 						)
 					)
 				)
-				(alternate "Serial1 RX" bidirectional line)
 				(alternate "PWM1/3" bidirectional line)
+				(alternate "Serial1 RX" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 2.54 0)
@@ -2305,8 +1557,8 @@
 						)
 					)
 				)
-				(alternate "SPI1 NSS" bidirectional line)
 				(alternate "PWM2/1" bidirectional line)
+				(alternate "SPI1 NSS" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -5.08 0)
@@ -2325,8 +1577,8 @@
 						)
 					)
 				)
-				(alternate "SPI1 SCK" bidirectional line)
 				(alternate "PWM2/2" bidirectional line)
+				(alternate "SPI1 SCK" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -7.62 0)
@@ -2345,8 +1597,8 @@
 						)
 					)
 				)
-				(alternate "SPI1 MISO" bidirectional line)
 				(alternate "PWM3/1" bidirectional line)
+				(alternate "SPI1 MISO" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -10.16 0)
@@ -2365,8 +1617,8 @@
 						)
 					)
 				)
-				(alternate "SPI1 MOSI" bidirectional line)
 				(alternate "PWM3/2" bidirectional line)
+				(alternate "SPI1 MOSI" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -12.7 0)
@@ -2385,8 +1637,8 @@
 						)
 					)
 				)
-				(alternate "Serial1 TX" bidirectional line)
 				(alternate "I2C1 SCL" bidirectional line)
+				(alternate "Serial1 TX" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -15.24 0)
@@ -2405,8 +1657,8 @@
 						)
 					)
 				)
-				(alternate "Serial1 RX" bidirectional line)
 				(alternate "I2C1 SDA" bidirectional line)
+				(alternate "Serial1 RX" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -17.78 0)
@@ -2630,8 +1882,8 @@
 					)
 				)
 				(alternate "Analog In" bidirectional line)
-				(alternate "Serial2 TX" bidirectional line)
 				(alternate "PWM2/3" bidirectional line)
+				(alternate "Serial2 TX" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 -2.54 180)
@@ -2651,8 +1903,8 @@
 					)
 				)
 				(alternate "Analog In" bidirectional line)
-				(alternate "Serial2 RX" bidirectional line)
 				(alternate "PWM2/4" bidirectional line)
+				(alternate "Serial2 RX" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 0 180)
@@ -2712,8 +1964,8 @@
 					)
 				)
 				(alternate "Analog In" bidirectional line)
-				(alternate "SPI1 MISO" bidirectional line)
 				(alternate "PWM3/1" bidirectional line)
+				(alternate "SPI1 MISO" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 7.62 180)
@@ -2733,8 +1985,8 @@
 					)
 				)
 				(alternate "Analog In" bidirectional line)
-				(alternate "SPI1 MOSI" bidirectional line)
 				(alternate "PWM3/2" bidirectional line)
+				(alternate "SPI1 MOSI" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 10.16 180)
@@ -2773,8 +2025,8 @@
 						)
 					)
 				)
-				(alternate "Analog In" bidirectional line)
-				(alternate "PWM3/4" bidirectional line)
+				(alternate "PB1 AIN" input line)
+				(alternate "PB1 PWM3/4" output line)
 			)
 			(pin bidirectional line
 				(at 20.32 15.24 180)
@@ -2794,8 +2046,8 @@
 					)
 				)
 				(alternate "I2C2 SCL" bidirectional line)
-				(alternate "Serial3 TX" bidirectional line)
 				(alternate "PWM2/3" bidirectional line)
+				(alternate "Serial3 TX" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 17.78 180)
@@ -2815,8 +2067,8 @@
 					)
 				)
 				(alternate "I2C2 SDA" bidirectional line)
-				(alternate "Serial3 RX" bidirectional line)
 				(alternate "PWM2/4" bidirectional line)
+				(alternate "Serial3 RX" bidirectional line)
 			)
 			(pin input line
 				(at 20.32 20.32 180)
