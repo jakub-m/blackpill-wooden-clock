@@ -2128,8 +2128,7 @@
 						)
 					)
 				)
-				(alternate "bar" bidirectional line)
-				(alternate "foo" bidirectional line)
+				(alternate "SPI2 NSS" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 17.78 0)
@@ -2148,6 +2147,8 @@
 						)
 					)
 				)
+				(alternate "SPI2 SCK" bidirectional line)
+				(alternate "PWM1/1N" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 15.24 0)
@@ -2166,8 +2167,8 @@
 						)
 					)
 				)
-				(alternate "bar" bidirectional line)
-				(alternate "foo" bidirectional line)
+				(alternate "SPI2 MISO" bidirectional line)
+				(alternate "PWM1/2N" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 12.7 0)
@@ -2186,6 +2187,8 @@
 						)
 					)
 				)
+				(alternate "SPI2 MOSI" bidirectional line)
+				(alternate "PWM1/3N" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 10.16 0)
@@ -2204,6 +2207,7 @@
 						)
 					)
 				)
+				(alternate "PWM1/1" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 7.62 0)
@@ -2222,6 +2226,8 @@
 						)
 					)
 				)
+				(alternate "Serial1 TX" bidirectional line)
+				(alternate "PWM1/2" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 5.08 0)
@@ -2240,6 +2246,8 @@
 						)
 					)
 				)
+				(alternate "Serial1 RX" bidirectional line)
+				(alternate "PWM1/3" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 2.54 0)
@@ -2258,6 +2266,8 @@
 						)
 					)
 				)
+				(alternate "CAN1 RD" bidirectional line)
+				(alternate "PWM1/4" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 0 0)
@@ -2276,6 +2286,7 @@
 						)
 					)
 				)
+				(alternate "CAN1 TD" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -2.54 0)
@@ -2294,6 +2305,8 @@
 						)
 					)
 				)
+				(alternate "SPI1 NSS" bidirectional line)
+				(alternate "PWM2/1" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -5.08 0)
@@ -2312,6 +2325,8 @@
 						)
 					)
 				)
+				(alternate "SPI1 SCK" bidirectional line)
+				(alternate "PWM2/2" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -7.62 0)
@@ -2330,6 +2345,8 @@
 						)
 					)
 				)
+				(alternate "SPI1 MISO" bidirectional line)
+				(alternate "PWM3/1" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -10.16 0)
@@ -2348,6 +2365,8 @@
 						)
 					)
 				)
+				(alternate "SPI1 MOSI" bidirectional line)
+				(alternate "PWM3/2" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -12.7 0)
@@ -2366,6 +2385,8 @@
 						)
 					)
 				)
+				(alternate "Serial1 TX" bidirectional line)
+				(alternate "I2C1 SCL" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -15.24 0)
@@ -2384,6 +2405,8 @@
 						)
 					)
 				)
+				(alternate "Serial1 RX" bidirectional line)
+				(alternate "I2C1 SDA" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -17.78 0)
@@ -2402,6 +2425,8 @@
 						)
 					)
 				)
+				(alternate "CAN1 RD" bidirectional line)
+				(alternate "I2C1 SCL" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 -20.32 0)
@@ -2420,6 +2445,8 @@
 						)
 					)
 				)
+				(alternate "CAN1 TD" bidirectional line)
+				(alternate "I2C1 SDA" bidirectional line)
 			)
 			(pin power_in line
 				(at -2.54 27.94 270)
@@ -2582,6 +2609,8 @@
 						)
 					)
 				)
+				(alternate "Analog In" bidirectional line)
+				(alternate "PWM2/2" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 -5.08 180)
@@ -2600,6 +2629,9 @@
 						)
 					)
 				)
+				(alternate "Analog In" bidirectional line)
+				(alternate "Serial2 TX" bidirectional line)
+				(alternate "PWM2/3" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 -2.54 180)
@@ -2618,6 +2650,9 @@
 						)
 					)
 				)
+				(alternate "Analog In" bidirectional line)
+				(alternate "Serial2 RX" bidirectional line)
+				(alternate "PWM2/4" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 0 180)
@@ -2636,6 +2671,8 @@
 						)
 					)
 				)
+				(alternate "Analog In" bidirectional line)
+				(alternate "SPI1 NSS" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 2.54 180)
@@ -2654,6 +2691,8 @@
 						)
 					)
 				)
+				(alternate "Analog In" bidirectional line)
+				(alternate "SPI1 SCK" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 5.08 180)
@@ -2672,6 +2711,9 @@
 						)
 					)
 				)
+				(alternate "Analog In" bidirectional line)
+				(alternate "SPI1 MISO" bidirectional line)
+				(alternate "PWM3/1" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 7.62 180)
@@ -2690,6 +2732,9 @@
 						)
 					)
 				)
+				(alternate "Analog In" bidirectional line)
+				(alternate "SPI1 MOSI" bidirectional line)
+				(alternate "PWM3/2" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 10.16 180)
@@ -2708,6 +2753,8 @@
 						)
 					)
 				)
+				(alternate "Analog In" bidirectional line)
+				(alternate "PWM3/3" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 12.7 180)
@@ -2726,6 +2773,8 @@
 						)
 					)
 				)
+				(alternate "Analog In" bidirectional line)
+				(alternate "PWM3/4" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 15.24 180)
@@ -2744,6 +2793,9 @@
 						)
 					)
 				)
+				(alternate "I2C2 SCL" bidirectional line)
+				(alternate "Serial3 TX" bidirectional line)
+				(alternate "PWM2/3" bidirectional line)
 			)
 			(pin bidirectional line
 				(at 20.32 17.78 180)
@@ -2762,6 +2814,9 @@
 						)
 					)
 				)
+				(alternate "I2C2 SDA" bidirectional line)
+				(alternate "Serial3 RX" bidirectional line)
+				(alternate "PWM2/4" bidirectional line)
 			)
 			(pin input line
 				(at 20.32 20.32 180)
