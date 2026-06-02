@@ -1380,7 +1380,7 @@
 						)
 					)
 				)
-				(alternate "SPI2 NSS" bidirectional line)
+				(alternate "PB12 SPI2 NSS" output line)
 			)
 			(pin bidirectional line
 				(at -20.32 17.78 0)
@@ -1399,8 +1399,8 @@
 						)
 					)
 				)
-				(alternate "PWM1/1N" bidirectional line)
-				(alternate "SPI2 SCK" bidirectional line)
+				(alternate "PWM1/1N" output line)
+				(alternate "SPI2 SCK" output line)
 			)
 			(pin bidirectional line
 				(at -20.32 15.24 0)
@@ -1419,8 +1419,8 @@
 						)
 					)
 				)
-				(alternate "PWM1/2N" bidirectional line)
-				(alternate "SPI2 MISO" bidirectional line)
+				(alternate "PB14 PWM1/2N" output line)
+				(alternate "PB14 SPI2 MISO" input line)
 			)
 			(pin bidirectional line
 				(at -20.32 12.7 0)
@@ -1439,8 +1439,8 @@
 						)
 					)
 				)
-				(alternate "PWM1/3N" bidirectional line)
-				(alternate "SPI2 MOSI" bidirectional line)
+				(alternate "PB15 PWM1/3N" output line)
+				(alternate "PB15 SPI2 MOSI" output line)
 			)
 			(pin bidirectional line
 				(at -20.32 10.16 0)
