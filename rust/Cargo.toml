@@ -1,4 +1,9 @@
 [workspace]
 members = ["display"]
-exclude = ["examples/blinky", "examples/oled", "examples/rtc"]
+exclude = [
+  "examples/blinky",
+  "examples/oled",
+  "examples/rtc",
+  "examples/i2c_enumerate",
+]
 resolver = "2"
