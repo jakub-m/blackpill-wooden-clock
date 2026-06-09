@@ -5,5 +5,6 @@ exclude = [
   "examples/oled",
   "examples/rtc",
   "examples/i2c_enumerate",
+  "examples/encoder",
 ]
 resolver = "2"
