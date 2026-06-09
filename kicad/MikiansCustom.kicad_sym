@@ -1381,6 +1381,10 @@
 					)
 				)
 				(alternate "PB12 SPI2 NSS" output line)
+				(alternate "PB12 I2C2 SMBAI" bidirectional line)
+				(alternate "PB12 Serial3 CK" output line)
+				(alternate "PB12 PWM1 BKIN" input line)
+				(alternate "PB12 CAN2 RD" input line)
 			)
 			(pin bidirectional line
 				(at -20.32 17.78 0)
@@ -1401,6 +1405,9 @@
 				)
 				(alternate "PB13 PWM1/1N" output line)
 				(alternate "PB13 SPI2 SCK" output line)
+				(alternate "PB13 Serial3 CTS" input line)
+				(alternate "PB13 QSPI IO0" bidirectional line)
+				(alternate "PB13 CAN2 TD" output line)
 			)
 			(pin bidirectional line
 				(at -20.32 15.24 0)
@@ -1421,6 +1428,8 @@
 				)
 				(alternate "PB14 PWM1/2N" output line)
 				(alternate "PB14 SPI2 MISO" input line)
+				(alternate "PB14 Serial3 RTS" output line)
+				(alternate "PB14 QSPI IO1" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 12.7 0)
@@ -1441,6 +1450,7 @@
 				)
 				(alternate "PB15 PWM1/3N" output line)
 				(alternate "PB15 SPI2 MOSI" output line)
+				(alternate "PB15 QSPI IO2" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 10.16 0)
@@ -1460,6 +1470,8 @@
 					)
 				)
 				(alternate "PA8 PWM1/1" output line)
+				(alternate "PA8 Serial1 CK" output line)
+				(alternate "PA8 MCO" output line)
 			)
 			(pin bidirectional line
 				(at -20.32 7.62 0)
@@ -1520,6 +1532,8 @@
 				)
 				(alternate "PA11 CAN1 RD" input line)
 				(alternate "PA11 PWM1/4" output line)
+				(alternate "PA11 Serial1 CTS" input line)
+				(alternate "PA11 USB DM" bidirectional line)
 			)
 			(pin bidirectional line
 				(at -20.32 0 0)
@@ -1539,6 +1553,9 @@
 					)
 				)
 				(alternate "PA12 CAN1 TD" output line)
+				(alternate "PA12 Serial1 RTS" output line)
+				(alternate "PA12 USB DP" bidirectional line)
+				(alternate "PA12 PWM1 ETR" input line)
 			)
 			(pin bidirectional line
 				(at -20.32 -2.54 0)
@@ -1559,6 +1576,7 @@
 				)
 				(alternate "PA15 PWM2/1" output line)
 				(alternate "PA15 SPI1 NSS" output line)
+				(alternate "PA15 JTDI" input line)
 			)
 			(pin bidirectional line
 				(at -20.32 -5.08 0)
@@ -1579,6 +1597,8 @@
 				)
 				(alternate "PB3 PWM2/2" output line)
 				(alternate "PB3 SPI1 SCK" output line)
+				(alternate "PB3 JTDO" output line)
+				(alternate "PB3 TRACESWO" output line)
 			)
 			(pin bidirectional line
 				(at -20.32 -7.62 0)
@@ -1599,6 +1619,7 @@
 				)
 				(alternate "PB4 PWM3/1" output line)
 				(alternate "PB4 SPI1 MISO" input line)
+				(alternate "PB4 NJTRST" input line)
 			)
 			(pin bidirectional line
 				(at -20.32 -10.16 0)
@@ -1619,6 +1640,8 @@
 				)
 				(alternate "PB5 PWM3/2" output line)
 				(alternate "PB5 SPI1 MOSI" output line)
+				(alternate "PB5 I2C1 SMBAI" bidirectional line)
+				(alternate "PB5 CAN2 RD" input line)
 			)
 			(pin bidirectional line
 				(at -20.32 -12.7 0)
@@ -1639,6 +1662,8 @@
 				)
 				(alternate "PB6 I2C1 SCL" output line)
 				(alternate "PB6 Serial1 TX" output line)
+				(alternate "PB6 PWM4/1" output line)
+				(alternate "PB6 CAN2 TD" output line)
 			)
 			(pin bidirectional line
 				(at -20.32 -15.24 0)
@@ -1659,6 +1684,7 @@
 				)
 				(alternate "PB7 I2C1 SDA" bidirectional line)
 				(alternate "PB7 Serial1 RX" input line)
+				(alternate "PB7 PWM4/2" output line)
 			)
 			(pin bidirectional line
 				(at -20.32 -17.78 0)
@@ -1679,6 +1705,7 @@
 				)
 				(alternate "PB8 CAN1 RD" input line)
 				(alternate "PB8 I2C1 SCL" output line)
+				(alternate "PB8 PWM4/3" output line)
 			)
 			(pin bidirectional line
 				(at -20.32 -20.32 0)
@@ -1699,6 +1726,7 @@
 				)
 				(alternate "PB9 CAN1 TD" input line)
 				(alternate "PB9 I2C1 SDA" bidirectional line)
+				(alternate "PB9 PWM4/4" output line)
 			)
 			(pin power_in line
 				(at 1.27 33.02 270)
@@ -1789,6 +1817,7 @@
 						)
 					)
 				)
+				(alternate "PC13 Tamper RTC" input line)
 			)
 			(pin bidirectional line
 				(at 25.4 -15.24 180)
@@ -1807,6 +1836,7 @@
 						)
 					)
 				)
+				(alternate "PC14 OSC32 IN" input line)
 			)
 			(pin bidirectional line
 				(at 25.4 -12.7 180)
@@ -1825,6 +1855,7 @@
 						)
 					)
 				)
+				(alternate "PC15 OSC32 OUT" output line)
 			)
 			(pin bidirectional line
 				(at 25.4 -10.16 180)
@@ -1843,6 +1874,10 @@
 						)
 					)
 				)
+				(alternate "PA0 WKUP" input line)
+				(alternate "PA0 AIN" input line)
+				(alternate "PA0 Serial2 CTS" input line)
+				(alternate "PA0 PWM2/1" output line)
 			)
 			(pin bidirectional line
 				(at 25.4 -7.62 180)
@@ -1863,6 +1898,7 @@
 				)
 				(alternate "PA1 AIN" input line)
 				(alternate "PA1 PWM2/2" output line)
+				(alternate "PA1 Serial2 RTS" output line)
 			)
 			(pin bidirectional line
 				(at 25.4 -5.08 180)
@@ -1925,6 +1961,7 @@
 				)
 				(alternate "PA4 AIN" input line)
 				(alternate "PA4 SPI1 NSS" output line)
+				(alternate "PA4 Serial2 CK" output line)
 			)
 			(pin bidirectional line
 				(at 25.4 2.54 180)
@@ -1966,6 +2003,7 @@
 				(alternate "PA6 AIN" input line)
 				(alternate "PA6 PWM3/1" output line)
 				(alternate "PA6 SPI1 MISO" input line)
+				(alternate "PA6 PWM1 BKIN" input line)
 			)
 			(pin bidirectional line
 				(at 25.4 7.62 180)
@@ -1987,6 +2025,7 @@
 				(alternate "PA7 AIN" input line)
 				(alternate "PA7 PWM3/2" output line)
 				(alternate "PA7 SPI1 MOSI" output line)
+				(alternate "PA7 PWM1/1N" output line)
 			)
 			(pin bidirectional line
 				(at 25.4 10.16 180)
@@ -2007,6 +2046,7 @@
 				)
 				(alternate "PB0 AIN" input line)
 				(alternate "PB0 PWM3/3" output line)
+				(alternate "PB0 PWM1/2N" output line)
 			)
 			(pin bidirectional line
 				(at 25.4 12.7 180)
@@ -2027,6 +2067,7 @@
 				)
 				(alternate "PB1 AIN" input line)
 				(alternate "PB1 PWM3/4" output line)
+				(alternate "PB1 PWM1/3N" output line)
 			)
 			(pin bidirectional line
 				(at 25.4 15.24 180)
