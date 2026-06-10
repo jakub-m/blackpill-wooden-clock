@@ -15,6 +15,7 @@ defmt-rtt = "1.0"
 panic-probe = { version = "1.0", features = ["print-defmt"] }
 
 embassy-executor = { version = "0.10", features = ["platform-cortex-m", "executor-thread", "defmt", "embassy-time-driver"] }
+embassy-futures = "0.1"
 embassy-stm32 = { version = "0.6", features = ["stm32f103cb", "defmt", "memory-x", "time-driver-tim2", "unstable-pac", "rt", "exti"] }
 embassy-time = { version = "0.5", features = ["defmt", "defmt-timestamp-uptime", "tick-hz-32_768"] }
 

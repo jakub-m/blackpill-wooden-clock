@@ -3,15 +3,17 @@
 
 use defmt::*;
 use embassy_executor::Spawner;
+use embassy_futures::select::{select, Either};
 use embassy_stm32::bind_interrupts;
 use embassy_stm32::exti::{ExtiInput, InterruptHandler};
 use embassy_stm32::gpio::{Input, Pull};
 use embassy_stm32::interrupt::typelevel;
 use {defmt_rtt as _, panic_probe as _};
 
-// PB4 raises EXTI line 4, whose NVIC vector is EXTI4; this embassy build
-// requires the channel's IRQ to be bound explicitly.
+// CLK is on PB4 (EXTI line 4) and the reset button on PB3 (EXTI line 3); this
+// embassy build requires each channel's IRQ to be bound explicitly.
 bind_interrupts!(struct Irqs {
+    EXTI3 => InterruptHandler<typelevel::EXTI3>;
     EXTI4 => InterruptHandler<typelevel::EXTI4>;
 });
 
@@ -25,18 +27,28 @@ async fn main(_spawner: Spawner) {
     let mut clk = ExtiInput::new(p.PB4, p.EXTI4, Pull::Up, Irqs);
     let dt = Input::new(p.PB5, Pull::Up);
 
+    // Reset button, active-low to GND, so a press is a falling edge.
+    let mut button = ExtiInput::new(p.PB3, p.EXTI3, Pull::Up, Irqs);
+
     let mut count: i32 = 0;
     loop {
-        // A detent pulls CLK low; sample DT on that falling edge. If DT hasn't
-        // fallen yet it lags CLK (one direction); if it already fell it leads
-        // (the other). Which one is "up" is just a wiring convention.
-        clk.wait_for_falling_edge().await;
-
-        if dt.is_high() {
-            count += 1;
-        } else {
-            count -= 1;
+        // Wait for either a CLK edge or a button press, whichever comes first.
+        match select(clk.wait_for_falling_edge(), button.wait_for_falling_edge()).await {
+            // A detent pulls CLK low; sample DT on that falling edge. If DT
+            // hasn't fallen yet it lags CLK (one direction); if it already fell
+            // it leads (the other). Which one is "up" is just a wiring choice.
+            Either::First(()) => {
+                if dt.is_high() {
+                    count += 1;
+                } else {
+                    count -= 1;
+                }
+                info!("count = {}", count);
+            }
+            Either::Second(()) => {
+                count = 0;
+                info!("count reset = {}", count);
+            }
         }
-        info!("count = {}", count);
     }
 }

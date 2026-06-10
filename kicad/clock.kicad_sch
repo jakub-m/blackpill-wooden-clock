@@ -5179,6 +5179,16 @@
 		)
 		(uuid "65fa7fa0-c262-4e8f-bf31-985c8dcba34b")
 	)
+	(text "TEST WKUP CIRC"
+		(exclude_from_sim no)
+		(at 92.964 141.478 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "8142b06e-2c1b-4559-a610-85efd36ea78c")
+	)
 	(text "FIX DIVIDER AND TEST\n"
 		(exclude_from_sim no)
 		(at 152.908 136.652 0)
@@ -5188,6 +5198,26 @@
 			)
 		)
 		(uuid "924ce782-6e80-4c10-81cb-9831a3cc347d")
+	)
+	(text "TODO CONNECT\n"
+		(exclude_from_sim no)
+		(at 81.28 21.844 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "a448f247-ef82-418a-b88e-9863363eab0f")
+	)
+	(text "TEST ENC"
+		(exclude_from_sim no)
+		(at 24.13 123.698 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "df9456d6-ab90-46a1-b51e-1eff31be1c0f")
 	)
 	(junction
 		(at 125.73 176.53)
@@ -6840,6 +6870,7 @@
 		)
 		(pin "15"
 			(uuid "cc8a4803-fe9e-4398-94ca-47dbc723ff5f")
+			(alternate "PB7 I2C1_SDA")
 		)
 		(pin "34"
 			(uuid "685e067b-e9ec-4a04-98f2-414cae0160f0")
@@ -6888,6 +6919,7 @@
 		)
 		(pin "14"
 			(uuid "fcd4a2fb-ac15-464b-9a39-b23741d7696d")
+			(alternate "PB6 I2C1_SCL")
 		)
 		(pin "10"
 			(uuid "c016c576-aab4-4f46-ac73-15cca7a362d4")
