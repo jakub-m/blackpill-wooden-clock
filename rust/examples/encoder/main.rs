@@ -22,6 +22,13 @@ async fn main(_spawner: Spawner) {
     let p = embassy_stm32::init(Default::default());
     info!("encoder demo");
 
+    // On STM32F1 PB3/PB4/PA15 power up owned by the JTAG debug port, so the
+    // GPIO/EXTI peripheral never sees edges on them. Disable JTAG-DP (keep
+    // SW-DP for flashing/debug) to hand PB3 and PB4 back to GPIO.
+    use embassy_stm32::pac::{afio::vals::SwjCfg, AFIO, RCC};
+    RCC.apb2enr().modify(|w| w.set_afioen(true));
+    AFIO.mapr().modify(|w| w.set_swj_cfg(SwjCfg::JTAG_DISABLE));
+
     // CLK drives the interrupt; DT sampled at that edge gives the direction.
     // Both idle high and are pulled to GND through the encoder contacts.
     let mut clk = ExtiInput::new(p.PB4, p.EXTI4, Pull::Up, Irqs);
@@ -32,7 +39,6 @@ async fn main(_spawner: Spawner) {
 
     let mut count: i32 = 0;
     loop {
-        // Wait for either a CLK edge or a button press, whichever comes first.
         match select(clk.wait_for_falling_edge(), button.wait_for_falling_edge()).await {
             // A detent pulls CLK low; sample DT on that falling edge. If DT
             // hasn't fallen yet it lags CLK (one direction); if it already fell
