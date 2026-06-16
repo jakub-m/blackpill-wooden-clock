@@ -6,5 +6,6 @@ exclude = [
   "examples/rtc",
   "examples/i2c_enumerate",
   "examples/encoder",
+  "examples/complementary_timer",
 ]
 resolver = "2"
