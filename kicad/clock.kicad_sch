@@ -5477,10 +5477,6 @@
 		(uuid "fff39cb7-eda2-4796-b85f-f042d4558ae4")
 	)
 	(no_connect
-		(at 121.92 66.04)
-		(uuid "01485beb-ebfb-4e9f-b87b-aee9f988ac5a")
-	)
-	(no_connect
 		(at 121.92 68.58)
 		(uuid "11c4f2fa-b2f4-4441-90e0-7ef30b5e502d")
 	)
@@ -5501,8 +5497,12 @@
 		(uuid "3079fd00-5688-44a7-96f1-3ac23c852509")
 	)
 	(no_connect
-		(at 121.92 86.36)
-		(uuid "6aeca00a-6c81-4b2c-92b3-e62b8118c3c5")
+		(at 76.2 101.6)
+		(uuid "30ab4bb1-baee-4986-ab55-8c40df6f4c36")
+	)
+	(no_connect
+		(at 76.2 93.98)
+		(uuid "55cf2394-b294-4d88-88ac-59a875962737")
 	)
 	(no_connect
 		(at 76.2 71.12)
@@ -5521,12 +5521,12 @@
 		(uuid "b520ab1f-aaac-4c64-a3d4-f5d6bcebfa24")
 	)
 	(no_connect
-		(at 121.92 63.5)
-		(uuid "c77e5595-33dd-4e2d-b18f-7d1f306ed01f")
+		(at 76.2 96.52)
+		(uuid "b7ae2b68-5190-479d-923c-e62b9863f127")
 	)
 	(no_connect
-		(at 121.92 96.52)
-		(uuid "d23cd7cd-c93f-4a11-b9a5-aa7a80e189cc")
+		(at 76.2 66.04)
+		(uuid "c5e246e2-b109-4aa9-9611-a9892b740055")
 	)
 	(no_connect
 		(at 76.2 60.96)
@@ -5557,16 +5557,6 @@
 			(type default)
 		)
 		(uuid "09af97a4-94bb-48ca-b916-61540c811687")
-	)
-	(wire
-		(pts
-			(xy 60.96 101.6) (xy 76.2 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0b28ea61-6d78-4e91-9008-41b5145f8057")
 	)
 	(wire
 		(pts
@@ -5717,6 +5707,16 @@
 			(type default)
 		)
 		(uuid "2a5bbfd3-46b7-4a39-8edf-686cf46283b7")
+	)
+	(wire
+		(pts
+			(xy 121.92 66.04) (xy 125.73 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2c5703a1-27dc-4866-917f-fef9c309a76f")
 	)
 	(wire
 		(pts
@@ -6150,16 +6150,6 @@
 	)
 	(wire
 		(pts
-			(xy 60.96 96.52) (xy 76.2 96.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "811c54de-a05f-4108-afc1-a6bb12315806")
-	)
-	(wire
-		(pts
 			(xy 92.71 149.86) (xy 106.68 149.86)
 		)
 		(stroke
@@ -6210,13 +6200,13 @@
 	)
 	(wire
 		(pts
-			(xy 60.96 93.98) (xy 76.2 93.98)
+			(xy 121.92 63.5) (xy 125.73 63.5)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "96924c56-8108-4080-b03c-26e94390db43")
+		(uuid "9544b13b-e41d-4db6-a323-d746b5debae0")
 	)
 	(wire
 		(pts
@@ -6237,6 +6227,16 @@
 			(type default)
 		)
 		(uuid "988f0614-b012-4b04-bb08-2c46a8741faa")
+	)
+	(wire
+		(pts
+			(xy 121.92 86.36) (xy 125.73 86.36)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9bd6879e-572d-4dde-9678-9d2b58ab14e1")
 	)
 	(wire
 		(pts
@@ -6460,13 +6460,13 @@
 	)
 	(wire
 		(pts
-			(xy 60.96 66.04) (xy 76.2 66.04)
+			(xy 121.92 96.52) (xy 125.73 96.52)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d5692cd8-e73d-4ad9-a131-0e1734e9f6a6")
+		(uuid "d4406cd8-b615-41ca-afa9-86abf6629569")
 	)
 	(wire
 		(pts
@@ -6819,7 +6819,7 @@
 		(uuid "66cfcd92-eebc-4971-85f4-6b22d33eff4d")
 	)
 	(label "I2C_1_SDA"
-		(at 60.96 96.52 0)
+		(at 125.73 63.5 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6859,7 +6859,7 @@
 		(uuid "7ad26a98-5680-4906-9150-f7f8a5bf14ea")
 	)
 	(label "I2C_1_SCL"
-		(at 60.96 93.98 0)
+		(at 125.73 66.04 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6969,7 +6969,7 @@
 		(uuid "c4e2b33c-e500-4636-aa8c-afc95b93e873")
 	)
 	(label "POW_EN_HUM"
-		(at 60.96 66.04 0)
+		(at 125.73 86.36 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -7039,7 +7039,7 @@
 		(uuid "e4a4c522-22b3-419b-8f78-b2145e15230b")
 	)
 	(label "WKUP_VIN"
-		(at 60.96 101.6 0)
+		(at 125.73 96.52 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -7180,6 +7180,7 @@
 		)
 		(pin "35"
 			(uuid "4ac7412a-e43a-49f8-bfb1-e38c6e19ad3d")
+			(alternate "PB10 I2C2_SCL")
 		)
 		(pin "37"
 			(uuid "894a28cb-d0c2-48f6-9942-b3a97c814626")
@@ -7189,6 +7190,7 @@
 		)
 		(pin "36"
 			(uuid "67b966cd-73fd-4102-8146-a29f0f7dfead")
+			(alternate "PB11 I2C2_SDA")
 		)
 		(pin "32"
 			(uuid "85651dcf-1efa-47ff-9726-f27148ce0791")
@@ -11959,8 +11961,8 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
+		(in_bom no)
+		(on_board no)
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c931392c-dd4f-4efe-8cd2-dbf39884be9b")
@@ -11974,7 +11976,7 @@
 				)
 			)
 		)
-		(property "Value" "V_IN"
+		(property "Value" "V_IN (excluded)"
 			(at 66.04 172.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13145,7 +13147,6 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced yes)
 		(uuid "f29677f6-caf1-4212-bf9d-24a3b27dea84")
 		(property "Reference" "J4"
 			(at 129.54 59.6899 0)
@@ -13159,7 +13160,7 @@
 			)
 		)
 		(property "Value" "RST PAD"
-			(at 129.54 62.2299 0)
+			(at 125.73 58.166 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
