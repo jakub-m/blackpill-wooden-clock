@@ -486,7 +486,7 @@
 			(pin bidirectional line
 				(at -20.32 -5.08 0)
 				(length 5.08)
-				(name "PB3"
+				(name "PB3_JTDO"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -500,6 +500,7 @@
 						)
 					)
 				)
+				(alternate "PB3" bidirectional line)
 				(alternate "PB3 SPI1_SCK" output line)
 				(alternate "PB3 TMR2_CH2" output line)
 				(alternate "PB3 TRACESWO" output line)
@@ -507,7 +508,7 @@
 			(pin bidirectional line
 				(at -20.32 -7.62 0)
 				(length 5.08)
-				(name "PB4"
+				(name "PB4_NJTRST"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -521,6 +522,7 @@
 						)
 					)
 				)
+				(alternate "PB4" bidirectional line)
 				(alternate "PB4 SPI1_MISO" input line)
 				(alternate "PB4 TMR3_CH1" output line)
 			)
@@ -706,7 +708,7 @@
 			(pin bidirectional line
 				(at 25.4 -17.78 180)
 				(length 5.08)
-				(name "PC13"
+				(name "PC13_LED"
 					(effects
 						(font
 							(size 1.27 1.27)

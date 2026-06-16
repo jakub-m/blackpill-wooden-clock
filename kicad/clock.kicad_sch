@@ -2739,7 +2739,7 @@
 				(pin bidirectional line
 					(at -20.32 -5.08 0)
 					(length 5.08)
-					(name "PB3"
+					(name "PB3_JTDO"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2753,6 +2753,7 @@
 							)
 						)
 					)
+					(alternate "PB3" bidirectional line)
 					(alternate "PB3 SPI1_SCK" output line)
 					(alternate "PB3 TMR2_CH2" output line)
 					(alternate "PB3 TRACESWO" output line)
@@ -2760,7 +2761,7 @@
 				(pin bidirectional line
 					(at -20.32 -7.62 0)
 					(length 5.08)
-					(name "PB4"
+					(name "PB4_NJTRST"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2774,6 +2775,7 @@
 							)
 						)
 					)
+					(alternate "PB4" bidirectional line)
 					(alternate "PB4 SPI1_MISO" input line)
 					(alternate "PB4 TMR3_CH1" output line)
 				)
@@ -2959,7 +2961,7 @@
 				(pin bidirectional line
 					(at 25.4 -17.78 180)
 					(length 5.08)
-					(name "PC13"
+					(name "PC13_LED"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -5328,16 +5330,6 @@
 		)
 		(uuid "a448f247-ef82-418a-b88e-9863363eab0f")
 	)
-	(text "TEST ENC SW"
-		(exclude_from_sim no)
-		(at 64.77 129.794 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "df9456d6-ab90-46a1-b51e-1eff31be1c0f")
-	)
 	(junction
 		(at 125.73 176.53)
 		(diameter 0)
@@ -5489,6 +5481,10 @@
 		(uuid "1f67df01-1a5f-418f-8150-3ba53d37858f")
 	)
 	(no_connect
+		(at 76.2 88.9)
+		(uuid "24ca7f01-1a1f-4b26-9827-e4b78d8d5120")
+	)
+	(no_connect
 		(at 121.92 76.2)
 		(uuid "26931536-7a31-48ab-8b88-c274958f8c3f")
 	)
@@ -5501,8 +5497,8 @@
 		(uuid "30ab4bb1-baee-4986-ab55-8c40df6f4c36")
 	)
 	(no_connect
-		(at 76.2 93.98)
-		(uuid "55cf2394-b294-4d88-88ac-59a875962737")
+		(at 76.2 86.36)
+		(uuid "75fbaa42-3e87-4028-8c2a-ca37c57c5c7e")
 	)
 	(no_connect
 		(at 76.2 71.12)
@@ -5519,10 +5515,6 @@
 	(no_connect
 		(at 76.2 63.5)
 		(uuid "b520ab1f-aaac-4c64-a3d4-f5d6bcebfa24")
-	)
-	(no_connect
-		(at 76.2 96.52)
-		(uuid "b7ae2b68-5190-479d-923c-e62b9863f127")
 	)
 	(no_connect
 		(at 76.2 66.04)
@@ -5547,6 +5539,16 @@
 	(no_connect
 		(at 121.92 88.9)
 		(uuid "f86bb56d-c7ef-4c16-b63a-45f726b53b53")
+	)
+	(wire
+		(pts
+			(xy 60.96 91.44) (xy 76.2 91.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "072a6200-ee19-4085-90ab-6cfb6c29f2d8")
 	)
 	(wire
 		(pts
@@ -5717,6 +5719,16 @@
 			(type default)
 		)
 		(uuid "2c5703a1-27dc-4866-917f-fef9c309a76f")
+	)
+	(wire
+		(pts
+			(xy 60.96 96.52) (xy 76.2 96.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2cee9e14-f0a0-4559-95bc-71e9df0fc432")
 	)
 	(wire
 		(pts
@@ -6470,16 +6482,6 @@
 	)
 	(wire
 		(pts
-			(xy 60.96 88.9) (xy 76.2 88.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d60b25e6-3210-4e29-9815-55cec34bffcc")
-	)
-	(wire
-		(pts
 			(xy 45.72 35.56) (xy 45.72 36.83)
 		)
 		(stroke
@@ -6570,16 +6572,6 @@
 	)
 	(wire
 		(pts
-			(xy 60.96 91.44) (xy 76.2 91.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ee93829a-f2ad-4211-8e9d-51ecccf04ba0")
-	)
-	(wire
-		(pts
 			(xy 96.52 114.3) (xy 96.52 118.11)
 		)
 		(stroke
@@ -6630,16 +6622,6 @@
 	)
 	(wire
 		(pts
-			(xy 60.96 86.36) (xy 76.2 86.36)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fbdcaccb-34bd-44a7-92c9-03ba132a9652")
-	)
-	(wire
-		(pts
 			(xy 190.5 33.02) (xy 190.5 43.18)
 		)
 		(stroke
@@ -6657,6 +6639,16 @@
 			(type default)
 		)
 		(uuid "fe042be2-c765-4c80-9e0d-055a4b6551d4")
+	)
+	(wire
+		(pts
+			(xy 60.96 93.98) (xy 76.2 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fe678bab-a86d-4eee-93bf-250e0bca70db")
 	)
 	(wire
 		(pts
@@ -6699,7 +6691,7 @@
 		(uuid "06810572-37bb-4556-86d3-29dae8a20d4e")
 	)
 	(label "ENC_SW"
-		(at 60.96 86.36 0)
+		(at 60.96 91.44 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6729,7 +6721,7 @@
 		(uuid "207e1434-1441-4433-8ebc-c635187fd568")
 	)
 	(label "ENC_CLK"
-		(at 60.96 88.9 0)
+		(at 60.96 96.52 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6919,7 +6911,7 @@
 		(uuid "a0285a74-535d-43d7-99db-c7d073e2663e")
 	)
 	(label "ENC_DT"
-		(at 60.96 91.44 0)
+		(at 60.96 93.98 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -7154,7 +7146,6 @@
 		)
 		(pin "25"
 			(uuid "295253b8-1ed6-4f4b-b2ed-062296a53dbd")
-			(alternate "PA0 ADC12_IN0")
 		)
 		(pin "26"
 			(uuid "6f232b8d-75b1-4be5-9150-1d4ab579359e")
@@ -7198,7 +7189,6 @@
 		)
 		(pin "15"
 			(uuid "cc8a4803-fe9e-4398-94ca-47dbc723ff5f")
-			(alternate "PB7 I2C1_SDA")
 		)
 		(pin "34"
 			(uuid "685e067b-e9ec-4a04-98f2-414cae0160f0")
@@ -7249,7 +7239,6 @@
 		)
 		(pin "14"
 			(uuid "fcd4a2fb-ac15-464b-9a39-b23741d7696d")
-			(alternate "PB6 I2C1_SCL")
 		)
 		(pin "10"
 			(uuid "c016c576-aab4-4f46-ac73-15cca7a362d4")
