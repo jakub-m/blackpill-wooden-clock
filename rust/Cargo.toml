@@ -1,5 +1,5 @@
 [workspace]
-members = ["display"]
+members = ["crates/display_menu"]
 exclude = [
   "examples/blinky",
   "examples/oled",
