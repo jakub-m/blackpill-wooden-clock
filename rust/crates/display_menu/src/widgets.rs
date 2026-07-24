@@ -26,7 +26,7 @@ impl<'a> Drawable for HorizontalMenu<'a> {
         let h4 = h / 4;
         let w = font.character_size.width as i32;
         let w2 = w / 2;
-        let w4 = w / 4;
+        // let w4 = w / 4;
         let text_style = MonoTextStyle::new(font, BinaryColor::On);
         let point = self.point;
         let line_style = PrimitiveStyle::with_stroke(BinaryColor::On, 1);

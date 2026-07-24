@@ -1,7 +1,6 @@
 [workspace]
 members = [
     "crates/display_menu",
-    "crates/display_menu2",
 ]
 exclude = [
   "examples/blinky",

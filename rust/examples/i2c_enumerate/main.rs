@@ -3,6 +3,7 @@
 
 use defmt::*;
 use embassy_executor::Spawner;
+use embassy_stm32::gpio::{Level, Output, Speed};
 use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::mode::Blocking;
 use embassy_stm32::time::Hertz;
@@ -48,35 +49,66 @@ async fn aht20_read(
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
     let p = embassy_stm32::init(Default::default());
-    info!("i2c enumeration");
+    let mut led = Output::new(p.PC13, Level::High, Speed::Low); // LOW makes it shine
+    led.set_high();
+
+    let _pa2 = Output::new(p.PA2, Level::Low, Speed::Low); // power for the connected device
 
     let mut i2c_config = I2cConfig::default();
     i2c_config.frequency = Hertz(100_000);
-    let mut i2c = I2c::new_blocking(p.I2C1, p.PB6, p.PB7, i2c_config);
+    debug!("initialise i2c");
+    let mut i2c = I2c::new_blocking(p.I2C2, p.PB10, p.PB11, i2c_config);
 
+    debug!("start enumaration");
     // 7-bit addressable range; 0x00..0x07 and 0x78..0x7F are reserved.
-    let mut found = 0u32;
-    for addr in 0x08u8..=0x77 {
-        // A 1-byte read either ACKs (device present) or errors (nothing there).
-        let mut buf = [0u8; 1];
-        if i2c.blocking_read(addr, &mut buf).is_ok() {
-            info!("device found at 0x{:02X}", addr);
-            found += 1;
-        }
-    }
-    info!("scan done, {} device(s) found", found);
+    // let mut found = 0u32;
+    // for addr in 0x08u8..=0x77 {
+    //     debug!("probing addr 0x{:02X}", addr);
+    //     // A 1-byte read either ACKs (device present) or errors (nothing there).
+    //     let mut buf = [0u8; 1];
+    //     if i2c.blocking_read(addr, &mut buf).is_ok() {
+    //         info!("device found at 0x{:02X}", addr);
+    //         found += 1;
+    //     }
+    // }
+    // info!("scan done, {} device(s) found", found);
 
+    led.set_high();
+    led.set_low();
+    Timer::after_secs(1).await; // on 1s
+    led.set_high();
+    Timer::after_secs(1).await; // off 1s
+    led.set_low();
+    Timer::after_millis(250).await; // on 0.25s
+    led.set_high();
+    Timer::after_millis(250).await; // off 0.25s
+
+    let succeeded: bool;
     if let Err(e) = aht20_init(&mut i2c).await {
         error!("aht20 init failed: {}", e);
+        led.set_high();
+        succeeded = false;
+    } else {
+        debug!("ht20 init succeeded");
+        led.set_low();
+        succeeded = true;
     }
 
-    loop {
-        match aht20_read(&mut i2c).await {
-            Ok((temp_c, humidity_pct)) => {
-                info!("temp = {} C, humidity = {} %", temp_c, humidity_pct);
+    if succeeded {
+        debug!("loop on readings");
+        loop {
+            match aht20_read(&mut i2c).await {
+                Ok((temp_c, humidity_pct)) => {
+                    info!("temp = {} C, humidity = {} %", temp_c, humidity_pct);
+                }
+                Err(e) => error!("aht20 read failed: {}", e),
             }
-            Err(e) => error!("aht20 read failed: {}", e),
+            Timer::after_secs(1).await;
         }
-        Timer::after_secs(1).await;
+    } else {
+        debug!("loop");
+        loop {
+            Timer::after_secs(1).await;
+        }
     }
 }
