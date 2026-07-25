@@ -2,7 +2,7 @@ default: test
 
 test:
     cargo check --workspace
-    LIBRARY_PATH="$(brew --prefix sdl2)/lib" CPATH="$(brew --prefix sdl2)/include" cargo test
+    LIBRARY_PATH="$(brew --prefix)/lib" CPATH="$(brew --prefix)/include" cargo test
 
 display:
-    LIBRARY_PATH="$(brew --prefix sdl2)/lib" CPATH="$(brew --prefix sdl2)/include" cargo run --example sdl_display
+    LIBRARY_PATH="$(brew --prefix)/lib" CPATH="$(brew --prefix)/include" cargo run --example sdl_display

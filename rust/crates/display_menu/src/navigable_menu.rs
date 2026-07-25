@@ -12,7 +12,7 @@ struct State {
 #[allow(dead_code)] // TODO remove
 impl<T, const N: usize> NodeMenu<T, N> {
     fn builder() -> NodeMenuBuilder<T, N> {
-        todo!()
+        NodeMenuBuilder::new()
     }
 
     /// Starting cursor for navigation.
@@ -25,6 +25,7 @@ impl<T, const N: usize> NodeMenu<T, N> {
         todo!()
     }
 
+    // If node cannot be moved, then do not modify node_id.
     pub fn move_node(&self, node_id: &mut NodeId, dir: Dir) {
         match dir {
             Dir::Left => {
@@ -40,7 +41,10 @@ impl<T, const N: usize> NodeMenu<T, N> {
                 }
             }
             Dir::Vert => {
-                todo!();
+                let s = &self.nodes[node_id.0];
+                if let Some(s) = s.vert_node_id {
+                    *node_id = s;
+                }
             }
         }
     }
@@ -53,14 +57,20 @@ enum Dir {
     Vert,
 }
 
+type Result<T = ()> = core::result::Result<T, ()>;
+
 struct NodeMenuBuilder<T, const N: usize> {
     slots: [Option<Node<T>>; N],
 }
 
-type Result<T = ()> = core::result::Result<T, ()>;
-
 #[allow(dead_code)] // TODO remove
 impl<T, const N: usize> NodeMenuBuilder<T, N> {
+    fn new() -> NodeMenuBuilder<T, N> {
+        NodeMenuBuilder {
+            slots: [const { None }; N],
+        }
+    }
+
     /// Create new node, insert it in the inner conainer, if there is space.
     fn new_node(&mut self) -> Result<NodeId> {
         let i = if let Some(i) = self.find_empty_slot() {
@@ -94,21 +104,26 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
     fn arrange_upper_lower(&mut self, upper: NodeId, lower: NodeId) -> Result {
         let mut node_upper = self.slots[upper.0].take().ok_or(())?;
         let mut node_lower = self.slots[lower.0].take().ok_or(())?;
-        if node_upper.lower_node_id.is_some() {
+        if node_upper.vert_node_id.is_some() {
             return Err(());
         }
-        if node_lower.upper_node_id.is_some() {
+        if node_lower.vert_node_id.is_some() {
             return Err(());
         }
-        node_upper.lower_node_id = Some(lower);
-        node_lower.upper_node_id = Some(upper);
+        node_upper.vert_node_id = Some(lower);
+        node_lower.vert_node_id = Some(upper);
         self.slots[upper.0].replace(node_upper);
         self.slots[lower.0].replace(node_lower);
         Ok(())
     }
 
-    fn build(self) -> NodeMenu<T, N> {
-        todo!()
+    /// Err when a slot is None.
+    fn build(self) -> Result<NodeMenu<T, N>> {
+        if self.slots.iter().any(|slot| slot.is_none()) {
+            return Err(());
+        }
+        let nodes = self.slots.map(|slot| slot.unwrap());
+        Ok(NodeMenu { nodes })
     }
 
     fn find_empty_slot(&self) -> Option<usize> {
@@ -121,7 +136,7 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct NodeId(usize);
 
 /// `T` is the content of the node. The content can be anything that
@@ -132,8 +147,7 @@ struct Node<T> {
     value: Option<T>,
     left_node_id: Option<NodeId>,
     right_node_id: Option<NodeId>,
-    upper_node_id: Option<NodeId>,
-    lower_node_id: Option<NodeId>,
+    vert_node_id: Option<NodeId>,
 }
 
 impl<T> Node<T> {
@@ -143,8 +157,7 @@ impl<T> Node<T> {
             id: NodeId(id),
             left_node_id: None,
             right_node_id: None,
-            upper_node_id: None,
-            lower_node_id: None,
+            vert_node_id: None,
         }
     }
 }
@@ -152,19 +165,48 @@ impl<T> Node<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
-    fn test() -> Result {
-        let mut builder = NodeMenu::<(), 6>::builder();
+    fn test_left_right() -> Result {
+        let mut builder = NodeMenu::<(), 2>::builder();
         let node1 = builder.new_node()?;
         let node2 = builder.new_node()?;
         builder.arrange_left_right(node1, node2)?;
-        let menu = builder.build();
+        let menu = builder.build()?;
         let mut current_node = menu.get_init_node_id();
         menu.move_node(&mut current_node, Dir::Left);
-        todo!()
-        // let menu = builder.build();
-        // let mut state = menu.get_init_state();
-        // menu.get_node(&state);
-        // Ok(())
+        assert_eq!(current_node, node1);
+        menu.move_node(&mut current_node, Dir::Vert);
+        assert_eq!(current_node, node1);
+        menu.move_node(&mut current_node, Dir::Right);
+        assert_eq!(current_node, node2);
+        menu.move_node(&mut current_node, Dir::Right);
+        assert_eq!(current_node, node2);
+        menu.move_node(&mut current_node, Dir::Vert);
+        assert_eq!(current_node, node2);
+        menu.move_node(&mut current_node, Dir::Left);
+        assert_eq!(current_node, node1);
+        Ok(())
+    }
+
+    #[test]
+    fn test_up_down() -> Result {
+        let mut builder = NodeMenu::<(), 2>::builder();
+        let node1 = builder.new_node()?;
+        let node2 = builder.new_node()?;
+        builder.arrange_upper_lower(node1, node2)?;
+        let menu = builder.build()?;
+        let mut current_node = menu.get_init_node_id();
+        menu.move_node(&mut current_node, Dir::Left);
+        assert_eq!(current_node, node1);
+        menu.move_node(&mut current_node, Dir::Vert);
+        assert_eq!(current_node, node2);
+        menu.move_node(&mut current_node, Dir::Right);
+        assert_eq!(current_node, node2);
+        menu.move_node(&mut current_node, Dir::Vert);
+        assert_eq!(current_node, node1);
+        menu.move_node(&mut current_node, Dir::Left);
+        assert_eq!(current_node, node1);
+        Ok(())
     }
 }
