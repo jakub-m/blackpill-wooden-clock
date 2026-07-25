@@ -1,15 +1,8 @@
-#[allow(dead_code)] // TODO remove
 pub struct NodeMenu<T, const N: usize> {
     /// ID of the node is its index in the nodes array.
     nodes: [Node<T>; N],
 }
 
-/// Cursor into a [NodeMenu]: the currently-focused node.
-struct State {
-    node_id: usize,
-}
-
-#[allow(dead_code)] // TODO remove
 impl<T, const N: usize> NodeMenu<T, N> {
     fn builder() -> NodeMenuBuilder<T, N> {
         NodeMenuBuilder::new()
@@ -21,8 +14,8 @@ impl<T, const N: usize> NodeMenu<T, N> {
     }
 
     /// Node the cursor currently points at.
-    fn get_node(&self, state: &State) -> &Node<T> {
-        todo!()
+    pub fn get_node_value(&self, node_id: NodeId) -> &Option<T> {
+        &self.nodes[node_id.0].value
     }
 
     // If node cannot be moved, then do not modify node_id.
@@ -63,7 +56,6 @@ struct NodeMenuBuilder<T, const N: usize> {
     slots: [Option<Node<T>>; N],
 }
 
-#[allow(dead_code)] // TODO remove
 impl<T, const N: usize> NodeMenuBuilder<T, N> {
     fn new() -> NodeMenuBuilder<T, N> {
         NodeMenuBuilder {
