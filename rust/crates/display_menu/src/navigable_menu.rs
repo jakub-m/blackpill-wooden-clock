@@ -21,24 +21,24 @@ impl<T, const N: usize> NodeMenu<T, N> {
     }
 
     // If node cannot be moved, then do not modify node_id.
-    pub fn move_node(&self, node_id: &mut NodeId, dir: Dir) {
+    pub fn move_node(&self, current: &mut NodeId, dir: Dir) {
         match dir {
             Dir::Left => {
-                let s = &self.nodes[node_id.0];
+                let s = &self.nodes[current.0];
                 if let Some(s) = s.left_node_id {
-                    *node_id = s;
+                    *current = s;
                 }
             }
             Dir::Right => {
-                let s = &self.nodes[node_id.0];
+                let s = &self.nodes[current.0];
                 if let Some(s) = s.right_node_id {
-                    *node_id = s;
+                    *current = s;
                 }
             }
             Dir::Vert => {
-                let s = &self.nodes[node_id.0];
+                let s = &self.nodes[current.0];
                 if let Some(s) = s.vert_node_id {
-                    *node_id = s;
+                    *current = s;
                 }
             }
         }
@@ -88,19 +88,19 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
     }
 
     /// Arrange nodes sideways.
-    pub fn arrange_left_right(&mut self, left: NodeId, right: NodeId) -> Result {
-        let mut node_left = self.slots[left.0].take().ok_or(())?;
-        let mut node_right = self.slots[right.0].take().ok_or(())?;
+    pub fn arrange_left_right(&mut self, left_id: NodeId, right_id: NodeId) -> Result {
+        let mut node_left = self.slots[left_id.0].take().ok_or(())?;
+        let mut node_right = self.slots[right_id.0].take().ok_or(())?;
         if node_left.right_node_id.is_some() {
             return Err(());
         }
         if node_right.left_node_id.is_some() {
             return Err(());
         }
-        node_left.right_node_id = Some(right);
-        node_right.left_node_id = Some(left);
-        self.slots[left.0].replace(node_left);
-        self.slots[right.0].replace(node_right);
+        node_left.right_node_id = Some(right_id);
+        node_right.left_node_id = Some(left_id);
+        self.slots[left_id.0].replace(node_left);
+        self.slots[right_id.0].replace(node_right);
         Ok(())
     }
 

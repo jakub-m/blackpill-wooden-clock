@@ -121,18 +121,18 @@ fn main() {
     //};
     //menu.draw(&app_state, &mut display);
 
+    let mut current_menu_node = menu.get_init_node_id();
     'running: loop {
         window.update(&display);
-        let mut current_menu_node = menu.get_init_node_id();
         for event in window.events() {
             let redraw = match event {
                 SimulatorEvent::Quit => break 'running,
                 SimulatorEvent::KeyDown { keycode, .. } => match keycode {
-                    Keycode::Up => {
+                    Keycode::LEFT => {
                         menu.move_node(&mut current_menu_node, Dir::Left);
                         true
                     }
-                    Keycode::Down => {
+                    Keycode::RIGHT => {
                         menu.move_node(&mut current_menu_node, Dir::Right);
                         true
                     }
