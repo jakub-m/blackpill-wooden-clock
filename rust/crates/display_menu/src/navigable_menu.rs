@@ -4,7 +4,7 @@ pub struct NodeMenu<T, const N: usize> {
 }
 
 impl<T, const N: usize> NodeMenu<T, N> {
-    fn builder() -> NodeMenuBuilder<T, N> {
+    pub fn builder() -> NodeMenuBuilder<T, N> {
         NodeMenuBuilder::new()
     }
 
@@ -44,7 +44,7 @@ impl<T, const N: usize> NodeMenu<T, N> {
 }
 
 #[derive(Debug, Clone, Copy)]
-enum Dir {
+pub enum Dir {
     Left,
     Right,
     Vert,
@@ -52,7 +52,7 @@ enum Dir {
 
 type Result<T = ()> = core::result::Result<T, ()>;
 
-struct NodeMenuBuilder<T, const N: usize> {
+pub struct NodeMenuBuilder<T, const N: usize> {
     slots: [Option<Node<T>>; N],
 }
 
@@ -64,7 +64,7 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
     }
 
     /// Create new node, insert it in the inner conainer, if there is space.
-    fn new_node(&mut self) -> Result<NodeId> {
+    pub fn node(&mut self) -> Result<NodeId> {
         let i = if let Some(i) = self.find_empty_slot() {
             i
         } else {
@@ -76,7 +76,7 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
     }
 
     /// Arrange nodes sideways.
-    fn arrange_left_right(&mut self, left: NodeId, right: NodeId) -> Result {
+    pub fn arrange_left_right(&mut self, left: NodeId, right: NodeId) -> Result {
         let mut node_left = self.slots[left.0].take().ok_or(())?;
         let mut node_right = self.slots[right.0].take().ok_or(())?;
         if node_left.right_node_id.is_some() {
@@ -93,7 +93,7 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
     }
 
     /// Arrange nodes up-down.
-    fn arrange_upper_lower(&mut self, upper: NodeId, lower: NodeId) -> Result {
+    pub fn arrange_upper_lower(&mut self, upper: NodeId, lower: NodeId) -> Result {
         let mut node_upper = self.slots[upper.0].take().ok_or(())?;
         let mut node_lower = self.slots[lower.0].take().ok_or(())?;
         if node_upper.vert_node_id.is_some() {
@@ -110,7 +110,7 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
     }
 
     /// Err when a slot is None.
-    fn build(self) -> Result<NodeMenu<T, N>> {
+    pub fn build(self) -> Result<NodeMenu<T, N>> {
         if self.slots.iter().any(|slot| slot.is_none()) {
             return Err(());
         }
@@ -129,13 +129,12 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct NodeId(usize);
+pub struct NodeId(usize);
 
 /// `T` is the content of the node. The content can be anything that
 /// the display menchanism uses for display
-struct Node<T> {
+pub struct Node<T> {
     /// id MUST match the index in [NodeMenu].
-    id: NodeId,
     value: Option<T>,
     left_node_id: Option<NodeId>,
     right_node_id: Option<NodeId>,
@@ -146,7 +145,6 @@ impl<T> Node<T> {
     fn new(id: usize) -> Node<T> {
         Self {
             value: None,
-            id: NodeId(id),
             left_node_id: None,
             right_node_id: None,
             vert_node_id: None,
@@ -161,8 +159,8 @@ mod tests {
     #[test]
     fn test_left_right() -> Result {
         let mut builder = NodeMenu::<(), 2>::builder();
-        let node1 = builder.new_node()?;
-        let node2 = builder.new_node()?;
+        let node1 = builder.node()?;
+        let node2 = builder.node()?;
         builder.arrange_left_right(node1, node2)?;
         let menu = builder.build()?;
         let mut current_node = menu.get_init_node_id();
@@ -184,8 +182,8 @@ mod tests {
     #[test]
     fn test_up_down() -> Result {
         let mut builder = NodeMenu::<(), 2>::builder();
-        let node1 = builder.new_node()?;
-        let node2 = builder.new_node()?;
+        let node1 = builder.node()?;
+        let node2 = builder.node()?;
         builder.arrange_upper_lower(node1, node2)?;
         let menu = builder.build()?;
         let mut current_node = menu.get_init_node_id();
