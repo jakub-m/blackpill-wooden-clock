@@ -1,8 +1,11 @@
-default: test
+default: fmt test
 
 test:
     cargo check --workspace
     LIBRARY_PATH="$(brew --prefix)/lib" CPATH="$(brew --prefix)/include" cargo test
+
+fmt:
+  cargo fmt
 
 display:
     LIBRARY_PATH="$(brew --prefix)/lib" CPATH="$(brew --prefix)/include" cargo run --example sdl_display

@@ -1,3 +1,5 @@
+/// Represents abstrace menu (with arbitrary values in the nodes) that can be
+/// traversed left, right and vertically.
 pub struct NodeMenu<T, const N: usize> {
     /// ID of the node is its index in the nodes array.
     nodes: [Node<T>; N],
