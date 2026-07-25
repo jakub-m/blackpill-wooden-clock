@@ -149,16 +149,16 @@ fn main() {
                 _ => false,
             };
 
-            display.clear(BinaryColor::Off).unwrap();
-            let pos = Point::new(10, 10);
-            let line_style = PrimitiveStyle::with_stroke(BinaryColor::On, 1);
-            Text::new("bla", pos, line_style).draw(display)?;
-
             if redraw {
                 display.clear(BinaryColor::Off).unwrap();
-                let pos = Point::new(0, 10);
-                let line_style = PrimitiveStyle::with_stroke(BinaryColor::On, 1);
-                Text::new("bla", pos, line_style).draw(&mut display)?;
+                let pos = Point::new(10, 10);
+                let text_style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
+                if let Some(value) = menu.get_node_value(current_menu_node) {
+                    Text::new(value, pos, text_style).draw(&mut display).unwrap();
+                } else {
+                    Text::new("?", pos, text_style).draw(&mut display).unwrap();
+                }
+
             }
         }
     }
