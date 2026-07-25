@@ -77,6 +77,16 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
         Ok(NodeId(i))
     }
 
+    pub fn set_value(&mut self, node_id: NodeId, value: T) -> Result {
+        let node = if let Some(ref mut node) = self.slots[node_id.0] {
+            node
+        } else {
+            return Err(());
+        };
+        node.value.replace(value);
+        Ok(())
+    }
+
     /// Arrange nodes sideways.
     pub fn arrange_left_right(&mut self, left: NodeId, right: NodeId) -> Result {
         let mut node_left = self.slots[left.0].take().ok_or(())?;
