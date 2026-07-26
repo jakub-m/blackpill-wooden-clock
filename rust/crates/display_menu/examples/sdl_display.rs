@@ -128,11 +128,11 @@ fn main() {
             let redraw = match event {
                 SimulatorEvent::Quit => break 'running,
                 SimulatorEvent::KeyDown { keycode, .. } => match keycode {
-                    Keycode::LEFT => {
+                    Keycode::Up => {
                         menu.move_node(&mut current_menu_node, Dir::Left);
                         true
                     }
-                    Keycode::RIGHT => {
+                    Keycode::Down => {
                         menu.move_node(&mut current_menu_node, Dir::Right);
                         true
                     }
