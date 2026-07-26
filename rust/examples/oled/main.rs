@@ -49,17 +49,23 @@ fn main() -> ! {
     let clocks = rcc.cfgr.freeze(&mut flash.acr);
     let mut afio = dp.AFIO.constrain();
     let mut gpioa = dp.GPIOA.split();
+    let mut gpiob = dp.GPIOB.split();
     let mut gpioc = dp.GPIOC.split();
-    let mut res = gpioa.pa3.into_push_pull_output(&mut gpioa.crl);
+    // NRST PA4
+    let mut rst = gpioa.pa4.into_push_pull_output(&mut gpioa.crl);
+    // SCK PA5
     let sck_pa5 = gpioa.pa5.into_alternate_push_pull(&mut gpioa.crl);
-    let dc = gpioa.pa2.into_push_pull_output(&mut gpioa.crl);
+    // DC PA3
+    let dc = gpioa.pa3.into_push_pull_output(&mut gpioa.crl);
+
 
     let mut led = gpioc.pc13.into_push_pull_output(&mut gpioc.crh);
 
-    //let miso_pa6 = gpioa.pa6.into_floating_input(&mut gpioa.crl);
+    // SDA PA7
     let mosi_pa7 = gpioa.pa7.into_alternate_push_pull(&mut gpioa.crl);
     let mut delay = cp.SYST.delay(&clocks);
 
+    // SPI1
     let spi = Spi::spi1(
         dp.SPI1,
         (sck_pa5, NoMiso, mosi_pa7),
@@ -70,10 +76,14 @@ fn main() -> ! {
     );
 
     let spi_interface = SPIInterfaceNoCS::new(spi, dc);
+
+    // OLED circuit is powered by making PB0 low.
+    let mut oled_enable = gpiob.pb0.into_push_pull_output(&mut gpiob.crl);
+    oled_enable.set_low();
+
     let mut disp: GraphicsMode<_> = Builder::new().connect(spi_interface).into();
 
-    disp.reset(&mut res, &mut delay).unwrap();
-
+    disp.reset(&mut rst, &mut delay).unwrap();
     disp.init().unwrap();
     disp.flush().unwrap();
 
