@@ -85,11 +85,9 @@ async fn main(_spawner: Spawner) {
     let succeeded: bool;
     if let Err(e) = aht20_init(&mut i2c).await {
         error!("aht20 init failed: {}", e);
-        led.set_high();
         succeeded = false;
     } else {
         debug!("ht20 init succeeded");
-        led.set_low();
         succeeded = true;
     }
 
