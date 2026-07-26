@@ -38,10 +38,10 @@ fn build_menu() -> NodeMenu<&'static str, 6> {
     builder.set_value(node_bottom_2, "bottom_2").unwrap();
     let node_bottom_3 = builder.node().unwrap();
     builder.set_value(node_bottom_3, "bottom_3").unwrap();
-    builder.arrange_left_right(node_top_1, node_top_2).unwrap();
-    builder.arrange_left_right(node_top_2, node_top_3).unwrap();
-    builder.arrange_left_right(node_bottom_1, node_bottom_2).unwrap();
-    builder.arrange_left_right(node_bottom_2, node_bottom_3).unwrap();
+    builder.arrange_backward_forward(node_top_1, node_top_2).unwrap();
+    builder.arrange_backward_forward(node_top_2, node_top_3).unwrap();
+    builder.arrange_backward_forward(node_bottom_1, node_bottom_2).unwrap();
+    builder.arrange_backward_forward(node_bottom_2, node_bottom_3).unwrap();
     builder.arrange_upper_lower(node_top_2, node_bottom_2).unwrap();
     builder.build().unwrap()
 }
@@ -130,15 +130,15 @@ fn main() {
                 SimulatorEvent::Quit => break 'running,
                 SimulatorEvent::KeyDown { keycode, .. } => match keycode {
                     Keycode::Up => {
-                        menu.move_node(&mut current_menu_node, Dir::Left);
+                        menu.move_node(&mut current_menu_node, Dir::Backward);
                         true
                     }
                     Keycode::Down => {
-                        menu.move_node(&mut current_menu_node, Dir::Right);
+                        menu.move_node(&mut current_menu_node, Dir::Foreward);
                         true
                     }
                     Keycode::SPACE => {
-                        menu.move_node(&mut current_menu_node, Dir::Vert);
+                        menu.move_node(&mut current_menu_node, Dir::Switch);
                         true
                     }
                     Keycode::Q => break 'running,

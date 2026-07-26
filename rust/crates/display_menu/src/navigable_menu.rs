@@ -1,5 +1,5 @@
 /// Represents abstrace menu (with arbitrary values in the nodes) that can be
-/// traversed left, right and vertically.
+/// traversed backward, forward, and switched between.
 pub struct NodeMenu<T, const N: usize> {
     /// ID of the node is its index in the nodes array.
     nodes: [Node<T>; N],
@@ -24,27 +24,27 @@ impl<T, const N: usize> NodeMenu<T, N> {
     // Return `true` if moved.
     pub fn move_node(&self, current: &mut NodeId, dir: Dir) -> bool {
         match dir {
-            Dir::Left => {
+            Dir::Backward => {
                 let s = &self.nodes[current.0];
-                if let Some(s) = s.left_node_id {
+                if let Some(s) = s.backward_node_id {
                     *current = s;
                     true
                 } else {
                     false
                 }
             }
-            Dir::Right => {
+            Dir::Foreward => {
                 let s = &self.nodes[current.0];
-                if let Some(s) = s.right_node_id {
+                if let Some(s) = s.foreward_node_id {
                     *current = s;
                     true
                 } else {
                     false
                 }
             }
-            Dir::Vert => {
+            Dir::Switch => {
                 let s = &self.nodes[current.0];
-                if let Some(s) = s.vert_node_id {
+                if let Some(s) = s.switch_node_id {
                     *current = s;
                     true
                 } else {
@@ -57,9 +57,9 @@ impl<T, const N: usize> NodeMenu<T, N> {
 
 #[derive(Debug, Clone, Copy)]
 pub enum Dir {
-    Left,
-    Right,
-    Vert,
+    Backward,
+    Foreward,
+    Switch,
 }
 
 type Result<T = ()> = core::result::Result<T, ()>;
@@ -98,19 +98,19 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
     }
 
     /// Arrange nodes sideways.
-    pub fn arrange_left_right(&mut self, left_id: NodeId, right_id: NodeId) -> Result {
-        let mut node_left = self.slots[left_id.0].take().ok_or(())?;
-        let mut node_right = self.slots[right_id.0].take().ok_or(())?;
-        if node_left.right_node_id.is_some() {
+    pub fn arrange_backward_forward(&mut self, backward_id: NodeId, forward_id: NodeId) -> Result {
+        let mut node_back = self.slots[backward_id.0].take().ok_or(())?;
+        let mut node_fore = self.slots[forward_id.0].take().ok_or(())?;
+        if node_back.foreward_node_id.is_some() {
             return Err(());
         }
-        if node_right.left_node_id.is_some() {
+        if node_fore.backward_node_id.is_some() {
             return Err(());
         }
-        node_left.right_node_id = Some(right_id);
-        node_right.left_node_id = Some(left_id);
-        self.slots[left_id.0].replace(node_left);
-        self.slots[right_id.0].replace(node_right);
+        node_back.foreward_node_id = Some(forward_id);
+        node_fore.backward_node_id = Some(backward_id);
+        self.slots[backward_id.0].replace(node_back);
+        self.slots[forward_id.0].replace(node_fore);
         Ok(())
     }
 
@@ -118,14 +118,14 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
     pub fn arrange_upper_lower(&mut self, upper: NodeId, lower: NodeId) -> Result {
         let mut node_upper = self.slots[upper.0].take().ok_or(())?;
         let mut node_lower = self.slots[lower.0].take().ok_or(())?;
-        if node_upper.vert_node_id.is_some() {
+        if node_upper.switch_node_id.is_some() {
             return Err(());
         }
-        if node_lower.vert_node_id.is_some() {
+        if node_lower.switch_node_id.is_some() {
             return Err(());
         }
-        node_upper.vert_node_id = Some(lower);
-        node_lower.vert_node_id = Some(upper);
+        node_upper.switch_node_id = Some(lower);
+        node_lower.switch_node_id = Some(upper);
         self.slots[upper.0].replace(node_upper);
         self.slots[lower.0].replace(node_lower);
         Ok(())
@@ -158,18 +158,18 @@ pub struct NodeId(usize);
 pub struct Node<T> {
     /// id MUST match the index in [NodeMenu].
     value: Option<T>,
-    left_node_id: Option<NodeId>,
-    right_node_id: Option<NodeId>,
-    vert_node_id: Option<NodeId>,
+    backward_node_id: Option<NodeId>,
+    foreward_node_id: Option<NodeId>,
+    switch_node_id: Option<NodeId>,
 }
 
 impl<T> Node<T> {
     fn new(id: usize) -> Node<T> {
         Self {
             value: None,
-            left_node_id: None,
-            right_node_id: None,
-            vert_node_id: None,
+            backward_node_id: None,
+            foreward_node_id: None,
+            switch_node_id: None,
         }
     }
 }
@@ -179,24 +179,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_left_right() -> Result {
+    fn test_backward_forward() -> Result {
         let mut builder = NodeMenu::<(), 2>::builder();
         let node1 = builder.node()?;
         let node2 = builder.node()?;
-        builder.arrange_left_right(node1, node2)?;
+        builder.arrange_backward_forward(node1, node2)?;
         let menu = builder.build()?;
         let mut current_node = menu.get_init_node_id();
-        menu.move_node(&mut current_node, Dir::Left);
+        menu.move_node(&mut current_node, Dir::Backward);
         assert_eq!(current_node, node1);
-        menu.move_node(&mut current_node, Dir::Vert);
+        menu.move_node(&mut current_node, Dir::Switch);
         assert_eq!(current_node, node1);
-        menu.move_node(&mut current_node, Dir::Right);
+        menu.move_node(&mut current_node, Dir::Foreward);
         assert_eq!(current_node, node2);
-        menu.move_node(&mut current_node, Dir::Right);
+        menu.move_node(&mut current_node, Dir::Foreward);
         assert_eq!(current_node, node2);
-        menu.move_node(&mut current_node, Dir::Vert);
+        menu.move_node(&mut current_node, Dir::Switch);
         assert_eq!(current_node, node2);
-        menu.move_node(&mut current_node, Dir::Left);
+        menu.move_node(&mut current_node, Dir::Backward);
         assert_eq!(current_node, node1);
         Ok(())
     }
@@ -209,15 +209,15 @@ mod tests {
         builder.arrange_upper_lower(node1, node2)?;
         let menu = builder.build()?;
         let mut current_node = menu.get_init_node_id();
-        menu.move_node(&mut current_node, Dir::Left);
+        menu.move_node(&mut current_node, Dir::Backward);
         assert_eq!(current_node, node1);
-        menu.move_node(&mut current_node, Dir::Vert);
+        menu.move_node(&mut current_node, Dir::Switch);
         assert_eq!(current_node, node2);
-        menu.move_node(&mut current_node, Dir::Right);
+        menu.move_node(&mut current_node, Dir::Foreward);
         assert_eq!(current_node, node2);
-        menu.move_node(&mut current_node, Dir::Vert);
+        menu.move_node(&mut current_node, Dir::Switch);
         assert_eq!(current_node, node1);
-        menu.move_node(&mut current_node, Dir::Left);
+        menu.move_node(&mut current_node, Dir::Backward);
         assert_eq!(current_node, node1);
         Ok(())
     }
