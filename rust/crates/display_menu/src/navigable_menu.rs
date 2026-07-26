@@ -53,6 +53,69 @@ impl<T, const N: usize> NodeMenu<T, N> {
             }
         }
     }
+
+    /// Iterate in forward direction. The first node of the iterator is the
+    /// starting node.
+    pub fn iter_foreward(&self, node_id: NodeId) -> NodeForwardIterator<'_, T, N> {
+        NodeForwardIterator {
+            menu: self,
+            node_to_be_returned: Some(node_id),
+        }
+    }
+
+    /// Itearte backward. The start node is skipped.
+    pub fn iter_backward(&self, node_id: NodeId) -> NodeBackwardIterator<'_, T, N> {
+        NodeBackwardIterator {
+            menu: self,
+            current_node: Some(node_id),
+        }
+    }
+}
+
+pub struct NodeForwardIterator<'a, T, const N: usize> {
+    menu: &'a NodeMenu<T, N>,
+    node_to_be_returned: Option<NodeId>,
+}
+
+impl<'a, T, const N: usize> Iterator for NodeForwardIterator<'a, T, N> {
+    type Item = NodeId;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if let Some(n) = self.node_to_be_returned {
+            let mut next_node = n;
+            if self.menu.move_node(&mut next_node, Dir::Foreward) {
+                self.node_to_be_returned = Some(next_node);
+            } else {
+                self.node_to_be_returned = None;
+            }
+            Some(n)
+        } else {
+            None
+        }
+    }
+}
+
+pub struct NodeBackwardIterator<'a, T, const N: usize> {
+    menu: &'a NodeMenu<T, N>,
+    current_node: Option<NodeId>,
+}
+
+impl<'a, T, const N: usize> Iterator for NodeBackwardIterator<'a, T, N> {
+    type Item = NodeId;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if let Some(n) = self.current_node {
+            let mut next_node = n;
+            if self.menu.move_node(&mut next_node, Dir::Backward) {
+                self.current_node = Some(next_node);
+            } else {
+                self.current_node = None;
+            }
+            self.current_node
+        } else {
+            None
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -83,7 +146,7 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
             return Err(());
         };
 
-        self.slots[i] = Some(Node::new(i));
+        self.slots[i] = Some(Node::new());
         Ok(NodeId(i))
     }
 
@@ -164,7 +227,7 @@ pub struct Node<T> {
 }
 
 impl<T> Node<T> {
-    fn new(id: usize) -> Node<T> {
+    fn new() -> Node<T> {
         Self {
             value: None,
             backward_node_id: None,
@@ -176,6 +239,11 @@ impl<T> Node<T> {
 
 #[cfg(test)]
 mod tests {
+    extern crate alloc;
+    use alloc::vec;
+    use alloc::vec::Vec;
+    use core::array;
+
     use super::*;
 
     #[test]
@@ -219,6 +287,37 @@ mod tests {
         assert_eq!(current_node, node1);
         menu.move_node(&mut current_node, Dir::Backward);
         assert_eq!(current_node, node1);
+        Ok(())
+    }
+
+    #[test]
+    fn test_iterate_forward() -> Result {
+        let mut builder = NodeMenu::<(), 4>::builder();
+        let nodes: [NodeId; 4] = array::from_fn(|_| builder.node().unwrap());
+        for i in 0..(nodes.len() - 1) {
+            builder.arrange_backward_forward(nodes[i], nodes[i + 1])?;
+        }
+        let menu = builder.build()?;
+        let mut actual_nodes: Vec<NodeId> = Vec::new();
+        for n in menu.iter_foreward(nodes[1]) {
+            actual_nodes.push(n);
+        }
+        assert_eq!(actual_nodes, vec![nodes[1], nodes[2], nodes[3]]);
+        Ok(())
+    }
+    #[test]
+    fn test_iterate_backward() -> Result {
+        let mut builder = NodeMenu::<(), 4>::builder();
+        let nodes: [NodeId; 4] = array::from_fn(|_| builder.node().unwrap());
+        for i in 0..(nodes.len() - 1) {
+            builder.arrange_backward_forward(nodes[i], nodes[i + 1])?;
+        }
+        let menu = builder.build()?;
+        let mut actual_nodes: Vec<NodeId> = Vec::new();
+        for n in menu.iter_backward(nodes[2]) {
+            actual_nodes.push(n);
+        }
+        assert_eq!(actual_nodes, vec![nodes[1], nodes[0]]);
         Ok(())
     }
 }

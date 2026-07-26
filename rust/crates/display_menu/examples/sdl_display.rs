@@ -1,5 +1,9 @@
 use embedded_graphics::{
-    mono_font::{MonoTextStyle, ascii}, pixelcolor::{BinaryColor, Rgb888}, prelude::*, primitives::PrimitiveStyle, text::Text
+    mono_font::{ascii, MonoTextStyle},
+    pixelcolor::{BinaryColor, Rgb888},
+    prelude::*,
+    primitives::PrimitiveStyle,
+    text::Text,
 };
 // primitives removed — node_apples now delegates to HorizontalMenu widget
 use embedded_graphics_simulator::{
@@ -9,7 +13,7 @@ use embedded_graphics_simulator::{
 
 use display::navigable_menu::NodeMenu;
 
-use display::navigable_menu::{Node, NodeId, Dir};
+use display::navigable_menu::{Dir, Node, NodeId};
 
 mod state_id {
     display::incremental_consts!(APPLE, ORANGE, N);
@@ -38,11 +42,21 @@ fn build_menu() -> NodeMenu<&'static str, 6> {
     builder.set_value(node_bottom_2, "bottom_2").unwrap();
     let node_bottom_3 = builder.node().unwrap();
     builder.set_value(node_bottom_3, "bottom_3").unwrap();
-    builder.arrange_backward_forward(node_top_1, node_top_2).unwrap();
-    builder.arrange_backward_forward(node_top_2, node_top_3).unwrap();
-    builder.arrange_backward_forward(node_bottom_1, node_bottom_2).unwrap();
-    builder.arrange_backward_forward(node_bottom_2, node_bottom_3).unwrap();
-    builder.arrange_upper_lower(node_top_2, node_bottom_2).unwrap();
+    builder
+        .arrange_backward_forward(node_top_1, node_top_2)
+        .unwrap();
+    builder
+        .arrange_backward_forward(node_top_2, node_top_3)
+        .unwrap();
+    builder
+        .arrange_backward_forward(node_bottom_1, node_bottom_2)
+        .unwrap();
+    builder
+        .arrange_backward_forward(node_bottom_2, node_bottom_3)
+        .unwrap();
+    builder
+        .arrange_upper_lower(node_top_2, node_bottom_2)
+        .unwrap();
     builder.build().unwrap()
 }
 
@@ -155,7 +169,9 @@ fn main() {
                 let pos = Point::new(10, 10);
                 let text_style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
                 if let Some(value) = menu.get_node_value(current_menu_node) {
-                    Text::new(value, pos, text_style).draw(&mut display).unwrap();
+                    Text::new(value, pos, text_style)
+                        .draw(&mut display)
+                        .unwrap();
                 } else {
                     Text::new("?", pos, text_style).draw(&mut display).unwrap();
                 }
