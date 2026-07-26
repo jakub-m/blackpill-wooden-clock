@@ -1,0 +1,7 @@
+default: fmt load
+
+load:
+  cargo run
+
+fmt:
+  cargo fmt

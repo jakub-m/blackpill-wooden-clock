@@ -3,11 +3,12 @@ members = [
     "crates/display_menu",
 ]
 exclude = [
-  "examples/blinky",
-  "examples/oled",
-  "examples/rtc",
-  "examples/i2c_enumerate",
-  "examples/encoder",
-  "examples/complementary_timer",
+  "emb/demo",
+  "emb/examples/blinky",
+  "emb/examples/oled",
+  "emb/examples/rtc",
+  "emb/examples/i2c_enumerate",
+  "emb/examples/encoder",
+  "emb/examples/complementary_timer",
 ]
 resolver = "2"
