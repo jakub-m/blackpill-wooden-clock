@@ -21,24 +21,34 @@ impl<T, const N: usize> NodeMenu<T, N> {
     }
 
     // If node cannot be moved, then do not modify node_id.
-    pub fn move_node(&self, current: &mut NodeId, dir: Dir) {
+    // Return `true` if moved.
+    pub fn move_node(&self, current: &mut NodeId, dir: Dir) -> bool {
         match dir {
             Dir::Left => {
                 let s = &self.nodes[current.0];
                 if let Some(s) = s.left_node_id {
                     *current = s;
+                    true
+                } else {
+                    false
                 }
             }
             Dir::Right => {
                 let s = &self.nodes[current.0];
                 if let Some(s) = s.right_node_id {
                     *current = s;
+                    true
+                } else {
+                    false
                 }
             }
             Dir::Vert => {
                 let s = &self.nodes[current.0];
                 if let Some(s) = s.vert_node_id {
                     *current = s;
+                    true
+                } else {
+                    false
                 }
             }
         }

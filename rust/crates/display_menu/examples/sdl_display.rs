@@ -97,6 +97,7 @@ fn main() {
     //    states,
     //    current: StateId(state_id::APPLE),
     //};
+
     let mut display: Disp = SimulatorDisplay::<BinaryColor>::new(Size::new(128, 64));
 
     let output_settings = OutputSettingsBuilder::new()
@@ -158,7 +159,6 @@ fn main() {
                 } else {
                     Text::new("?", pos, text_style).draw(&mut display).unwrap();
                 }
-
             }
         }
     }
