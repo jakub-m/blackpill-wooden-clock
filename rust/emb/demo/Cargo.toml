@@ -8,18 +8,22 @@ name = "demo"
 path = "main.rs"
 
 [dependencies]
-#embedded-graphics = "0.8"
-#embedded-graphics-simulator = "0.8"
-
 cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"
 defmt = "1.0"
 defmt-rtt = "1.0"
-panic-probe = { version = "1.0", features = ["print-defmt"] }
-
+display-interface = "^ 0.5"
+display-interface-spi = "^ 0.5"
 embassy-executor = { version = "0.10", features = ["platform-cortex-m", "executor-thread", "defmt", "embassy-time-driver"] }
 embassy-stm32 = { version = "0.6", features = ["stm32f103cb", "defmt", "memory-x", "time-driver-tim2", "unstable-pac", "rt", "exti"] }
 embassy-time = { version = "0.5", features = ["defmt", "defmt-timestamp-uptime", "tick-hz-32_768"] }
+embedded-graphics = "^ 0.8"
+embedded-graphics-core = { version = "^ 0.4" }
+embedded-hal = "^ 1.0"
+embedded-hal-async = "^ 1.0.0"
+embedded-hal-bus = { version = "^ 0.3.0", features = ["async"] }
+oled_async = "^ 0.2.1"
+panic-probe = { version = "1.0", features = ["print-defmt"] }
 
 [profile.release]
 debug = 2
