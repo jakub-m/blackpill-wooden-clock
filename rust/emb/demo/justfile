@@ -1,10 +1,9 @@
 default: build
 
-build:
-  cargo fmt
+build: fmt
   cargo build
 
-demo:
+demo: fmt
   cargo run
 
 fmt:

@@ -19,8 +19,11 @@ embassy-stm32 = { version = "0.6", features = ["stm32f103cb", "defmt", "memory-x
 embassy-time = { version = "0.5", features = ["defmt", "defmt-timestamp-uptime", "tick-hz-32_768"] }
 embedded-graphics = "^ 0.8"
 embedded-graphics-core = { version = "^ 0.4" }
+heapless = { version = "0.9.3", features = ["ufmt"] }
 panic-probe = { version = "1.0", features = ["print-defmt"] }
 ssd1309 = "0.4.0"
+ufloat = "0.1.0"
+ufmt = "0.2.0"
 
 [profile.release]
 debug = 2
