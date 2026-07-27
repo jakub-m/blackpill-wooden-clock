@@ -177,10 +177,11 @@ async fn main(_spawner: Spawner) {
         loop {
             match aht20_read(&mut i2c).await {
                 Ok((temp_c, humidity_pct)) => {
-                    info!("T = {} C, H = {} %", temp_c, humidity_pct);
+                    info!("T= {} C, H= {} %", temp_c, humidity_pct);
+                    string_buf.clear();
                     let _ = uwrite!(
                         string_buf,
-                        "Temp {} C humid {} %",
+                        "T= {} C H= {}%",
                         ufloat::Uf32(temp_c, 1),
                         ufloat::Uf32(humidity_pct, 1)
                     );
