@@ -1,10 +1,12 @@
 //! This is a demo of all the capabilities of the board.
 //!
-//! # Missing yet
+//! # Tested
 //! - Humidity
 //! - Temperature
-//! - Pressure
 //! - Oled display
+//!
+//! # Missing yet
+//! - Pressure
 //! - Battery wake up
 //! - Battery estimate
 //! - Battery level measurement
@@ -45,7 +47,7 @@ use defmt::debug;
 use embassy_stm32::gpio::{Level, Output, Speed};
 use embassy_stm32::Config;
 use embassy_time::{Delay, Timer};
-use heapless::{String, format};
+use heapless::String;
 use ufmt::{self, uwrite};
 
 const AHT20_ADDR: u8 = 0x38;
@@ -175,11 +177,18 @@ async fn main(_spawner: Spawner) {
         loop {
             match aht20_read(&mut i2c).await {
                 Ok((temp_c, humidity_pct)) => {
-                    info!("temp = {} C, humidity = {} %", temp_c, humidity_pct);
-                    let _ = uwrite!(string_buf, "Temp {} C humid {} %", ufloat::Uf32(temp_c, 2), ufloat::Uf32(humidity_pct, 2));
+                    info!("T = {} C, H = {} %", temp_c, humidity_pct);
+                    let _ = uwrite!(
+                        string_buf,
+                        "Temp {} C humid {} %",
+                        ufloat::Uf32(temp_c, 1),
+                        ufloat::Uf32(humidity_pct, 1)
+                    );
+                    display.clear();
                     Text::with_baseline(&string_buf, Point::zero(), text_style, Baseline::Top)
                         .draw(&mut display)
                         .unwrap();
+                    display.flush().unwrap();
                 }
                 Err(e) => error!("aht20 read failed: {}", e),
             }
