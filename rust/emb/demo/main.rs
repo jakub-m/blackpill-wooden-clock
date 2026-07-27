@@ -224,45 +224,28 @@ use embedded_graphics::{
     text::{Baseline, Text},
 };
 
+use defmt::debug;
+use display_interface_spi::SPIInterfaceNoCS;
 use embassy_stm32::gpio::{Level, Output, Speed};
-use embassy_stm32::{bind_interrupts, peripherals, Config};
+use embassy_stm32::Config;
 use embassy_time::{Delay, Timer};
-use embedded_hal::digital::{ErrorType, OutputPin};
-use oled_async::{prelude::*, Builder};
+use ssd1309::{prelude::*, Builder};
 use {defmt_rtt as _, panic_probe as _};
-
-// oled_async only speaks the async display-interface, which needs a DMA-backed
-// SPI. On the F1 the DMA request lines are hardwired: SPI1_TX is DMA1 channel 3.
-bind_interrupts!(struct Irqs {
-    DMA1_CHANNEL3 => embassy_stm32::dma::InterruptHandler<peripherals::DMA1_CH3>;
-});
-
-/// The display's chip select is tied low on the board, so the SpiDevice wrapper
-/// gets a pin that does nothing rather than one of the scarce GPIOs.
-struct NoCs;
-
-impl ErrorType for NoCs {
-    type Error = core::convert::Infallible;
-}
-
-impl OutputPin for NoCs {
-    fn set_low(&mut self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-
-    fn set_high(&mut self) -> Result<(), Self::Error> {
-        Ok(())
-    }
-}
 
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
+    debug!("hello");
+
     let mut config = Config::default();
     {
         use embassy_stm32::rcc::*;
         config.rcc.sys = Sysclk::HSI;
     }
     let p = embassy_stm32::init(config);
+
+    // Hold the panel in reset while its supply comes up, so it never sees a
+    // floating NRST during power-on. NRST PA4.
+    let mut reset = Output::new(p.PA4, Level::Low, Speed::VeryHigh);
 
     // OLED circuit is powered by making PB0 low.
     let _oled_enable = Output::new(p.PB0, Level::Low, Speed::Low);
@@ -271,38 +254,32 @@ async fn main(_spawner: Spawner) {
         use embassy_stm32::time::khz;
 
         // DC PA3
-        let dc = Output::new(p.PA3, Level::High, Speed::VeryHigh);
+        let dc = Output::new(p.PA3, Level::Low, Speed::VeryHigh);
         let mut spi_config = embassy_stm32::spi::Config::default();
         spi_config.frequency = khz(400);
-        // MISO is not wired: the panel is write-only.
-        let spi = embassy_stm32::spi::Spi::new_txonly(
+        // ssd1309 is a blocking driver, so no DMA is involved. MISO is not
+        // wired: the panel is write-only, and CS is tied low on the board.
+        let spi = embassy_stm32::spi::Spi::new_blocking_txonly(
             p.SPI1,     // peri
             p.PA5,      // sck
             p.PA7,      // mosi
-            p.DMA1_CH3, // tx_dma
-            Irqs,       // _irq
             spi_config, // config
         );
-        let spi = embedded_hal_bus::spi::ExclusiveDevice::new(spi, NoCs, Delay).unwrap();
-        display_interface_spi::SPIInterface::new(spi, dc)
+        SPIInterfaceNoCS::new(spi, dc)
     };
 
-    // NRST PA4
-    let mut reset = Output::new(p.PA4, Level::High, Speed::VeryHigh);
     let mut delay = Delay;
-
-    type Display = oled_async::displays::ssd1309::Ssd1309_128_64;
-
-    let raw_disp = Builder::new(Display {})
-        .with_rotation(DisplayRotation::Rotate0)
-        .connect(di);
-
-    let mut display: GraphicsMode<_, _, { 128 * 64 / 8 }> = raw_disp.into();
+    let mut display: GraphicsMode<_> = Builder::new().connect(di).into();
 
     display.reset(&mut reset, &mut delay).unwrap();
-    display.init().await.unwrap();
+    debug!("display reset");
+    display.init().unwrap();
     display.clear();
-    display.flush().await.unwrap();
+    display.flush().unwrap();
+
+    display.display_on(true).unwrap();
+    display.set_contrast(0xff).unwrap();
+    debug!("display initialised");
 
     let text_style = MonoTextStyleBuilder::new()
         .font(&FONT_6X10)
@@ -317,7 +294,8 @@ async fn main(_spawner: Spawner) {
         .draw(&mut display)
         .unwrap();
 
-    display.flush().await.unwrap();
+    display.flush().unwrap();
+    debug!("entering blink loop");
 
     let mut led = Output::new(p.PC13, Level::High, Speed::Low);
     loop {
