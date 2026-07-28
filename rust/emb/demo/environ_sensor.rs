@@ -1,0 +1,39 @@
+use embassy_stm32::i2c::{I2c, Master};
+use embassy_stm32::mode::Blocking;
+use embassy_time::{Timer};
+
+const AHT20_ADDR: u8 = 0x38;
+
+// Calibrate once at startup. Bit3 of the status byte reports whether the
+// sensor is calibrated; if not we issue the init command and wait for it.
+pub async fn aht20_init(
+    i2c: &mut I2c<'static, Blocking, Master>,
+) -> Result<(), embassy_stm32::i2c::Error> {
+    let mut status = [0u8; 1];
+    i2c.blocking_read(AHT20_ADDR, &mut status)?;
+    if status[0] & 0x08 == 0 {
+        i2c.blocking_write(AHT20_ADDR, &[0xBE, 0x08, 0x00])?;
+        Timer::after_millis(10).await;
+    }
+    Ok(())
+}
+
+// Returns (temperature_celsius, humidity_percent).
+pub async fn aht20_read(
+    i2c: &mut I2c<'static, Blocking, Master>,
+) -> Result<(f32, f32), embassy_stm32::i2c::Error> {
+    i2c.blocking_write(AHT20_ADDR, &[0xAC, 0x33, 0x00])?;
+    // Conversion needs ~80ms; bit7 of the status byte stays high until done.
+    Timer::after_millis(80).await;
+
+    let mut d = [0u8; 7];
+    i2c.blocking_read(AHT20_ADDR, &mut d)?;
+
+    // Humidity is the top 20 bits, temperature the bottom 20, sharing d[3].
+    let raw_hum = ((d[1] as u32) << 12) | ((d[2] as u32) << 4) | ((d[3] as u32) >> 4);
+    let raw_tmp = (((d[3] & 0x0F) as u32) << 16) | ((d[4] as u32) << 8) | (d[5] as u32);
+
+    let humidity_pct = raw_hum as f32 * 100.0 / 1_048_576.0;
+    let temp_c = raw_tmp as f32 * 200.0 / 1_048_576.0 - 50.0;
+    Ok((temp_c, humidity_pct))
+}
