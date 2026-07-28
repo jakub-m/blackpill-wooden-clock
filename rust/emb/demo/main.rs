@@ -144,6 +144,19 @@ async fn main(_spawner: Spawner) {
         env_sensor_init_succeeded = true;
     }
 
+    // Pressure sensor shares the same bus; keep it optional so a missing or
+    // unpopulated part does not stop the rest of the demo.
+    let bmp280 = match bmp280_init(&mut i2c) {
+        Ok(dev) => {
+            debug!("bmp280 init succeeded at addr {:#x}", dev.addr());
+            Some(dev)
+        }
+        Err(e) => {
+            error!("bmp280 init failed: {}", e);
+            None
+        }
+    };
+
     // RTC part
 
     let initial = rtc::DateTime {
@@ -203,6 +216,30 @@ async fn main(_spawner: Spawner) {
                 }
                 Err(e) => error!("aht20 read failed: {}", e),
             }
+
+            if let Some(dev) = &bmp280 {
+                match bmp280_read(&mut i2c, dev).await {
+                    Ok(pressure_pa) => {
+                        info!("P= {} Pa", pressure_pa);
+                        string_buf.clear();
+                        let _ = uwrite!(
+                            string_buf,
+                            "P= {} hPa",
+                            ufloat::Uf32(pressure_pa / 100.0, 1)
+                        );
+                        Text::with_baseline(
+                            &string_buf,
+                            Point::new(0, 0),
+                            text_style,
+                            Baseline::Top,
+                        )
+                        .draw(&mut display)
+                        .unwrap();
+                    }
+                    Err(e) => error!("bmp280 read failed: {}", e),
+                }
+            }
+
             display.flush().unwrap();
             Timer::after_millis(900).await;
         }
