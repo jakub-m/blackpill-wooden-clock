@@ -2,34 +2,41 @@
 //!
 //! # Tested
 //! - Humidity
+//! - OLED display
+//! - Setting RTC
 //! - Temperature
-//! - Oled display
 //!
-//! # Missing yet
+//! # Missing essentials
+//! - Setting alarm in RTC
+//! - Encoder knob
 //! - Pressure
+//! - Audio, any sound
 //! - Battery wake up
+//! - Storing settings in EEPROM
+//! - Wake-on-knob
+//!
+//! ## Missing extras
+//! - Navigable menu
 //! - Battery estimate
 //! - Battery level measurement
-//! - Audio
-//! - Encoder knob
-//! - Navigable menu
-//! - Setting alarm in RTC
 //! - Battery unplug detection
-//! - Wake-on-knob
-//! - Storing settings in EEPROM
 //! - Volume control
 //! - Display brightness control
 //! - Dynamic power on and off of the peripherals
 //! - Power on self test
 //! - Display log
 //! - Register temp, humid, pressure, over time
+//! - DMA for SPI (display) and I2C (env. sensor)
 
 #![no_std]
 #![no_main]
+
 use defmt::*;
 use defmt_rtt as _;
 use display_interface_spi::SPIInterfaceNoCS;
 use embassy_executor::Spawner;
+use embassy_stm32::bind_interrupts;
+use embassy_stm32::exti::{ExtiInput, InterruptHandler};
 use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::mode::Blocking;
 use embassy_stm32::time::Hertz;
@@ -41,50 +48,23 @@ use embedded_graphics::{
 };
 use panic_probe as _;
 use ssd1309::{prelude::*, Builder};
-use {defmt_rtt as _, panic_probe as _};
 
 use defmt::debug;
 use embassy_stm32::gpio::{Level, Output, Speed};
-use embassy_stm32::Config;
+use embassy_stm32::{Config};
 use embassy_time::{Delay, Timer};
 use heapless::String;
 use ufmt::{self, uwrite};
 
-const AHT20_ADDR: u8 = 0x38;
+mod environ_sensor;
+use environ_sensor::*;
+mod rtc;
+use rtc::*;
 
-// Calibrate once at startup. Bit3 of the status byte reports whether the
-// sensor is calibrated; if not we issue the init command and wait for it.
-async fn aht20_init(
-    i2c: &mut I2c<'static, Blocking, Master>,
-) -> Result<(), embassy_stm32::i2c::Error> {
-    let mut status = [0u8; 1];
-    i2c.blocking_read(AHT20_ADDR, &mut status)?;
-    if status[0] & 0x08 == 0 {
-        i2c.blocking_write(AHT20_ADDR, &[0xBE, 0x08, 0x00])?;
-        Timer::after_millis(10).await;
-    }
-    Ok(())
-}
-
-// Returns (temperature_celsius, humidity_percent).
-async fn aht20_read(
-    i2c: &mut I2c<'static, Blocking, Master>,
-) -> Result<(f32, f32), embassy_stm32::i2c::Error> {
-    i2c.blocking_write(AHT20_ADDR, &[0xAC, 0x33, 0x00])?;
-    // Conversion needs ~80ms; bit7 of the status byte stays high until done.
-    Timer::after_millis(80).await;
-
-    let mut d = [0u8; 7];
-    i2c.blocking_read(AHT20_ADDR, &mut d)?;
-
-    // Humidity is the top 20 bits, temperature the bottom 20, sharing d[3].
-    let raw_hum = ((d[1] as u32) << 12) | ((d[2] as u32) << 4) | ((d[3] as u32) >> 4);
-    let raw_tmp = (((d[3] & 0x0F) as u32) << 16) | ((d[4] as u32) << 8) | (d[5] as u32);
-
-    let humidity_pct = raw_hum as f32 * 100.0 / 1_048_576.0;
-    let temp_c = raw_tmp as f32 * 200.0 / 1_048_576.0 - 50.0;
-    Ok((temp_c, humidity_pct))
-}
+// This is needed for RTC.
+bind_interrupts!(struct Irqs {
+    EXTI0 => InterruptHandler<embassy_stm32::interrupt::typelevel::EXTI0>;
+});
 
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
@@ -96,6 +76,8 @@ async fn main(_spawner: Spawner) {
         config.rcc.sys = Sysclk::HSI;
     }
     let p = embassy_stm32::init(config);
+
+    // OLED initialization
 
     // Hold the panel in reset while its supply comes up, so it never sees a
     // floating NRST during power-on. NRST PA4.
@@ -140,41 +122,71 @@ async fn main(_spawner: Spawner) {
         .text_color(BinaryColor::On)
         .build();
 
-    Text::with_baseline("Hello world!", Point::zero(), text_style, Baseline::Top)
-        .draw(&mut display)
-        .unwrap();
-
-    Text::with_baseline("Hello Rust!", Point::new(0, 16), text_style, Baseline::Top)
-        .draw(&mut display)
-        .unwrap();
-
     display.flush().unwrap();
     debug!("entering blink loop");
 
     // humidity reader part
 
     // PA2 LOW powers the humidity module.
-    let _pa2 = Output::new(p.PA2, Level::Low, Speed::Low);
+    let _env_sensor_enable = Output::new(p.PA2, Level::Low, Speed::Low);
 
     let mut i2c_config = I2cConfig::default();
     i2c_config.frequency = Hertz(100_000);
     debug!("initialise i2c");
     let mut i2c = I2c::new_blocking(p.I2C2, p.PB10, p.PB11, i2c_config);
 
-    let succeeded: bool;
+    let env_sensor_init_succeeded: bool;
     if let Err(e) = aht20_init(&mut i2c).await {
         error!("aht20 init failed: {}", e);
-        succeeded = false;
+        env_sensor_init_succeeded = false;
     } else {
         debug!("ht20 init succeeded");
-        succeeded = true;
+        env_sensor_init_succeeded = true;
+    }
+
+    // RTC part
+
+    let initial = rtc::DateTime {
+        year: 26,
+        month: 5,
+        day: 23,
+        weekday: 6,
+        hour: 23,
+        minute: 35,
+        second: 0,
+    };
+    match ds3231_set_time(&mut i2c, &initial) {
+        Ok(()) => info!("Time set"),
+        Err(e) => error!("Failed to set time: {:?}", e),
     }
 
     let mut string_buf = String::<30>::new();
 
-    if succeeded {
+    if env_sensor_init_succeeded {
         debug!("loop on readings");
         loop {
+            debug!("read time");
+            display.clear();
+            match ds3231_read_time(&mut i2c) {
+                Ok(d) => {
+                    debug!("TIME={:02}:{:02}:{:02}", d.hour, d.minute, d.second);
+                    string_buf.clear();
+                    if let Ok(_) = uwrite!(string_buf, "{}:{}:{}", d.hour, d.minute, d.second,) {
+                        Text::with_baseline(
+                            &string_buf,
+                            Point::new(0, 32),
+                            text_style,
+                            Baseline::Top,
+                        )
+                        .draw(&mut display)
+                        .unwrap();
+                    } else {
+                        error!("failed to format time");
+                    }
+                }
+                Err(_) => error!("failed to read time"),
+            }
+
             match aht20_read(&mut i2c).await {
                 Ok((temp_c, humidity_pct)) => {
                     info!("T= {} C, H= {} %", temp_c, humidity_pct);
@@ -185,15 +197,14 @@ async fn main(_spawner: Spawner) {
                         ufloat::Uf32(temp_c, 1),
                         ufloat::Uf32(humidity_pct, 1)
                     );
-                    display.clear();
-                    Text::with_baseline(&string_buf, Point::zero(), text_style, Baseline::Top)
+                    Text::with_baseline(&string_buf, Point::new(0, 16), text_style, Baseline::Top)
                         .draw(&mut display)
                         .unwrap();
-                    display.flush().unwrap();
                 }
                 Err(e) => error!("aht20 read failed: {}", e),
             }
-            Timer::after_secs(1).await;
+            display.flush().unwrap();
+            Timer::after_millis(900).await;
         }
     } else {
         debug!("loop");

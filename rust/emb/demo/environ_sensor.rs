@@ -1,6 +1,6 @@
 use embassy_stm32::i2c::{I2c, Master};
 use embassy_stm32::mode::Blocking;
-use embassy_time::{Timer};
+use embassy_time::Timer;
 
 const AHT20_ADDR: u8 = 0x38;
 
