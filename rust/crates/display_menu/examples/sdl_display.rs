@@ -3,7 +3,7 @@ use embedded_graphics::{
     pixelcolor::{BinaryColor, Rgb888},
     prelude::*,
     primitives::PrimitiveStyle,
-    text::Text,
+    text::{self, Text},
 };
 // primitives removed — node_apples now delegates to HorizontalMenu widget
 use embedded_graphics_simulator::{
@@ -63,56 +63,8 @@ fn build_menu() -> NodeMenu<&'static str, 6> {
 fn main() {
     type Disp = SimulatorDisplay<BinaryColor>;
     let menu = build_menu();
-
-    //fn dec_apples(s: &mut AppState) {
-    //    s.vertical_menu.change_selection(Dir::Prev);
-    //}
-    //fn inc_apples(s: &mut AppState) {
-    //    s.vertical_menu.change_selection(Dir::Next);
-    //}
-    //fn dec_oranges(s: &mut AppState) {
-    //    if s.oranges > 0 {
-    //        s.oranges = s.oranges - 1;
-    //    }
-    //}
-    //fn inc_oranges(s: &mut AppState) {
-    //    if s.oranges < 100 {
-    //        s.oranges = s.oranges + 1;
-    //    }
-    //}
-
-    //let draw_apples = |s: &AppState, display: &mut Disp| {
-    //    s.vertical_menu.draw(display).unwrap();
-    //};
-    //let node_apples = MenuNode {
-    //    on_left: OnChange::Action(dec_apples),
-    //    on_right: OnChange::Action(inc_apples),
-    //    on_switch: OnChange::State(StateId(state_id::ORANGE)),
-    //    draw: &draw_apples,
-    //};
-
-    //let draw_oranges = |s: &AppState, display: &mut Disp| {
-    //    let text_style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
-    //    Text::new(&format!("O{}", s.oranges), Point::new(0, 16), text_style)
-    //        .draw(display)
-    //        .unwrap();
-    //};
-    //let node_oranges = MenuNode {
-    //    on_left: OnChange::Action(dec_oranges),
-    //    on_right: OnChange::Action(inc_oranges),
-    //    on_switch: OnChange::State(StateId(state_id::APPLE)),
-    //    draw: &draw_oranges,
-    //};
-
-    //let mut states: [&MenuNode<'_, AppState, Disp>; state_id::N] = [&node_apples; state_id::N];
-    //states[state_id::APPLE] = &node_apples;
-    //states[state_id::ORANGE] = &node_oranges;
-    //let mut menu = Menu::<AppState, Disp, _> {
-    //    states,
-    //    current: StateId(state_id::APPLE),
-    //};
-
-    let mut display: Disp = SimulatorDisplay::<BinaryColor>::new(Size::new(128, 64));
+    let display_size = Size::new(128, 64);
+    let mut display: Disp = SimulatorDisplay::<BinaryColor>::new(display_size);
 
     let output_settings = OutputSettingsBuilder::new()
         .theme(BinaryColorTheme::Custom {
@@ -124,58 +76,81 @@ fn main() {
 
     let mut window = Window::new("SSD1309", &output_settings);
 
-    //let mut app_state = AppState {
-    //    apples: 0,
-    //    oranges: 0,
-    //    vertical_menu: VerticalMenu::new(
-    //        &ascii::FONT_8X13,
-    //        &[
-    //            "ALARM", "DATE", "TIME", "DISPLAY", "SOUND", "TIMEZONE", "LOGS",
-    //        ],
-    //    ),
-    //};
-    //menu.draw(&app_state, &mut display);
-
     let mut current_menu_node = menu.get_init_node_id();
     'running: loop {
+        display.clear(BinaryColor::Off).unwrap();
+        // Display might consist of left and right panels
+        // What is displayed depends strictly on which part of the menu the user is actually
+        // The panels are universal, composable
+        //
+        let font = &ascii::FONT_6X10;
+
+        let base_pos = Point::new(
+            0,
+            (display_size.height + font.character_size.height) as i32 / 2,
+        );
+
+        let offset = Point::new(0, font.character_size.height as i32);
+
+        let text_style = MonoTextStyle::new(font, BinaryColor::On);
+        let text_style_neg = {
+            let mut s = MonoTextStyle::new(font, BinaryColor::Off);
+            s.background_color = Some(BinaryColor::On);
+            s
+        };
+
+        {
+            let mut pos = base_pos;
+            let mut iter = menu.iter_foreward(current_menu_node);
+            if let Some(node) = iter.next() {
+                if let Some(value) = menu.get_node_value(node) {
+                    Text::new(value, pos, text_style_neg)
+                        .draw(&mut display)
+                        .unwrap();
+                }
+            }
+            for node in iter {
+                if let Some(value) = menu.get_node_value(node) {
+                    pos += offset;
+                    Text::new(value, pos, text_style)
+                        .draw(&mut display)
+                        .unwrap();
+                }
+            }
+        }
+        {
+            let mut pos = base_pos;
+            for node in menu.iter_backward(current_menu_node) {
+                pos -= offset;
+                if let Some(value) = menu.get_node_value(node) {
+                    Text::new(value, pos, text_style)
+                        .draw(&mut display)
+                        .unwrap();
+                }
+            }
+        }
         window.update(&display);
+
         for event in window.events() {
-            let redraw = match event {
+            match event {
                 SimulatorEvent::Quit => break 'running,
                 SimulatorEvent::KeyDown { keycode, .. } => match keycode {
                     Keycode::Up => {
                         menu.move_node(&mut current_menu_node, Dir::Backward);
-                        true
                     }
                     Keycode::Down => {
                         menu.move_node(&mut current_menu_node, Dir::Foreward);
-                        true
                     }
-                    Keycode::SPACE => {
+                    Keycode::SPACE | Keycode::Left | Keycode::Right => {
                         menu.move_node(&mut current_menu_node, Dir::Switch);
-                        true
                     }
                     Keycode::Q => break 'running,
                     _ => {
                         println!("key pressed {keycode}");
-                        false
                     }
                 },
-                _ => false,
+                _ => (),
             };
-
-            if redraw {
-                display.clear(BinaryColor::Off).unwrap();
-                let pos = Point::new(10, 10);
-                let text_style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
-                if let Some(value) = menu.get_node_value(current_menu_node) {
-                    Text::new(value, pos, text_style)
-                        .draw(&mut display)
-                        .unwrap();
-                } else {
-                    Text::new("?", pos, text_style).draw(&mut display).unwrap();
-                }
-            }
         }
     }
 }
