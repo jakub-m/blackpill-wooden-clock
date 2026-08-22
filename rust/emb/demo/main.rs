@@ -9,7 +9,6 @@
 //! # Missing essentials
 //! - Setting alarm in RTC
 //! - Encoder knob
-//! - Pressure
 //! - Audio, any sound
 //! - Battery wake up
 //! - Storing settings in EEPROM
