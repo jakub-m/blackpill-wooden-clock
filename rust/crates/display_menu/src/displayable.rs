@@ -13,7 +13,7 @@ where
     D: Drawable<Color = BinaryColor, Output = ()>,
 {
     /// Items to be drawn.
-    pub items: &'a [&'a D],
+    pub item_iterator: &'a dyn Iterator<Item = D>,
     /// The selected (current, active) item.
     pub selected: usize,
     pub font: &'static MonoFont<'static>,
@@ -32,37 +32,19 @@ where
     where
         T: DrawTarget<Color = Self::Color>,
     {
-        let i_selected = self.selected.min(self.items.len() - 1);
-        let height = draw_target.bounding_box().size.height;
+        let mut pos = Point::new(
+            0,
+            -1 * self.font.character_size.height as i32 * self.selected as i32
+                + draw_target.bounding_box().size.height as i32 / 2,
+        );
 
-        let base_pos = Point::new(0, (height + self.font.character_size.height) as i32 / 2);
         let offset = Point::new(0, self.font.character_size.height as i32);
-        // Draw forward
-        {
-            let mut pos = base_pos;
-            let mut iter = self.items[i_selected..].iter();
-            if let Some(item) = iter.next() {
-                let mut translated_draw_target = draw_target.translated(pos);
-                let mut t = Inverted(&mut translated_draw_target);
-                item.draw(&mut t)?;
-                pos += offset;
-            }
-            for item in iter {
-                let mut translated_draw_target = draw_target.translated(pos);
-                item.draw(&mut translated_draw_target)?;
-                pos += offset;
-            }
+        for (i, item) in self.item_iterator.into_iter().enumerate() {
+            let mut t = draw_target.translated(pos);
+            item.draw(&mut t)?;
+            pos += offset;
         }
-        // Draw backward
-        {
-            let mut pos = base_pos;
-            let iter = self.items[0..i_selected].iter().rev();
-            for item in iter {
-                pos -= offset;
-                let mut translated_draw_target = draw_target.translated(pos);
-                item.draw(&mut translated_draw_target)?;
-            }
-        }
+
         Ok(())
     }
 }

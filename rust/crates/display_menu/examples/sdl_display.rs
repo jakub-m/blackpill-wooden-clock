@@ -11,7 +11,7 @@ use embedded_graphics_simulator::{
     Window,
 };
 
-use display::navigable_menu::NodeMenu;
+use display::{displayable::VerticalList, navigable_menu::NodeMenu};
 
 use display::navigable_menu::{Dir, Node, NodeId};
 
@@ -28,8 +28,10 @@ struct AppState {
     //vertical_menu: VerticalMenu<'static>,
 }
 
-fn build_menu() -> NodeMenu<&'static str, 6> {
-    let mut builder = NodeMenu::<&'static str, 6>::builder();
+const MENU_SIZE: usize = 6;
+
+fn build_menu() -> NodeMenu<&'static str, MENU_SIZE> {
+    let mut builder = NodeMenu::<&'static str, MENU_SIZE>::builder();
     let node_top_1 = builder.node().unwrap();
     builder.set_value(node_top_1, "top_1").unwrap();
     let node_top_2 = builder.node().unwrap();
@@ -82,53 +84,27 @@ fn main() {
         // Display might consist of left and right panels
         // What is displayed depends strictly on which part of the menu the user is actually
         // The panels are universal, composable
-        //
         let font = &ascii::FONT_6X10;
-
-        let base_pos = Point::new(
-            0,
-            (display_size.height + font.character_size.height) as i32 / 2,
-        );
-
-        let offset = Point::new(0, font.character_size.height as i32);
-
         let text_style = MonoTextStyle::new(font, BinaryColor::On);
-        let text_style_neg = {
-            let mut s = MonoTextStyle::new(font, BinaryColor::Off);
-            s.background_color = Some(BinaryColor::On);
-            s
-        };
+
+        let t = Text::new("bla", Point::zero(), &text_style);
 
         {
-            let mut pos = base_pos;
-            let mut iter = menu.iter_foreward(current_menu_node);
-            if let Some(node) = iter.next() {
-                if let Some(value) = menu.get_node_value(node) {
-                    Text::new(value, pos, text_style_neg)
-                        .draw(&mut display)
-                        .unwrap();
-                }
-            }
-            for node in iter {
-                if let Some(value) = menu.get_node_value(node) {
-                    pos += offset;
-                    Text::new(value, pos, text_style)
-                        .draw(&mut display)
-                        .unwrap();
-                }
-            }
+            let mut selected_node_id: Option<usize> = None;
+            //let items: [Text<>; MENU_SIZE]; // TODO turn this into an iterator. No need to know menu size upfront.
+            //for (i, menu_item) in menu.iter_foreward(menu.get_init_node_id()).enumerate() {
+            //    if menu_item == current_menu_node {
+            //        selected_node_id.replace(i);
+            //    }
+            //    menu_item
+            //}
         }
-        {
-            let mut pos = base_pos;
-            for node in menu.iter_backward(current_menu_node) {
-                pos -= offset;
-                if let Some(value) = menu.get_node_value(node) {
-                    Text::new(value, pos, text_style)
-                        .draw(&mut display)
-                        .unwrap();
-                }
-            }
-        }
+
+        //let vertical_list = VerticalList {
+        //    font: &ascii::FONT_6X10;
+        //};
+
+        //vertical_list.draw(&mut display).unwrap();
         window.update(&display);
 
         for event in window.events() {
