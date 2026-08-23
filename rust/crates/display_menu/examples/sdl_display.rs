@@ -16,10 +16,6 @@ use display::{
 
 use display::navigable_menu::Dir;
 
-mod state_id {
-    display::incremental_consts!(APPLE, ORANGE, N);
-}
-
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
 
