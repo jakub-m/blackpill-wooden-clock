@@ -1,3 +1,5 @@
+//! // TODO remove this, will do it differently.
+//!
 //! Separate concepts:
 //! - Display layout (e.g. left and right vertical panels)
 //! - State of each vertical panel (can be a selectable panel, but can be a value)
