@@ -13,10 +13,10 @@ use embedded_graphics_simulator::{
 
 use display::{
     displayable::{DrawableListItem, ToDrawableListItem, VerticalList},
-    navigable_menu::NodeMenu,
+    navigable_menu::Menu,
 };
 
-use display::navigable_menu::{Dir, Node, NodeId};
+use display::navigable_menu::{Dir, ItemId, MenuItem};
 
 mod state_id {
     display::incremental_consts!(APPLE, ORANGE, N);
@@ -33,58 +33,84 @@ struct AppState {
 
 const MENU_SIZE: usize = 6;
 
-fn build_menu() -> NodeMenu<&'static str, MENU_SIZE> {
-    let mut builder = NodeMenu::<&'static str, MENU_SIZE>::builder();
-    let node_top_1 = builder.node().unwrap();
+fn build_menu() -> Menu<&'static str, MENU_SIZE> {
+    let mut builder = Menu::<&'static str, MENU_SIZE>::builder();
+    let node_top_1 = builder.item().unwrap();
     builder.set_value(node_top_1, "top_1").unwrap();
-    let node_top_2 = builder.node().unwrap();
+    let node_top_2 = builder.item().unwrap();
     builder.set_value(node_top_2, "top_2").unwrap();
-    let node_top_3 = builder.node().unwrap();
+    let node_top_3 = builder.item().unwrap();
     builder.set_value(node_top_3, "top_3").unwrap();
-    let node_bottom_1 = builder.node().unwrap();
+    let node_bottom_1 = builder.item().unwrap();
     builder.set_value(node_bottom_1, "bottom_1").unwrap();
-    let node_bottom_2 = builder.node().unwrap();
+    let node_bottom_2 = builder.item().unwrap();
     builder.set_value(node_bottom_2, "bottom_2").unwrap();
-    let node_bottom_3 = builder.node().unwrap();
+    let node_bottom_3 = builder.item().unwrap();
     builder.set_value(node_bottom_3, "bottom_3").unwrap();
     builder
-        .arrange_backward_forward(node_top_1, node_top_2)
+        .arrange_within_segment(node_top_1, node_top_2)
         .unwrap();
     builder
-        .arrange_backward_forward(node_top_2, node_top_3)
+        .arrange_within_segment(node_top_2, node_top_3)
         .unwrap();
     builder
-        .arrange_backward_forward(node_bottom_1, node_bottom_2)
+        .arrange_within_segment(node_bottom_1, node_bottom_2)
         .unwrap();
     builder
-        .arrange_backward_forward(node_bottom_2, node_bottom_3)
+        .arrange_within_segment(node_bottom_2, node_bottom_3)
         .unwrap();
-    builder
-        .arrange_upper_lower(node_top_2, node_bottom_2)
-        .unwrap();
+    builder.bridge(node_top_2, node_bottom_2).unwrap();
     builder.build().unwrap()
 }
 
-/// The orphan rule forbids `impl ToDrawableListItem for &str` here: both the
-/// trait and `str` are foreign to the example crate. A local newtype fixes it.
-struct MenuItem<'a> {
+#[derive(Debug)]
+struct SelectedTextMenuItem<'a> {
     text: &'a str,
-    is_reference: bool,
+    is_selected: bool,
 }
 
-impl<'a> ToDrawableListItem for MenuItem<'a> {
-    // Second parameter of `Text` is the character style, not the color.
+//impl<'a> ToDrawableListItem for TextMenuItem<'a> {
+//    type Target = Text<'a, MonoTextStyle<'static, BinaryColor>>;
+//
+//    fn to_drawable(&self) -> DrawableListItem<Self::Target> {
+//        let text = Text::new(
+//            self.text,
+//            Point::new(0, 0),
+//            MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On),
+//        );
+//        if self.is_reference {
+//            DrawableListItem::Reference(text)
+//        } else {
+//            DrawableListItem::Item(text)
+//        }
+//    }
+//}
+
+impl SelectedTextMenuItem<'static> {
+    const fn empty() -> Self {
+        SelectedTextMenuItem {
+            text: "",
+            is_selected: false,
+        }
+    }
+}
+
+impl<'a> ToDrawableListItem for SelectedTextMenuItem<'a> {
     type Target = Text<'a, MonoTextStyle<'static, BinaryColor>>;
 
     fn to_drawable(&self) -> DrawableListItem<Self::Target> {
-        let text = Text::new(
-            self.text,
-            Point::new(0, 0),
-            MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On),
-        );
-        if self.is_reference {
+        if self.text == "" {
+            return DrawableListItem::Skip;
+        }
+
+        if self.is_selected {
+            let mut style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::Off);
+            style.background_color = Some(BinaryColor::On);
+            let text = Text::new(self.text, Point::new(0, 0), style);
             DrawableListItem::Reference(text)
         } else {
+            let style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
+            let text = Text::new(self.text, Point::new(0, 0), style);
             DrawableListItem::Item(text)
         }
     }
@@ -106,52 +132,37 @@ fn main() {
 
     let mut window = Window::new("SSD1309", &output_settings);
 
-    let mut current_menu_node = menu.get_init_node_id();
+    // Pre-allocated buffer to help render the menu items.
+    let mut displayable_item_buf: [SelectedTextMenuItem; MENU_SIZE] =
+        [const { SelectedTextMenuItem::empty() }; _];
+
+    let mut current_menu_node = menu.get_init_item_id();
     'running: loop {
         display.clear(BinaryColor::Off).unwrap();
         // Display might consist of left and right panels
         // What is displayed depends strictly on which part of the menu the user is actually
         // The panels are universal, composable
-        let font = &ascii::FONT_6X10;
-        // let text_style = MonoTextStyle::new(font, BinaryColor::On);
 
-        // let t = Text::new("bla", Point::zero(), &text_style);
+        // Clean the buffer.
+        for i in 0..displayable_item_buf.len() {
+            displayable_item_buf[i] = SelectedTextMenuItem::empty();
+        }
 
-        // TODO remove iter backward??
-        // TOOD gert some "iterate segment" or "iterate line" or sth like that.
+        {
+            let mut i = 0_usize;
+            for item_id in menu.iter_segment_forward(current_menu_node) {
+                if let Some(text) = menu.get_item_value(item_id) {
+                    let is_selected = item_id == current_menu_node;
+                    displayable_item_buf[i] = SelectedTextMenuItem { text, is_selected };
+                    i += 1;
+                }
+            }
+        }
 
-        //menu.iter_foreward(menu.get_init_node_id());
-        let texts = &[
-            MenuItem {
-                text: "1",
-                is_reference: false,
-            },
-            MenuItem {
-                text: "22",
-                is_reference: false,
-            },
-            MenuItem {
-                text: "333",
-                is_reference: false,
-            },
-            MenuItem {
-                text: "4444",
-                is_reference: false,
-            },
-            MenuItem {
-                text: "55555",
-                is_reference: false,
-            },
-            MenuItem {
-                text: "666666",
-                is_reference: true,
-            },
-        ];
-        let list = VerticalList { items: texts };
-
-        list.draw(&mut display).unwrap();
-
-        //vertical_list.draw(&mut display).unwrap();
+        let vertical_list = VerticalList {
+            items: &displayable_item_buf,
+        };
+        vertical_list.draw(&mut display).unwrap();
         window.update(&display);
 
         for event in window.events() {
@@ -159,13 +170,13 @@ fn main() {
                 SimulatorEvent::Quit => break 'running,
                 SimulatorEvent::KeyDown { keycode, .. } => match keycode {
                     Keycode::Up => {
-                        menu.move_node(&mut current_menu_node, Dir::Backward);
+                        menu.navigate_mut(&mut current_menu_node, Dir::Backward);
                     }
                     Keycode::Down => {
-                        menu.move_node(&mut current_menu_node, Dir::Foreward);
+                        menu.navigate_mut(&mut current_menu_node, Dir::Foreward);
                     }
                     Keycode::SPACE | Keycode::Left | Keycode::Right => {
-                        menu.move_node(&mut current_menu_node, Dir::Switch);
+                        menu.navigate_mut(&mut current_menu_node, Dir::Switch);
                     }
                     Keycode::Q => break 'running,
                     _ => {

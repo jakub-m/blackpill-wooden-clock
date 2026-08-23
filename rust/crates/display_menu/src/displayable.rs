@@ -15,6 +15,8 @@ pub enum DrawableListItem<T> {
     Reference(T),
     /// A regular item.
     Item(T),
+    /// An item that is skipped from display. Virtually element of size 0x0.
+    Skip,
 }
 
 pub struct VerticalList<'a, I>
@@ -54,6 +56,9 @@ where
                     DrawableListItem::Item(item) => {
                         cumm_h += item.bounding_box().size.height;
                     }
+                    DrawableListItem::Skip => {
+                        // just skip.
+                    }
                 }
             }
 
@@ -69,6 +74,7 @@ where
             let item = match item.to_drawable() {
                 DrawableListItem::Reference(t) => t,
                 DrawableListItem::Item(t) => t,
+                DrawableListItem::Skip => continue,
             };
             item.draw(&mut translated)?;
             pos += Point::new(0, item.bounding_box().size.height as i32);

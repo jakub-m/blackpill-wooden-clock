@@ -1,32 +1,32 @@
-/// Represents abstrace menu (with arbitrary values in the nodes) that can be
+/// Represents abstrace menu (with arbitrary values as the menu items) that can be
 /// traversed backward, forward, and switched between.
-pub struct NodeMenu<T, const N: usize> {
-    /// ID of the node is its index in the nodes array.
-    nodes: [Node<T>; N],
+pub struct Menu<T, const N: usize> {
+    /// ID of the item is its index in the items array.
+    menu_items: [MenuItem<T>; N],
 }
 
-impl<T, const N: usize> NodeMenu<T, N> {
-    pub fn builder() -> NodeMenuBuilder<T, N> {
-        NodeMenuBuilder::new()
+impl<T, const N: usize> Menu<T, N> {
+    pub fn builder() -> MenuBuilder<T, N> {
+        MenuBuilder::new()
     }
 
     /// Starting cursor for navigation.
-    pub fn get_init_node_id(&self) -> NodeId {
-        NodeId(0)
+    pub fn get_init_item_id(&self) -> ItemId {
+        ItemId(0)
     }
 
-    /// Node the cursor currently points at.
-    pub fn get_node_value(&self, node_id: NodeId) -> &Option<T> {
-        &self.nodes[node_id.0].value
+    /// Item the cursor currently points at.
+    pub fn get_item_value(&self, item_id: ItemId) -> &Option<T> {
+        &self.menu_items[item_id.0].value
     }
 
-    // If node cannot be moved, then do not modify node_id.
+    // If item cannot be moved, then do not modify item_id.
     // Return `true` if moved.
-    pub fn move_node(&self, current: &mut NodeId, dir: Dir) -> bool {
+    pub fn navigate_mut(&self, current: &mut ItemId, dir: Dir) -> bool {
         match dir {
             Dir::Backward => {
-                let s = &self.nodes[current.0];
-                if let Some(s) = s.backward_node_id {
+                let s = &self.menu_items[current.0];
+                if let Some(s) = s.backward_item_id {
                     *current = s;
                     true
                 } else {
@@ -34,8 +34,8 @@ impl<T, const N: usize> NodeMenu<T, N> {
                 }
             }
             Dir::Foreward => {
-                let s = &self.nodes[current.0];
-                if let Some(s) = s.foreward_node_id {
+                let s = &self.menu_items[current.0];
+                if let Some(s) = s.foreward_item_id {
                     *current = s;
                     true
                 } else {
@@ -43,8 +43,8 @@ impl<T, const N: usize> NodeMenu<T, N> {
                 }
             }
             Dir::Switch => {
-                let s = &self.nodes[current.0];
-                if let Some(s) = s.switch_node_id {
+                let s = &self.menu_items[current.0];
+                if let Some(s) = s.bridge_item_id {
                     *current = s;
                     true
                 } else {
@@ -54,39 +54,53 @@ impl<T, const N: usize> NodeMenu<T, N> {
         }
     }
 
-    /// Iterate in forward direction. The first node of the iterator is the
-    /// starting node.
-    pub fn iter_foreward(&self, node_id: NodeId) -> NodeForwardIterator<'_, T, N> {
-        NodeForwardIterator {
+    /// Iterate in forward direction. The first item of the iterator is the
+    /// starting item.
+    pub fn iter_foreward(&self, item_id: ItemId) -> ItemForwardIterator<'_, T, N> {
+        ItemForwardIterator {
             menu: self,
-            node_to_be_returned: Some(node_id),
+            item_to_be_returned: Some(item_id),
         }
     }
 
-    /// Itearte backward. The start node is skipped.
-    pub fn iter_backward(&self, node_id: NodeId) -> NodeBackwardIterator<'_, T, N> {
-        NodeBackwardIterator {
+    /// Itearte backward. The start item is skipped.
+    pub fn iter_backward(&self, item_id: ItemId) -> ItemBackwardIterator<'_, T, N> {
+        ItemBackwardIterator {
             menu: self,
-            current_node: Some(node_id),
+            current_item: Some(item_id),
+        }
+    }
+
+    /// Iterate the segment. That is, the part of the menu that can be traversed
+    /// forward and backward.
+    pub fn iter_segment_forward(&self, item_id: ItemId) -> ItemForwardIterator<'_, T, N> {
+        let item_id = if let Some(i) = self.iter_backward(item_id).last() {
+            i
+        } else {
+            item_id
+        };
+        ItemForwardIterator {
+            menu: self,
+            item_to_be_returned: Some(item_id),
         }
     }
 }
 
-pub struct NodeForwardIterator<'a, T, const N: usize> {
-    menu: &'a NodeMenu<T, N>,
-    node_to_be_returned: Option<NodeId>,
+pub struct ItemForwardIterator<'a, T, const N: usize> {
+    menu: &'a Menu<T, N>,
+    item_to_be_returned: Option<ItemId>,
 }
 
-impl<'a, T, const N: usize> Iterator for NodeForwardIterator<'a, T, N> {
-    type Item = NodeId;
+impl<'a, T, const N: usize> Iterator for ItemForwardIterator<'a, T, N> {
+    type Item = ItemId;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if let Some(n) = self.node_to_be_returned {
-            let mut next_node = n;
-            if self.menu.move_node(&mut next_node, Dir::Foreward) {
-                self.node_to_be_returned = Some(next_node);
+        if let Some(n) = self.item_to_be_returned {
+            let mut next_item = n;
+            if self.menu.navigate_mut(&mut next_item, Dir::Foreward) {
+                self.item_to_be_returned = Some(next_item);
             } else {
-                self.node_to_be_returned = None;
+                self.item_to_be_returned = None;
             }
             Some(n)
         } else {
@@ -95,23 +109,24 @@ impl<'a, T, const N: usize> Iterator for NodeForwardIterator<'a, T, N> {
     }
 }
 
-pub struct NodeBackwardIterator<'a, T, const N: usize> {
-    menu: &'a NodeMenu<T, N>,
-    current_node: Option<NodeId>,
+// TODO remove not needdd
+pub struct ItemBackwardIterator<'a, T, const N: usize> {
+    menu: &'a Menu<T, N>,
+    current_item: Option<ItemId>,
 }
 
-impl<'a, T, const N: usize> Iterator for NodeBackwardIterator<'a, T, N> {
-    type Item = NodeId;
+impl<'a, T, const N: usize> Iterator for ItemBackwardIterator<'a, T, N> {
+    type Item = ItemId;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if let Some(n) = self.current_node {
-            let mut next_node = n;
-            if self.menu.move_node(&mut next_node, Dir::Backward) {
-                self.current_node = Some(next_node);
+        if let Some(n) = self.current_item {
+            let mut next_item = n;
+            if self.menu.navigate_mut(&mut next_item, Dir::Backward) {
+                self.current_item = Some(next_item);
             } else {
-                self.current_node = None;
+                self.current_item = None;
             }
-            self.current_node
+            self.current_item
         } else {
             None
         }
@@ -127,80 +142,78 @@ pub enum Dir {
 
 type Result<T = ()> = core::result::Result<T, ()>;
 
-pub struct NodeMenuBuilder<T, const N: usize> {
-    slots: [Option<Node<T>>; N],
+pub struct MenuBuilder<T, const N: usize> {
+    slots: [Option<MenuItem<T>>; N],
 }
 
-impl<T, const N: usize> NodeMenuBuilder<T, N> {
-    fn new() -> NodeMenuBuilder<T, N> {
-        NodeMenuBuilder {
+impl<T, const N: usize> MenuBuilder<T, N> {
+    fn new() -> MenuBuilder<T, N> {
+        MenuBuilder {
             slots: [const { None }; N],
         }
     }
 
-    /// Create new node, insert it in the inner conainer, if there is space.
-    pub fn node(&mut self) -> Result<NodeId> {
+    /// Create new item, insert it in the inner conainer, if there is space.
+    pub fn item(&mut self) -> Result<ItemId> {
         let i = if let Some(i) = self.find_empty_slot() {
             i
         } else {
             return Err(());
         };
 
-        self.slots[i] = Some(Node::new());
-        Ok(NodeId(i))
+        self.slots[i] = Some(MenuItem::new());
+        Ok(ItemId(i))
     }
 
-    pub fn set_value(&mut self, node_id: NodeId, value: T) -> Result {
-        let node = if let Some(ref mut node) = self.slots[node_id.0] {
-            node
+    pub fn set_value(&mut self, item_id: ItemId, value: T) -> Result {
+        let item = if let Some(ref mut item) = self.slots[item_id.0] {
+            item
         } else {
             return Err(());
         };
-        node.value.replace(value);
+        item.value.replace(value);
         Ok(())
     }
 
-    /// Arrange nodes sideways.
-    pub fn arrange_backward_forward(&mut self, backward_id: NodeId, forward_id: NodeId) -> Result {
-        let mut node_back = self.slots[backward_id.0].take().ok_or(())?;
-        let mut node_fore = self.slots[forward_id.0].take().ok_or(())?;
-        if node_back.foreward_node_id.is_some() {
+    pub fn arrange_within_segment(&mut self, backward_id: ItemId, forward_id: ItemId) -> Result {
+        let mut item_back = self.slots[backward_id.0].take().ok_or(())?;
+        let mut item_fore = self.slots[forward_id.0].take().ok_or(())?;
+        if item_back.foreward_item_id.is_some() {
             return Err(());
         }
-        if node_fore.backward_node_id.is_some() {
+        if item_fore.backward_item_id.is_some() {
             return Err(());
         }
-        node_back.foreward_node_id = Some(forward_id);
-        node_fore.backward_node_id = Some(backward_id);
-        self.slots[backward_id.0].replace(node_back);
-        self.slots[forward_id.0].replace(node_fore);
+        item_back.foreward_item_id = Some(forward_id);
+        item_fore.backward_item_id = Some(backward_id);
+        self.slots[backward_id.0].replace(item_back);
+        self.slots[forward_id.0].replace(item_fore);
         Ok(())
     }
 
-    /// Arrange nodes up-down.
-    pub fn arrange_upper_lower(&mut self, upper: NodeId, lower: NodeId) -> Result {
-        let mut node_upper = self.slots[upper.0].take().ok_or(())?;
-        let mut node_lower = self.slots[lower.0].take().ok_or(())?;
-        if node_upper.switch_node_id.is_some() {
+    pub fn bridge(&mut self, item_id_a: ItemId, item_id_b: ItemId) -> Result {
+        let mut item_a = self.slots[item_id_a.0].take().ok_or(())?;
+        let mut item_b = self.slots[item_id_b.0].take().ok_or(())?;
+        if item_a.bridge_item_id.is_some() {
             return Err(());
         }
-        if node_lower.switch_node_id.is_some() {
+        if item_b.bridge_item_id.is_some() {
             return Err(());
         }
-        node_upper.switch_node_id = Some(lower);
-        node_lower.switch_node_id = Some(upper);
-        self.slots[upper.0].replace(node_upper);
-        self.slots[lower.0].replace(node_lower);
+        item_a.bridge_item_id = Some(item_id_b);
+        item_b.bridge_item_id = Some(item_id_a);
+        self.slots[item_id_a.0].replace(item_a);
+        self.slots[item_id_b.0].replace(item_b);
         Ok(())
     }
 
     /// Err when a slot is None.
-    pub fn build(self) -> Result<NodeMenu<T, N>> {
+    pub fn build(self) -> Result<Menu<T, N>> {
         if self.slots.iter().any(|slot| slot.is_none()) {
             return Err(());
         }
-        let nodes = self.slots.map(|slot| slot.unwrap());
-        Ok(NodeMenu { nodes })
+        let items = self.slots.map(|slot| slot.unwrap());
+        Ok(Menu { menu_items: items })
     }
 
     fn find_empty_slot(&self) -> Option<usize> {
@@ -214,25 +227,25 @@ impl<T, const N: usize> NodeMenuBuilder<T, N> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct NodeId(usize);
+pub struct ItemId(usize);
 
-/// `T` is the content of the node. The content can be anything that
+/// `T` is the content of the item. The content can be anything that
 /// the display menchanism uses for display
-pub struct Node<T> {
-    /// id MUST match the index in [NodeMenu].
+pub struct MenuItem<T> {
+    /// id MUST match the index in [Menu].
     value: Option<T>,
-    backward_node_id: Option<NodeId>,
-    foreward_node_id: Option<NodeId>,
-    switch_node_id: Option<NodeId>,
+    backward_item_id: Option<ItemId>,
+    foreward_item_id: Option<ItemId>,
+    bridge_item_id: Option<ItemId>,
 }
 
-impl<T> Node<T> {
-    fn new() -> Node<T> {
+impl<T> MenuItem<T> {
+    fn new() -> MenuItem<T> {
         Self {
             value: None,
-            backward_node_id: None,
-            foreward_node_id: None,
-            switch_node_id: None,
+            backward_item_id: None,
+            foreward_item_id: None,
+            bridge_item_id: None,
         }
     }
 }
@@ -248,76 +261,76 @@ mod tests {
 
     #[test]
     fn test_backward_forward() -> Result {
-        let mut builder = NodeMenu::<(), 2>::builder();
-        let node1 = builder.node()?;
-        let node2 = builder.node()?;
-        builder.arrange_backward_forward(node1, node2)?;
+        let mut builder = Menu::<(), 2>::builder();
+        let item1 = builder.item()?;
+        let item2 = builder.item()?;
+        builder.arrange_within_segment(item1, item2)?;
         let menu = builder.build()?;
-        let mut current_node = menu.get_init_node_id();
-        menu.move_node(&mut current_node, Dir::Backward);
-        assert_eq!(current_node, node1);
-        menu.move_node(&mut current_node, Dir::Switch);
-        assert_eq!(current_node, node1);
-        menu.move_node(&mut current_node, Dir::Foreward);
-        assert_eq!(current_node, node2);
-        menu.move_node(&mut current_node, Dir::Foreward);
-        assert_eq!(current_node, node2);
-        menu.move_node(&mut current_node, Dir::Switch);
-        assert_eq!(current_node, node2);
-        menu.move_node(&mut current_node, Dir::Backward);
-        assert_eq!(current_node, node1);
+        let mut current_item = menu.get_init_item_id();
+        menu.navigate_mut(&mut current_item, Dir::Backward);
+        assert_eq!(current_item, item1);
+        menu.navigate_mut(&mut current_item, Dir::Switch);
+        assert_eq!(current_item, item1);
+        menu.navigate_mut(&mut current_item, Dir::Foreward);
+        assert_eq!(current_item, item2);
+        menu.navigate_mut(&mut current_item, Dir::Foreward);
+        assert_eq!(current_item, item2);
+        menu.navigate_mut(&mut current_item, Dir::Switch);
+        assert_eq!(current_item, item2);
+        menu.navigate_mut(&mut current_item, Dir::Backward);
+        assert_eq!(current_item, item1);
         Ok(())
     }
 
     #[test]
     fn test_up_down() -> Result {
-        let mut builder = NodeMenu::<(), 2>::builder();
-        let node1 = builder.node()?;
-        let node2 = builder.node()?;
-        builder.arrange_upper_lower(node1, node2)?;
+        let mut builder = Menu::<(), 2>::builder();
+        let item1 = builder.item()?;
+        let item2 = builder.item()?;
+        builder.bridge(item1, item2)?;
         let menu = builder.build()?;
-        let mut current_node = menu.get_init_node_id();
-        menu.move_node(&mut current_node, Dir::Backward);
-        assert_eq!(current_node, node1);
-        menu.move_node(&mut current_node, Dir::Switch);
-        assert_eq!(current_node, node2);
-        menu.move_node(&mut current_node, Dir::Foreward);
-        assert_eq!(current_node, node2);
-        menu.move_node(&mut current_node, Dir::Switch);
-        assert_eq!(current_node, node1);
-        menu.move_node(&mut current_node, Dir::Backward);
-        assert_eq!(current_node, node1);
+        let mut current_item = menu.get_init_item_id();
+        menu.navigate_mut(&mut current_item, Dir::Backward);
+        assert_eq!(current_item, item1);
+        menu.navigate_mut(&mut current_item, Dir::Switch);
+        assert_eq!(current_item, item2);
+        menu.navigate_mut(&mut current_item, Dir::Foreward);
+        assert_eq!(current_item, item2);
+        menu.navigate_mut(&mut current_item, Dir::Switch);
+        assert_eq!(current_item, item1);
+        menu.navigate_mut(&mut current_item, Dir::Backward);
+        assert_eq!(current_item, item1);
         Ok(())
     }
 
     #[test]
     fn test_iterate_forward() -> Result {
-        let mut builder = NodeMenu::<(), 4>::builder();
-        let nodes: [NodeId; 4] = array::from_fn(|_| builder.node().unwrap());
-        for i in 0..(nodes.len() - 1) {
-            builder.arrange_backward_forward(nodes[i], nodes[i + 1])?;
+        let mut builder = Menu::<(), 4>::builder();
+        let items: [ItemId; 4] = array::from_fn(|_| builder.item().unwrap());
+        for i in 0..(items.len() - 1) {
+            builder.arrange_within_segment(items[i], items[i + 1])?;
         }
         let menu = builder.build()?;
-        let mut actual_nodes: Vec<NodeId> = Vec::new();
-        for n in menu.iter_foreward(nodes[1]) {
-            actual_nodes.push(n);
+        let mut actual_items: Vec<ItemId> = Vec::new();
+        for n in menu.iter_foreward(items[1]) {
+            actual_items.push(n);
         }
-        assert_eq!(actual_nodes, vec![nodes[1], nodes[2], nodes[3]]);
+        assert_eq!(actual_items, vec![items[1], items[2], items[3]]);
         Ok(())
     }
     #[test]
     fn test_iterate_backward() -> Result {
-        let mut builder = NodeMenu::<(), 4>::builder();
-        let nodes: [NodeId; 4] = array::from_fn(|_| builder.node().unwrap());
-        for i in 0..(nodes.len() - 1) {
-            builder.arrange_backward_forward(nodes[i], nodes[i + 1])?;
+        let mut builder = Menu::<(), 4>::builder();
+        let items: [ItemId; 4] = array::from_fn(|_| builder.item().unwrap());
+        for i in 0..(items.len() - 1) {
+            builder.arrange_within_segment(items[i], items[i + 1])?;
         }
         let menu = builder.build()?;
-        let mut actual_nodes: Vec<NodeId> = Vec::new();
-        for n in menu.iter_backward(nodes[2]) {
-            actual_nodes.push(n);
+        let mut actual_items: Vec<ItemId> = Vec::new();
+        for n in menu.iter_backward(items[2]) {
+            actual_items.push(n);
         }
-        assert_eq!(actual_nodes, vec![nodes[1], nodes[0]]);
+        assert_eq!(actual_items, vec![items[1], items[0]]);
         Ok(())
     }
 }
