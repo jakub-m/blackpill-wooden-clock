@@ -1,5 +1,5 @@
 use embedded_graphics::{
-    mono_font::{ascii, MonoTextStyle},
+    mono_font::{ascii, MonoFont, MonoTextStyle},
     pixelcolor::{BinaryColor, Rgb888},
     prelude::*,
     primitives::PrimitiveStyle,
@@ -11,7 +11,10 @@ use embedded_graphics_simulator::{
     Window,
 };
 
-use display::{displayable::VerticalList, navigable_menu::NodeMenu};
+use display::{
+    displayable::{DrawableListItem, ToDrawableListItem, VerticalList},
+    navigable_menu::NodeMenu,
+};
 
 use display::navigable_menu::{Dir, Node, NodeId};
 
@@ -62,6 +65,31 @@ fn build_menu() -> NodeMenu<&'static str, MENU_SIZE> {
     builder.build().unwrap()
 }
 
+/// The orphan rule forbids `impl ToDrawableListItem for &str` here: both the
+/// trait and `str` are foreign to the example crate. A local newtype fixes it.
+struct MenuItem<'a> {
+    text: &'a str,
+    is_reference: bool,
+}
+
+impl<'a> ToDrawableListItem for MenuItem<'a> {
+    // Second parameter of `Text` is the character style, not the color.
+    type Target = Text<'a, MonoTextStyle<'static, BinaryColor>>;
+
+    fn to_drawable(&self) -> DrawableListItem<Self::Target> {
+        let text = Text::new(
+            self.text,
+            Point::new(0, 0),
+            MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On),
+        );
+        if self.is_reference {
+            DrawableListItem::Reference(text)
+        } else {
+            DrawableListItem::Item(text)
+        }
+    }
+}
+
 fn main() {
     type Disp = SimulatorDisplay<BinaryColor>;
     let menu = build_menu();
@@ -85,24 +113,43 @@ fn main() {
         // What is displayed depends strictly on which part of the menu the user is actually
         // The panels are universal, composable
         let font = &ascii::FONT_6X10;
-        let text_style = MonoTextStyle::new(font, BinaryColor::On);
+        // let text_style = MonoTextStyle::new(font, BinaryColor::On);
 
-        let t = Text::new("bla", Point::zero(), &text_style);
+        // let t = Text::new("bla", Point::zero(), &text_style);
 
-        {
-            let mut selected_node_id: Option<usize> = None;
-            //let items: [Text<>; MENU_SIZE]; // TODO turn this into an iterator. No need to know menu size upfront.
-            //for (i, menu_item) in menu.iter_foreward(menu.get_init_node_id()).enumerate() {
-            //    if menu_item == current_menu_node {
-            //        selected_node_id.replace(i);
-            //    }
-            //    menu_item
-            //}
-        }
+        // TODO remove iter backward??
+        // TOOD gert some "iterate segment" or "iterate line" or sth like that.
 
-        //let vertical_list = VerticalList {
-        //    font: &ascii::FONT_6X10;
-        //};
+        //menu.iter_foreward(menu.get_init_node_id());
+        let texts = &[
+            MenuItem {
+                text: "1",
+                is_reference: false,
+            },
+            MenuItem {
+                text: "22",
+                is_reference: false,
+            },
+            MenuItem {
+                text: "333",
+                is_reference: false,
+            },
+            MenuItem {
+                text: "4444",
+                is_reference: false,
+            },
+            MenuItem {
+                text: "55555",
+                is_reference: false,
+            },
+            MenuItem {
+                text: "666666",
+                is_reference: true,
+            },
+        ];
+        let list = VerticalList { items: texts };
+
+        list.draw(&mut display).unwrap();
 
         //vertical_list.draw(&mut display).unwrap();
         window.update(&display);
