@@ -20,6 +20,10 @@ impl<T, const N: usize> Menu<T, N> {
         &self.menu_items[item_id.0].value
     }
 
+    pub fn get_bridge(&self, item_id: ItemId) -> Option<ItemId> {
+        self.menu_items[item_id.0].bridge_item_id
+    }
+
     // If item cannot be moved, then do not modify item_id.
     // Return `true` if moved.
     pub fn navigate_mut(&self, current: &mut ItemId, dir: Dir) -> bool {
@@ -42,7 +46,7 @@ impl<T, const N: usize> Menu<T, N> {
                     false
                 }
             }
-            Dir::Switch => {
+            Dir::Bridge => {
                 let s = &self.menu_items[current.0];
                 if let Some(s) = s.bridge_item_id {
                     *current = s;
@@ -73,7 +77,7 @@ impl<T, const N: usize> Menu<T, N> {
 
     /// Iterate the segment. That is, the part of the menu that can be traversed
     /// forward and backward.
-    pub fn iter_segment_forward(&self, item_id: ItemId) -> ItemForwardIterator<'_, T, N> {
+    pub fn iter_segment(&self, item_id: ItemId) -> ItemForwardIterator<'_, T, N> {
         let item_id = if let Some(i) = self.iter_backward(item_id).last() {
             i
         } else {
@@ -137,7 +141,7 @@ impl<'a, T, const N: usize> Iterator for ItemBackwardIterator<'a, T, N> {
 pub enum Dir {
     Backward,
     Foreward,
-    Switch,
+    Bridge,
 }
 
 type Result<T = ()> = core::result::Result<T, ()>;
@@ -269,13 +273,13 @@ mod tests {
         let mut current_item = menu.get_init_item_id();
         menu.navigate_mut(&mut current_item, Dir::Backward);
         assert_eq!(current_item, item1);
-        menu.navigate_mut(&mut current_item, Dir::Switch);
+        menu.navigate_mut(&mut current_item, Dir::Bridge);
         assert_eq!(current_item, item1);
         menu.navigate_mut(&mut current_item, Dir::Foreward);
         assert_eq!(current_item, item2);
         menu.navigate_mut(&mut current_item, Dir::Foreward);
         assert_eq!(current_item, item2);
-        menu.navigate_mut(&mut current_item, Dir::Switch);
+        menu.navigate_mut(&mut current_item, Dir::Bridge);
         assert_eq!(current_item, item2);
         menu.navigate_mut(&mut current_item, Dir::Backward);
         assert_eq!(current_item, item1);
@@ -292,11 +296,11 @@ mod tests {
         let mut current_item = menu.get_init_item_id();
         menu.navigate_mut(&mut current_item, Dir::Backward);
         assert_eq!(current_item, item1);
-        menu.navigate_mut(&mut current_item, Dir::Switch);
+        menu.navigate_mut(&mut current_item, Dir::Bridge);
         assert_eq!(current_item, item2);
         menu.navigate_mut(&mut current_item, Dir::Foreward);
         assert_eq!(current_item, item2);
-        menu.navigate_mut(&mut current_item, Dir::Switch);
+        menu.navigate_mut(&mut current_item, Dir::Bridge);
         assert_eq!(current_item, item1);
         menu.navigate_mut(&mut current_item, Dir::Backward);
         assert_eq!(current_item, item1);
