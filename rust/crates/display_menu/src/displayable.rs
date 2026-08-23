@@ -1,8 +1,6 @@
 use embedded_graphics::{
-    pixelcolor::BinaryColor,
     prelude::{Dimensions, DrawTarget, DrawTargetExt, PixelColor, Point},
-    primitives::Rectangle,
-    Drawable, Pixel,
+    Drawable,
 };
 
 pub trait ToDrawableListItem {
@@ -77,37 +75,5 @@ where
         }
 
         Ok(())
-    }
-}
-
-// TODO remove inverted
-struct Inverted<'a, T>(&'a mut T);
-
-impl<'a, T> DrawTarget for Inverted<'a, T>
-where
-    T: DrawTarget<Color = BinaryColor>,
-{
-    type Color = BinaryColor;
-    type Error = T::Error;
-
-    fn draw_iter<I>(&mut self, pixels: I) -> Result<(), Self::Error>
-    where
-        I: IntoIterator<Item = Pixel<Self::Color>>,
-    {
-        let inverted_pixels = pixels.into_iter().map(|Pixel(pos, color)| {
-            let inverted_color = match color {
-                BinaryColor::On => BinaryColor::Off,
-                BinaryColor::Off => BinaryColor::On,
-            };
-            Pixel(pos, inverted_color)
-        });
-
-        self.0.draw_iter(inverted_pixels)
-    }
-}
-
-impl<T: DrawTarget> Dimensions for Inverted<'_, T> {
-    fn bounding_box(&self) -> Rectangle {
-        self.0.bounding_box()
     }
 }
