@@ -1,3 +1,11 @@
+//! The [Menu] is designed to work with knob-with-button controller. That is,
+//! the user can control three directions (not four). Conventions and nomenclature:
+//!
+//! - a Level, controlled back and forth (turning the knob).
+//! - a Bridge, switches betweenthe Levels (pressing the knob).
+//! - a Bridge can be Up or Down. By convention, the initial level is the
+//! up-most level.
+
 /// Represents abstrace menu (with arbitrary values as the menu items) that can be
 /// traversed backward, forward, and switched between.
 pub struct Menu<T, const N: usize> {
@@ -20,7 +28,7 @@ impl<T, const N: usize> Menu<T, N> {
         &self.menu_items[item_id.0].value
     }
 
-    pub fn get_bridge(&self, item_id: ItemId) -> Option<ItemId> {
+    pub fn get_bridge(&self, item_id: ItemId) -> Option<BridgeItemId> {
         self.menu_items[item_id.0].bridge_item_id
     }
 
@@ -49,7 +57,7 @@ impl<T, const N: usize> Menu<T, N> {
             Dir::Bridge => {
                 let s = &self.menu_items[current.0];
                 if let Some(s) = s.bridge_item_id {
-                    *current = s;
+                    *current = s.into();
                     true
                 } else {
                     false
@@ -75,9 +83,9 @@ impl<T, const N: usize> Menu<T, N> {
         }
     }
 
-    /// Iterate the segment. That is, the part of the menu that can be traversed
+    /// Iterate the level. That is, the part of the menu that can be traversed
     /// forward and backward.
-    pub fn iter_segment(&self, item_id: ItemId) -> ItemForwardIterator<'_, T, N> {
+    pub fn iter_level(&self, item_id: ItemId) -> ItemForwardIterator<'_, T, N> {
         let item_id = if let Some(i) = self.iter_backward(item_id).last() {
             i
         } else {
@@ -179,7 +187,7 @@ impl<T, const N: usize> MenuBuilder<T, N> {
         Ok(())
     }
 
-    pub fn arrange_within_segment(&mut self, backward_id: ItemId, forward_id: ItemId) -> Result {
+    pub fn arrange_within_level(&mut self, backward_id: ItemId, forward_id: ItemId) -> Result {
         let mut item_back = self.slots[backward_id.0].take().ok_or(())?;
         let mut item_fore = self.slots[forward_id.0].take().ok_or(())?;
         if item_back.foreward_item_id.is_some() {
@@ -195,19 +203,19 @@ impl<T, const N: usize> MenuBuilder<T, N> {
         Ok(())
     }
 
-    pub fn bridge(&mut self, item_id_a: ItemId, item_id_b: ItemId) -> Result {
-        let mut item_a = self.slots[item_id_a.0].take().ok_or(())?;
-        let mut item_b = self.slots[item_id_b.0].take().ok_or(())?;
-        if item_a.bridge_item_id.is_some() {
+    pub fn bridge(&mut self, item_id_upper: ItemId, item_id_lower: ItemId) -> Result {
+        let mut id_upper = self.slots[item_id_upper.0].take().ok_or(())?;
+        let mut id_lower = self.slots[item_id_lower.0].take().ok_or(())?;
+        if id_upper.bridge_item_id.is_some() {
             return Err(());
         }
-        if item_b.bridge_item_id.is_some() {
+        if id_lower.bridge_item_id.is_some() {
             return Err(());
         }
-        item_a.bridge_item_id = Some(item_id_b);
-        item_b.bridge_item_id = Some(item_id_a);
-        self.slots[item_id_a.0].replace(item_a);
-        self.slots[item_id_b.0].replace(item_b);
+        id_upper.bridge_item_id = Some(BridgeItemId::Lower(item_id_lower));
+        id_lower.bridge_item_id = Some(BridgeItemId::Upper(item_id_upper));
+        self.slots[item_id_upper.0].replace(id_upper);
+        self.slots[item_id_lower.0].replace(id_lower);
         Ok(())
     }
 
@@ -240,7 +248,24 @@ pub struct MenuItem<T> {
     value: Option<T>,
     backward_item_id: Option<ItemId>,
     foreward_item_id: Option<ItemId>,
-    bridge_item_id: Option<ItemId>,
+    bridge_item_id: Option<BridgeItemId>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum BridgeItemId {
+    /// The parent has a bridge Up (the parent is lower).
+    Upper(ItemId),
+    /// The parent has a bridge Down (the parent is upper).
+    Lower(ItemId),
+}
+
+impl From<BridgeItemId> for ItemId {
+    fn from(value: BridgeItemId) -> Self {
+        match value {
+            BridgeItemId::Upper(t) => t,
+            BridgeItemId::Lower(t) => t,
+        }
+    }
 }
 
 impl<T> MenuItem<T> {
@@ -268,7 +293,7 @@ mod tests {
         let mut builder = Menu::<(), 2>::builder();
         let item1 = builder.item()?;
         let item2 = builder.item()?;
-        builder.arrange_within_segment(item1, item2)?;
+        builder.arrange_within_level(item1, item2)?;
         let menu = builder.build()?;
         let mut current_item = menu.get_init_item_id();
         menu.navigate_mut(&mut current_item, Dir::Backward);
@@ -312,7 +337,7 @@ mod tests {
         let mut builder = Menu::<(), 4>::builder();
         let items: [ItemId; 4] = array::from_fn(|_| builder.item().unwrap());
         for i in 0..(items.len() - 1) {
-            builder.arrange_within_segment(items[i], items[i + 1])?;
+            builder.arrange_within_level(items[i], items[i + 1])?;
         }
         let menu = builder.build()?;
         let mut actual_items: Vec<ItemId> = Vec::new();
@@ -327,7 +352,7 @@ mod tests {
         let mut builder = Menu::<(), 4>::builder();
         let items: [ItemId; 4] = array::from_fn(|_| builder.item().unwrap());
         for i in 0..(items.len() - 1) {
-            builder.arrange_within_segment(items[i], items[i + 1])?;
+            builder.arrange_within_level(items[i], items[i + 1])?;
         }
         let menu = builder.build()?;
         let mut actual_items: Vec<ItemId> = Vec::new();

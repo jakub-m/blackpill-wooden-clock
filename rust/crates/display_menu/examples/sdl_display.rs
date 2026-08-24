@@ -11,7 +11,7 @@ use embedded_graphics_simulator::{
 
 use display::{
     displayable::{DrawableListItem, ToDrawableListItem, VerticalList},
-    navigable_menu::Menu,
+    navigable_menu::{BridgeItemId, Menu},
 };
 
 use display::navigable_menu::Dir;
@@ -36,16 +36,16 @@ fn build_menu() -> Menu<&'static str, MENU_SIZE> {
     let node_bottom_3 = builder.item().unwrap();
     builder.set_value(node_bottom_3, "bottom_3").unwrap();
     builder
-        .arrange_within_segment(node_top_1, node_top_2)
+        .arrange_within_level(node_top_1, node_top_2)
         .unwrap();
     builder
-        .arrange_within_segment(node_top_2, node_top_3)
+        .arrange_within_level(node_top_2, node_top_3)
         .unwrap();
     builder
-        .arrange_within_segment(node_bottom_1, node_bottom_2)
+        .arrange_within_level(node_bottom_1, node_bottom_2)
         .unwrap();
     builder
-        .arrange_within_segment(node_bottom_2, node_bottom_3)
+        .arrange_within_level(node_bottom_2, node_bottom_3)
         .unwrap();
     builder.bridge(node_top_2, node_bottom_2).unwrap();
     builder.build().unwrap()
@@ -131,7 +131,7 @@ fn main() {
             clean_buffer(&mut displayable_item_buf);
 
             let mut i = 0_usize;
-            for item_id in menu.iter_segment(current_menu_node) {
+            for item_id in menu.iter_level(current_menu_node) {
                 if let Some(text) = menu.get_item_value(item_id) {
                     let is_selected = item_id == current_menu_node;
                     displayable_item_buf[i] = SelectedTextMenuItem {
@@ -150,11 +150,12 @@ fn main() {
         }
 
         {
-            if let Some(bridged_item_id) = menu.get_bridge(current_menu_node) {
+            // Display right panel
+            if let Some(BridgeItemId::Lower(bridged_item_id)) = menu.get_bridge(current_menu_node) {
                 clean_buffer(&mut displayable_item_buf);
 
                 let mut i = 0_usize;
-                for item_id in menu.iter_segment(bridged_item_id) {
+                for item_id in menu.iter_level(bridged_item_id) {
                     if let Some(text) = menu.get_item_value(item_id) {
                         let is_referenced = item_id == bridged_item_id;
                         displayable_item_buf[i] = SelectedTextMenuItem {
