@@ -165,6 +165,20 @@ impl<T, const N: usize> MenuBuilder<T, N> {
         }
     }
 
+    /// Will panic when there are not enough slots. Use with care!
+    pub fn items<const K: usize>(&mut self) -> [ItemId; K] {
+        let mut output = [ItemId(0); K];
+        for i in 0..K {
+            if let Some(slot_i) = self.find_empty_slot() {
+                self.slots[slot_i] = Some(MenuItem::new());
+                output[i] = ItemId(slot_i)
+            } else {
+                panic!("Not enough slots!")
+            }
+        }
+        output
+    }
+
     /// Create new item, insert it in the inner conainer, if there is space.
     pub fn item(&mut self) -> Result<ItemId> {
         let i = if let Some(i) = self.find_empty_slot() {
@@ -187,19 +201,33 @@ impl<T, const N: usize> MenuBuilder<T, N> {
         Ok(())
     }
 
-    pub fn arrange_within_level(&mut self, backward_id: ItemId, forward_id: ItemId) -> Result {
-        let mut item_back = self.slots[backward_id.0].take().ok_or(())?;
-        let mut item_fore = self.slots[forward_id.0].take().ok_or(())?;
-        if item_back.foreward_item_id.is_some() {
-            return Err(());
+    /// Arrange items from backward to foreward.
+    pub fn arrange_within_level(&mut self, item_ids: &[ItemId]) -> Result {
+        let mut iter = item_ids.iter();
+        let mut next_item_id: ItemId = if let Some(t) = iter.next() {
+            *t
+        } else {
+            return Ok(());
+        };
+        let mut prev_item_id: ItemId;
+
+        while let Some(t) = iter.next() {
+            prev_item_id = next_item_id;
+            next_item_id = *t;
+
+            let mut prev_item = self.slots[prev_item_id.0].take().ok_or(())?;
+            let mut next_item = self.slots[next_item_id.0].take().ok_or(())?;
+            if prev_item.foreward_item_id.is_some() {
+                return Err(());
+            }
+            if next_item.backward_item_id.is_some() {
+                return Err(());
+            }
+            prev_item.foreward_item_id = Some(next_item_id);
+            next_item.backward_item_id = Some(prev_item_id);
+            self.slots[prev_item_id.0].replace(prev_item);
+            self.slots[next_item_id.0].replace(next_item);
         }
-        if item_fore.backward_item_id.is_some() {
-            return Err(());
-        }
-        item_back.foreward_item_id = Some(forward_id);
-        item_fore.backward_item_id = Some(backward_id);
-        self.slots[backward_id.0].replace(item_back);
-        self.slots[forward_id.0].replace(item_fore);
         Ok(())
     }
 

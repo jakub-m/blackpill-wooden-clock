@@ -11,43 +11,41 @@ use embedded_graphics_simulator::{
 
 use display::{
     displayable::{DrawableListItem, ToDrawableListItem, VerticalList},
-    navigable_menu::{BridgeItemId, Menu},
+    navigable_menu::{BridgeItemId, ItemId, Menu},
 };
 
 use display::navigable_menu::Dir;
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
-
-const MENU_SIZE: usize = 6;
+const MENU_SIZE: usize = 9;
 
 fn build_menu() -> Menu<&'static str, MENU_SIZE> {
     let mut builder = Menu::<&'static str, MENU_SIZE>::builder();
-    let node_top_1 = builder.item().unwrap();
+
+    let [node_top_1, node_top_2, node_top_3] = builder.items();
     builder.set_value(node_top_1, "top_1").unwrap();
-    let node_top_2 = builder.item().unwrap();
     builder.set_value(node_top_2, "top_2").unwrap();
-    let node_top_3 = builder.item().unwrap();
     builder.set_value(node_top_3, "top_3").unwrap();
-    let node_bottom_1 = builder.item().unwrap();
+    let [node_middle_1, node_middle_2, node_middle_3] = builder.items();
+    builder.set_value(node_middle_1, "middle_1").unwrap();
+    builder.set_value(node_middle_2, "middle_2").unwrap();
+    builder.set_value(node_middle_3, "middle_3").unwrap();
+    let [node_bottom_1, node_bottom_2, node_bottom_3] = builder.items();
     builder.set_value(node_bottom_1, "bottom_1").unwrap();
-    let node_bottom_2 = builder.item().unwrap();
     builder.set_value(node_bottom_2, "bottom_2").unwrap();
-    let node_bottom_3 = builder.item().unwrap();
     builder.set_value(node_bottom_3, "bottom_3").unwrap();
     builder
-        .arrange_within_level(node_top_1, node_top_2)
+        .arrange_within_level(&[node_top_1, node_top_2, node_top_3])
         .unwrap();
     builder
-        .arrange_within_level(node_top_2, node_top_3)
+        .arrange_within_level(&[node_middle_1, node_middle_2, node_middle_3])
         .unwrap();
     builder
-        .arrange_within_level(node_bottom_1, node_bottom_2)
+        .arrange_within_level(&[node_bottom_1, node_bottom_2, node_bottom_3])
         .unwrap();
-    builder
-        .arrange_within_level(node_bottom_2, node_bottom_3)
-        .unwrap();
-    builder.bridge(node_top_2, node_bottom_2).unwrap();
+    builder.bridge(node_top_1, node_middle_1).unwrap();
+    builder.bridge(node_top_2, node_bottom_1).unwrap();
     builder.build().unwrap()
 }
 
