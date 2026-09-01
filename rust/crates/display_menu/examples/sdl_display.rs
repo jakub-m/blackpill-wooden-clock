@@ -11,42 +11,85 @@ use embedded_graphics_simulator::{
 
 use display::{
     displayable::{DrawableListItem, ToDrawableListItem, VerticalList},
-    navigable_menu::{BridgeItemId, ItemId, Menu},
+    navigable_menu::{BridgeItemId, ItemId, Menu, MenuItem},
 };
 
 use display::navigable_menu::Dir;
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
-const MENU_SIZE: usize = 9;
+const MENU_SIZE: usize = 6;
 
-fn build_menu() -> Menu<&'static str, MENU_SIZE> {
+// TODO!
+enum MenuItemRenderer {}
+
+impl Drawable for MenuItemRenderer {
+    type Color = BinaryColor;
+    type Output = ();
+
+    fn draw<D>(&self, target: &mut D) -> Result<Self::Output, D::Error>
+    where
+        D: DrawTarget<Color = Self::Color>,
+    {
+        todo!()
+    }
+}
+
+impl Dimensions for MenuItemRenderer {
+    fn bounding_box(&self) -> embedded_graphics::primitives::Rectangle {
+        todo!()
+    }
+}
+
+struct MenuDetails {
+    menu: Menu<&'static str, MENU_SIZE>,
+    /// Converters that are a list of static functions that convert the app
+    /// state into text to be displayed.
+    converters: [(ItemId, MenuItemRenderer); MENU_SIZE],
+}
+
+impl MenuDetails {
+    fn get_item_renderer(
+        &self,
+        item_id: ItemId,
+        app_state: &AppState,
+        is_selected: bool,
+    ) -> Option<SelectedTextMenuItem> {
+        for (i, renderer) in self.converters {
+            if item_id == i {
+                let s = renderer(&app_state, is_selected);
+                return Some(s);
+            }
+        }
+        None
+    }
+}
+
+fn build_menu() -> MenuDetails {
     let mut builder = Menu::<&'static str, MENU_SIZE>::builder();
+    let [gauge_1, gauge_2, toggle_menu, toggle_back, toggle_1, toggle_2] = builder.items();
+    builder
+        .arrange_within_level(&[gauge_1, gauge_2, toggle_menu])
+        .unwrap();
+    builder
+        .arrange_within_level(&[toggle_back, toggle_1, toggle_2])
+        .unwrap();
+    builder.bridge(toggle_menu, toggle_back).unwrap();
+    //builder.set_value(gau, "top_1").unwrap();
+    let menu = builder.build().unwrap();
+    let converters: [(ItemId, Converter); MENU_SIZE] = [
+        (gauge_1, gauge_1_to_text),
+        (gauge_1, gauge_1_to_text),
+        (gauge_1, gauge_1_to_text),
+        (gauge_1, gauge_1_to_text),
+        (gauge_1, gauge_1_to_text),
+        (gauge_1, gauge_1_to_text),
+    ];
+    MenuDetails { menu, converters }
+}
 
-    let [node_top_1, node_top_2, node_top_3] = builder.items();
-    builder.set_value(node_top_1, "top_1").unwrap();
-    builder.set_value(node_top_2, "top_2").unwrap();
-    builder.set_value(node_top_3, "top_3").unwrap();
-    let [node_middle_1, node_middle_2, node_middle_3] = builder.items();
-    builder.set_value(node_middle_1, "middle_1").unwrap();
-    builder.set_value(node_middle_2, "middle_2").unwrap();
-    builder.set_value(node_middle_3, "middle_3").unwrap();
-    let [node_bottom_1, node_bottom_2, node_bottom_3] = builder.items();
-    builder.set_value(node_bottom_1, "bottom_1").unwrap();
-    builder.set_value(node_bottom_2, "bottom_2").unwrap();
-    builder.set_value(node_bottom_3, "bottom_3").unwrap();
-    builder
-        .arrange_within_level(&[node_top_1, node_top_2, node_top_3])
-        .unwrap();
-    builder
-        .arrange_within_level(&[node_middle_1, node_middle_2, node_middle_3])
-        .unwrap();
-    builder
-        .arrange_within_level(&[node_bottom_1, node_bottom_2, node_bottom_3])
-        .unwrap();
-    builder.bridge(node_top_1, node_middle_1).unwrap();
-    builder.bridge(node_top_2, node_bottom_1).unwrap();
-    builder.build().unwrap()
+fn gauge_1_to_text(app_state: &AppState, is_selected: bool) -> SelectedTextMenuItem {
+    todo!()
 }
 
 #[derive(Debug)]
@@ -91,9 +134,28 @@ impl<'a> ToDrawableListItem for SelectedTextMenuItem<'a> {
     }
 }
 
+struct AppState {
+    gauge_1: u32,
+    gauge_2: u32,
+    toggle_1: bool,
+    toggle_2: bool,
+}
+
+impl Default for AppState {
+    fn default() -> Self {
+        Self {
+            gauge_1: Default::default(),
+            gauge_2: Default::default(),
+            toggle_1: Default::default(),
+            toggle_2: Default::default(),
+        }
+    }
+}
+
 fn main() {
     type Disp = SimulatorDisplay<BinaryColor>;
-    let menu = build_menu();
+    let menu_details = build_menu();
+    let menu = &menu_details.menu;
     let display_size = Size::new(128, 64);
     let mut display: Disp = SimulatorDisplay::<BinaryColor>::new(display_size);
 
@@ -106,6 +168,7 @@ fn main() {
         .build();
 
     let mut window = Window::new("SSD1309", &output_settings);
+    let mut app_state = AppState::default();
 
     // Pre-allocated buffer to help render the menu items.
     // The buffer is shared and MUST be cleaned before usage!
@@ -130,15 +193,17 @@ fn main() {
 
             let mut i = 0_usize;
             for item_id in menu.iter_level(current_menu_node) {
-                if let Some(text) = menu.get_item_value(item_id) {
-                    let is_selected = item_id == current_menu_node;
-                    displayable_item_buf[i] = SelectedTextMenuItem {
-                        text,
-                        is_selected,
-                        is_referenced: false,
-                    };
-                    i += 1;
-                }
+                let is_selected = current_menu_node == item_id;
+                let t = menu.get_selected_text_menu_item(item_id, &app_state, is_selected);
+                //if let Some(text) = menu.get_item_value(item_id) {
+                //    let is_selected = item_id == current_menu_node;
+                //    displayable_item_buf[i] = SelectedTextMenuItem {
+                //        text,
+                //        is_selected,
+                //        is_referenced: false,
+                //    };
+                //    i += 1;
+                //}
             }
 
             let vertical_list = VerticalList {
