@@ -256,6 +256,7 @@ dependencies = [
  "display-interface",
  "display-interface-spi",
  "embassy-executor",
+ "embassy-futures",
  "embassy-stm32",
  "embassy-time",
  "embedded-graphics",

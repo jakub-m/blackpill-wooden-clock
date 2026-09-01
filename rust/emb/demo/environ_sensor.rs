@@ -113,7 +113,10 @@ pub fn bmp280_init(i2c: &mut I2c<'static, Blocking, Master>) -> Result<Bmp280, B
     for addr in BMP280_ADDRS {
         let mut id = [0u8; 1];
         // A NACK here just means nothing lives at this address.
-        if i2c.blocking_write_read(addr, &[BMP280_REG_ID], &mut id).is_err() {
+        if i2c
+            .blocking_write_read(addr, &[BMP280_REG_ID], &mut id)
+            .is_err()
+        {
             continue;
         }
         if id[0] != BMP280_CHIP_ID && id[0] != BME280_CHIP_ID {
