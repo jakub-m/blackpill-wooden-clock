@@ -30,6 +30,8 @@
 #![no_std]
 #![no_main]
 
+use core::cell::Cell;
+
 use defmt::*;
 use defmt_rtt as _;
 use display_interface_spi::SPIInterfaceNoCS;
@@ -186,8 +188,8 @@ async fn main(_spawner: Spawner) {
     let encoder_dt = Input::new(p.PB6, Pull::Up);
     let mut encoder_butt = ExtiInput::new(p.PB5, p.EXTI5, Pull::Up, Irqs);
 
+    let count: Cell<i32> = Cell::new(0);
     let encoder_fut = async {
-        let mut count: i32 = 0;
         loop {
             match select(
                 encoder_clk.wait_for_falling_edge(),
@@ -197,15 +199,15 @@ async fn main(_spawner: Spawner) {
             {
                 Either::First(()) => {
                     if encoder_dt.is_high() {
-                        count += 1;
+                        count.set(count.get() + 1);
                     } else {
-                        count -= 1;
+                        count.set(count.get() - 1);
                     }
-                    info!("count = {}", count);
+                    info!("count = {}", count.get());
                 }
                 Either::Second(()) => {
-                    count = 0;
-                    info!("count reset = {}", count);
+                    count.set(0);
+                    info!("count reset = {}", count.get());
                 }
             }
         }
@@ -218,6 +220,19 @@ async fn main(_spawner: Spawner) {
             loop {
                 debug!("read time");
                 display.clear();
+
+                string_buf.clear();
+                if let Ok(_) = uwrite!(string_buf, "count={}", count.get()) {
+                    Text::with_baseline(
+                        &string_buf,
+                        Point::new(0, 16 * 3),
+                        text_style,
+                        Baseline::Top,
+                    )
+                    .draw(&mut display)
+                    .unwrap();
+                }
+
                 match ds3231_read_time(&mut i2c) {
                     Ok(d) => {
                         debug!("TIME={:02}:{:02}:{:02}", d.hour, d.minute, d.second);
@@ -226,7 +241,7 @@ async fn main(_spawner: Spawner) {
                         {
                             Text::with_baseline(
                                 &string_buf,
-                                Point::new(0, 32),
+                                Point::new(0, 16 * 2),
                                 text_style,
                                 Baseline::Top,
                             )
@@ -251,7 +266,7 @@ async fn main(_spawner: Spawner) {
                         );
                         Text::with_baseline(
                             &string_buf,
-                            Point::new(0, 16),
+                            Point::new(0, 16 * 1),
                             text_style,
                             Baseline::Top,
                         )
@@ -273,7 +288,7 @@ async fn main(_spawner: Spawner) {
                             );
                             Text::with_baseline(
                                 &string_buf,
-                                Point::new(0, 0),
+                                Point::new(0, 16 * 0),
                                 text_style,
                                 Baseline::Top,
                             )
@@ -285,7 +300,7 @@ async fn main(_spawner: Spawner) {
                 }
 
                 display.flush().unwrap();
-                Timer::after_millis(900).await;
+                Timer::after_millis(900).await; // meh this sucks
             }
         } else {
             debug!("loop");
