@@ -67,7 +67,6 @@ use environ_sensor::*;
 mod encoder;
 use encoder::*;
 mod rtc;
-use embassy_stm32::gpio::{Input, Pull};
 use rtc::*;
 
 bind_interrupts!(struct Irqs {

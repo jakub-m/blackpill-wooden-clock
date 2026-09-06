@@ -1,6 +1,3 @@
-use core::cell::Cell;
-
-use embassy_futures::select::{select, Either};
 use embassy_stm32::{
     exti::{Channel, ExtiInput, InterruptHandler},
     gpio::{ExtiPin, Input, Pin, Pull},
@@ -9,8 +6,6 @@ use embassy_stm32::{
     Peri,
 };
 
-/// Each EXTI channel is fixed by its pin (`ExtiPin::ExtiChannel`), so the
-/// channel field cannot be mismatched with the pin.
 pub struct EncoderInitConfig<ClkPin, DtPin, ButtonPin, Irqs>
 where
     ClkPin: Pin + ExtiPin,
@@ -36,10 +31,6 @@ pub struct EncoderOutput {
     pub butt_pin: ExtiInput<'static, Async>,
 }
 
-// `Irqs` carries one Binding bound per EXTI line, so a caller that forgot to
-// bind either vector fails here. On STM32F1 lines 5..=9 share the EXTI9_5
-// vector, so a single `bind_interrupts!` type satisfies both; `Copy` is what
-// lets it go to both constructors.
 pub fn init_encoder<ClkPin, DtPin, ButtonPin, Irqs>(
     config: EncoderInitConfig<ClkPin, DtPin, ButtonPin, Irqs>,
 ) -> EncoderOutput
@@ -75,29 +66,3 @@ where
         butt_pin: encoder_butt,
     }
 }
-
-// Kept for the follow-up step: the counting loop that consumes EncoderOutput.
-//let count: Cell<i32> = Cell::new(0);
-//let encoder_fut = async {
-//    loop {
-//        match select(
-//            encoder_clk.wait_for_falling_edge(),
-//            encoder_butt.wait_for_falling_edge(),
-//        )
-//        .await
-//        {
-//            Either::First(()) => {
-//                if encoder_dt.is_high() {
-//                    count.set(count.get() + 1);
-//                } else {
-//                    count.set(count.get() - 1);
-//                }
-//                //info!("count = {}", count.get());
-//            }
-//            Either::Second(()) => {
-//                count.set(0);
-//                //info!("count reset = {}", count.get());
-//            }
-//        }
-//    }
-//};
