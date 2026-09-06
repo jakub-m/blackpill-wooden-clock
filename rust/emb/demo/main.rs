@@ -61,6 +61,8 @@ use embassy_time::{Delay, Timer};
 use heapless::String;
 use ufmt::{self, uwrite};
 
+mod oled_display;
+use oled_display::*;
 mod environ_sensor;
 use environ_sensor::*;
 mod rtc;
@@ -89,37 +91,23 @@ async fn main(_spawner: Spawner) {
     }
     let p = embassy_stm32::init(config);
 
-    // OLED initialization
-
-    // Hold the panel in reset while its supply comes up, so it never sees a
-    // floating NRST during power-on. NRST PA4.
-    let mut reset = Output::new(p.PA4, Level::Low, Speed::VeryHigh);
-
-    // OLED circuit is powered by making PB0 low.
-    let _oled_enable = Output::new(p.PB0, Level::Low, Speed::Low);
-
-    let di = {
-        use embassy_stm32::time::khz;
-
-        // DC PA3
-        let dc = Output::new(p.PA3, Level::Low, Speed::VeryHigh);
-        let mut spi_config = embassy_stm32::spi::Config::default();
-        spi_config.frequency = khz(400);
-        // ssd1309 is a blocking driver, so no DMA is involved. MISO is not
-        // wired: the panel is write-only, and CS is tied low on the board.
-        let spi = embassy_stm32::spi::Spi::new_blocking_txonly(
-            p.SPI1,     // peri
-            p.PA5,      // sck
-            p.PA7,      // mosi
-            spi_config, // config
-        );
-        SPIInterfaceNoCS::new(spi, dc)
-    };
+    let mut oled_display = init_oled_display(OledDisplayPins {
+        oled_reset: p.PA4,
+        oled_enable: p.PB0,
+        oled_dc: p.PA3,
+        spi_peri: p.SPI1,
+        spi_sck: p.PA5,
+        spi_mosi: p.PA7,
+    });
 
     let mut delay = Delay;
-    let mut display: GraphicsMode<_> = Builder::new().connect(di).into();
+    let mut display: GraphicsMode<_> = Builder::new()
+        .connect(oled_display.display_interface)
+        .into();
 
-    display.reset(&mut reset, &mut delay).unwrap();
+    display
+        .reset(&mut oled_display.oled_reset_pin, &mut delay)
+        .unwrap();
     debug!("display reset");
     display.init().unwrap();
     display.clear();
