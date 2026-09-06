@@ -15,6 +15,8 @@
 //! - Wake-on-knob
 //!
 //! ## Missing extras
+//! - Composable code
+//! - Fluent update of the screen on encoder
 //! - Navigable menu
 //! - Battery estimate
 //! - Battery level measurement
