@@ -1,7 +1,7 @@
 //! This is a demo of all the capabilities of the board.
 //!
 //! # Tested
-//! - Humidity
+//! - Humidity, temperature, pressure
 //! - OLED display
 //! - Setting RTC
 //! - Temperature
@@ -36,7 +36,6 @@ use core::cell::Cell;
 
 use defmt::*;
 use defmt_rtt as _;
-use display_interface_spi::SPIInterfaceNoCS;
 use embassy_executor::Spawner;
 use embassy_futures::join::join;
 use embassy_futures::select::{select, Either};
@@ -65,10 +64,11 @@ mod oled_display;
 use oled_display::*;
 mod environ_sensor;
 use environ_sensor::*;
+mod encoder;
+use encoder::*;
 mod rtc;
 use embassy_stm32::gpio::{Input, Pull};
 use rtc::*;
-//use {defmt_rtt as _, panic_probe as _};
 
 bind_interrupts!(struct Irqs {
     // This is needed for RTC.
@@ -173,22 +173,26 @@ async fn main(_spawner: Spawner) {
         Err(e) => error!("Failed to set time: {:?}", e),
     }
 
-    // Encoder part
-    let mut encoder_clk = ExtiInput::new(p.PB7, p.EXTI7, Pull::Up, Irqs);
-    let encoder_dt = Input::new(p.PB6, Pull::Up);
-    let mut encoder_butt = ExtiInput::new(p.PB5, p.EXTI5, Pull::Up, Irqs);
+    let mut encoder = init_encoder(EncoderInitConfig {
+        encoder_clk_pin: p.PB7,
+        encoder_clk_exti: p.EXTI7,
+        encoder_dt_pin: p.PB6,
+        encoder_butt_pin: p.PB5,
+        encoder_butt_exti: p.EXTI5,
+        irqs: Irqs,
+    });
 
     let count: Cell<i32> = Cell::new(0);
     let encoder_fut = async {
         loop {
             match select(
-                encoder_clk.wait_for_falling_edge(),
-                encoder_butt.wait_for_falling_edge(),
+                encoder.clk_pin.wait_for_falling_edge(),
+                encoder.butt_pin.wait_for_falling_edge(),
             )
             .await
             {
                 Either::First(()) => {
-                    if encoder_dt.is_high() {
+                    if encoder.dt_pin.is_high() {
                         count.set(count.get() + 1);
                     } else {
                         count.set(count.get() - 1);
