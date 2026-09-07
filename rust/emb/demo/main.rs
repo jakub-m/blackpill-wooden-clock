@@ -38,7 +38,7 @@ use core::future::pending;
 use defmt::*;
 use defmt_rtt as _;
 use embassy_executor::Spawner;
-use embassy_futures::join::join;
+use embassy_futures::join::join4;
 use embassy_futures::select::{select, Either};
 use embassy_stm32::bind_interrupts;
 use embassy_stm32::exti::{ExtiInput, InterruptHandler};
@@ -80,53 +80,17 @@ bind_interrupts!(struct Irqs {
     EXTI9_5 => InterruptHandler<typelevel::EXTI9_5>;
 });
 
-/// Overall system status, might be displayed to the user.
-#[derive(Clone, Copy)]
-struct SystemStatusDeprecated {
-    clock_read_failed: bool,
-    humidity_read_failed: bool,
-    pressure_read_failed: bool,
-    dirty: bool,
-}
-
-impl Default for SystemStatusDeprecated {
-    fn default() -> Self {
-        Self {
-            clock_read_failed: false,
-            humidity_read_failed: false,
-            pressure_read_failed: false,
-            dirty: false,
-        }
-    }
-}
-
-impl SystemStatusDeprecated {
-    fn set_clock_read_failed(mut self) -> Self {
-        self.clock_read_failed = true;
-        self.dirty = true;
-        self
-    }
-    fn set_humidity_read_failed(mut self) -> Self {
-        self.humidity_read_failed = true;
-        self.dirty = true;
-        self
-    }
-    fn set_pressure_read_failed(mut self) -> Self {
-        self.pressure_read_failed = true;
-        self.dirty = true;
-        self
-    }
-    fn clean(&mut self) {
-        self.dirty = true
-    }
-}
-
+type uflag = u32;
+const FLAG_CLOCK_READ_FAILED: uflag = 1 << 0;
+const FLAG_HUMIDITY_READ_FAILED: uflag = 1 << 1;
+const FLAG_PRESSURE_READ_FAILED: uflag = 1 << 2;
 struct SystemState {
     humidity_pct: Cell<f32>,
     pressure_pa: Cell<f32>,
     temp_c: Cell<f32>,
     time: Cell<DateTime>,
-    flags: Cell<u32>,
+    flags: Cell<uflag>,
+    dirty: Cell<bool>,
 }
 
 impl Default for SystemState {
@@ -137,34 +101,73 @@ impl Default for SystemState {
             temp_c: Default::default(),
             time: Default::default(),
             flags: Default::default(),
+            dirty: Default::default(),
         }
     }
 }
 
 impl SystemState {
+    fn set_dirty(&self) {
+        self.dirty.set(true)
+    }
+    fn reset_dirty(&self) -> bool {
+        let c = self.dirty.get();
+        if c {
+            self.dirty.set(false)
+        }
+        c
+    }
     fn set_temp_c(&self, v: f32) {
-        self.temp_c.set(v);
+        let c = self.temp_c.get();
+        if c != v {
+            self.temp_c.set(v);
+            self.set_dirty()
+        }
     }
     fn get_temp_c(&self) -> f32 {
         self.temp_c.get()
     }
     fn set_time(&self, v: &DateTime) {
-        self.time.set(*v);
+        let c = self.time.get();
+        if c != *v {
+            self.time.set(*v);
+            self.set_dirty();
+        }
     }
     fn get_time(&self) -> DateTime {
         self.time.get()
     }
     fn set_humidity(&self, v: f32) {
-        self.humidity_pct.set(v)
+        let c = self.humidity_pct.get();
+        if c != v {
+            self.humidity_pct.set(v);
+            self.set_dirty();
+        }
     }
     fn get_humidity(&self) -> f32 {
         self.humidity_pct.get()
     }
     fn set_pressure(&self, v: f32) {
-        self.pressure_pa.set(v)
+        let c = self.pressure_pa.get();
+        if c != v {
+            self.pressure_pa.set(v);
+            self.set_dirty();
+        }
     }
     fn get_pressure(&self) -> f32 {
         self.pressure_pa.get()
+    }
+    fn set_flag(&self, v: uflag) {
+        let c = self.flags.get();
+        let updated = c | v;
+        if updated != c {
+            self.flags.set(updated);
+            self.set_dirty();
+        }
+    }
+    fn check_flag(&self, v: uflag) -> bool {
+        let flags = self.flags.get();
+        flags & v > 0
     }
 }
 
@@ -271,9 +274,8 @@ async fn main(_spawner: Spawner) {
     });
 
     let count: Cell<i32> = Cell::new(0);
-    let system_state_deprecated = Cell::new(SystemStatusDeprecated::default());
     let system_state = SystemState::default();
-    let encoder_fut = async {
+    let encoder_loop = async {
         loop {
             match select(
                 encoder.clk_pin.wait_for_falling_edge(),
@@ -302,8 +304,7 @@ async fn main(_spawner: Spawner) {
                 Ok(d) => {
                     system_state.set_time(&d);
                 }
-                Err(_) => system_state_deprecated
-                    .set(system_state_deprecated.get().set_clock_read_failed()),
+                Err(_) => system_state.set_flag(FLAG_CLOCK_READ_FAILED),
             }
             Timer::after_millis(900).await;
         }
@@ -325,8 +326,7 @@ async fn main(_spawner: Spawner) {
                     system_state.set_humidity(humidity_pct);
                 }
                 Err(e) => {
-                    system_state_deprecated
-                        .set(system_state_deprecated.get().set_humidity_read_failed());
+                    system_state.set_flag(FLAG_HUMIDITY_READ_FAILED);
                     error!("aht20 read failed: {}", e);
                 }
             }
@@ -336,8 +336,7 @@ async fn main(_spawner: Spawner) {
                     Ok(pressure_pa) => system_state.set_pressure(pressure_pa),
                     Err(e) => {
                         error!("bmp280 read failed: {}", e);
-                        system_state_deprecated
-                            .set(system_state_deprecated.get().set_pressure_read_failed());
+                        system_state.set_flag(FLAG_PRESSURE_READ_FAILED);
                     }
                 }
             }
@@ -348,7 +347,12 @@ async fn main(_spawner: Spawner) {
 
     let display_loop = async {
         loop {
-            Timer::after_millis(100).await;
+            Timer::after_millis(250).await;
+            let is_dirty = system_state.reset_dirty();
+            if !is_dirty {
+                continue;
+            }
+            // TODO print all the state only when dirty
 
             // let mut string_buf = String::<30>::new();
             // string_buf.clear();
@@ -398,7 +402,7 @@ async fn main(_spawner: Spawner) {
         Timer::after_millis(900).await;
     };
 
-    join(sensor_loop, encoder_loop).await;
+    join4(sensor_loop, encoder_loop, clock_loop, display_loop).await;
 
     //let mut led = Output::new(p.PC13, Level::High, Speed::Low);
     //loop {

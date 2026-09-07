@@ -14,7 +14,7 @@ use {defmt_rtt as _, panic_probe as _};
 
 const DS3231_ADDR: u8 = 0x68;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct DateTime {
     /// Offset from 2000
     pub year: u8, // 0..99 (offset from 2000)
