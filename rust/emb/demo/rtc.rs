@@ -1,3 +1,5 @@
+//! Most of this RTC low-level handling was vibe-coded.
+
 use cortex_m::peripheral::SCB;
 use defmt::*;
 use embassy_executor::Spawner;
@@ -14,13 +16,28 @@ const DS3231_ADDR: u8 = 0x68;
 
 #[derive(Clone, Copy)]
 pub struct DateTime {
-    pub year: u8,    // 0..99 (offset from 2000)
+    /// Offset from 2000
+    pub year: u8, // 0..99 (offset from 2000)
     pub month: u8,   // 1..12
     pub day: u8,     // 1..31
     pub weekday: u8, // 1..7, user-defined start
     pub hour: u8,    // 0..23
     pub minute: u8,  // 0..59
     pub second: u8,  // 0..59
+}
+
+impl Default for DateTime {
+    fn default() -> Self {
+        DateTime {
+            year: 0,
+            month: 1,
+            day: 1,
+            weekday: 1,
+            hour: 0,
+            minute: 0,
+            second: 0,
+        }
+    }
 }
 
 // DS3231 stores time as BCD: high nibble = tens, low nibble = units.

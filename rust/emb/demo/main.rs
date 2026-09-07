@@ -33,6 +33,7 @@
 #![no_main]
 
 use core::cell::Cell;
+use core::future::pending;
 
 use defmt::*;
 use defmt_rtt as _;
@@ -78,6 +79,94 @@ bind_interrupts!(struct Irqs {
     // one handler binding covers both.
     EXTI9_5 => InterruptHandler<typelevel::EXTI9_5>;
 });
+
+/// Overall system status, might be displayed to the user.
+#[derive(Clone, Copy)]
+struct SystemStatusDeprecated {
+    clock_read_failed: bool,
+    humidity_read_failed: bool,
+    pressure_read_failed: bool,
+    dirty: bool,
+}
+
+impl Default for SystemStatusDeprecated {
+    fn default() -> Self {
+        Self {
+            clock_read_failed: false,
+            humidity_read_failed: false,
+            pressure_read_failed: false,
+            dirty: false,
+        }
+    }
+}
+
+impl SystemStatusDeprecated {
+    fn set_clock_read_failed(mut self) -> Self {
+        self.clock_read_failed = true;
+        self.dirty = true;
+        self
+    }
+    fn set_humidity_read_failed(mut self) -> Self {
+        self.humidity_read_failed = true;
+        self.dirty = true;
+        self
+    }
+    fn set_pressure_read_failed(mut self) -> Self {
+        self.pressure_read_failed = true;
+        self.dirty = true;
+        self
+    }
+    fn clean(&mut self) {
+        self.dirty = true
+    }
+}
+
+struct SystemState {
+    humidity_pct: Cell<f32>,
+    pressure_pa: Cell<f32>,
+    temp_c: Cell<f32>,
+    time: Cell<DateTime>,
+    flags: Cell<u32>,
+}
+
+impl Default for SystemState {
+    fn default() -> Self {
+        Self {
+            humidity_pct: Default::default(),
+            pressure_pa: Default::default(),
+            temp_c: Default::default(),
+            time: Default::default(),
+            flags: Default::default(),
+        }
+    }
+}
+
+impl SystemState {
+    fn set_temp_c(&self, v: f32) {
+        self.temp_c.set(v);
+    }
+    fn get_temp_c(&self) -> f32 {
+        self.temp_c.get()
+    }
+    fn set_time(&self, v: &DateTime) {
+        self.time.set(*v);
+    }
+    fn get_time(&self) -> DateTime {
+        self.time.get()
+    }
+    fn set_humidity(&self, v: f32) {
+        self.humidity_pct.set(v)
+    }
+    fn get_humidity(&self) -> f32 {
+        self.humidity_pct.get()
+    }
+    fn set_pressure(&self, v: f32) {
+        self.pressure_pa.set(v)
+    }
+    fn get_pressure(&self) -> f32 {
+        self.pressure_pa.get()
+    }
+}
 
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
@@ -159,12 +248,12 @@ async fn main(_spawner: Spawner) {
     // RTC part
 
     let initial = rtc::DateTime {
-        year: 26,
-        month: 5,
-        day: 23,
-        weekday: 6,
-        hour: 23,
-        minute: 35,
+        year: 0,
+        month: 1,
+        day: 1,
+        weekday: 1,
+        hour: 12,
+        minute: 0,
         second: 0,
     };
     match ds3231_set_time(&mut i2c, &initial) {
@@ -182,6 +271,8 @@ async fn main(_spawner: Spawner) {
     });
 
     let count: Cell<i32> = Cell::new(0);
+    let system_state_deprecated = Cell::new(SystemStatusDeprecated::default());
+    let system_state = SystemState::default();
     let encoder_fut = async {
         loop {
             match select(
@@ -199,110 +290,115 @@ async fn main(_spawner: Spawner) {
                     info!("count = {}", count.get());
                 }
                 Either::Second(()) => {
-                    count.set(0);
                     info!("count reset = {}", count.get());
                 }
             }
         }
     };
 
-    let sensor_fut = async {
-        if env_sensor_init_succeeded {
-            let mut string_buf = String::<30>::new();
-            debug!("loop on readings");
-            loop {
-                debug!("read time");
-                display.clear();
-
-                string_buf.clear();
-                if let Ok(_) = uwrite!(string_buf, "count={}", count.get()) {
-                    Text::with_baseline(
-                        &string_buf,
-                        Point::new(0, 16 * 3),
-                        text_style,
-                        Baseline::Top,
-                    )
-                    .draw(&mut display)
-                    .unwrap();
+    let clock_loop = async {
+        loop {
+            match ds3231_read_time(&mut i2c) {
+                Ok(d) => {
+                    system_state.set_time(&d);
                 }
-
-                match ds3231_read_time(&mut i2c) {
-                    Ok(d) => {
-                        debug!("TIME={:02}:{:02}:{:02}", d.hour, d.minute, d.second);
-                        string_buf.clear();
-                        if let Ok(_) = uwrite!(string_buf, "{}:{}:{}", d.hour, d.minute, d.second,)
-                        {
-                            Text::with_baseline(
-                                &string_buf,
-                                Point::new(0, 16 * 2),
-                                text_style,
-                                Baseline::Top,
-                            )
-                            .draw(&mut display)
-                            .unwrap();
-                        } else {
-                            error!("failed to format time");
-                        }
-                    }
-                    Err(_) => error!("failed to read time"),
-                }
-
-                match aht20_read(&mut i2c).await {
-                    Ok((temp_c, humidity_pct)) => {
-                        info!("T= {} C, H= {} %", temp_c, humidity_pct);
-                        string_buf.clear();
-                        let _ = uwrite!(
-                            string_buf,
-                            "T= {} C H= {}%",
-                            ufloat::Uf32(temp_c, 1),
-                            ufloat::Uf32(humidity_pct, 1)
-                        );
-                        Text::with_baseline(
-                            &string_buf,
-                            Point::new(0, 16 * 1),
-                            text_style,
-                            Baseline::Top,
-                        )
-                        .draw(&mut display)
-                        .unwrap();
-                    }
-                    Err(e) => error!("aht20 read failed: {}", e),
-                }
-
-                if let Some(dev) = &bmp280 {
-                    match bmp280_read(&mut i2c, dev).await {
-                        Ok(pressure_pa) => {
-                            info!("P= {} Pa", pressure_pa);
-                            string_buf.clear();
-                            let _ = uwrite!(
-                                string_buf,
-                                "P= {} hPa",
-                                ufloat::Uf32(pressure_pa / 100.0, 1)
-                            );
-                            Text::with_baseline(
-                                &string_buf,
-                                Point::new(0, 16 * 0),
-                                text_style,
-                                Baseline::Top,
-                            )
-                            .draw(&mut display)
-                            .unwrap();
-                        }
-                        Err(e) => error!("bmp280 read failed: {}", e),
-                    }
-                }
-
-                display.flush().unwrap();
-                Timer::after_millis(900).await; // meh this sucks
+                Err(_) => system_state_deprecated
+                    .set(system_state_deprecated.get().set_clock_read_failed()),
             }
-        } else {
-            debug!("loop");
-            loop {
-                Timer::after_secs(1).await;
-            }
+            Timer::after_millis(900).await;
         }
     };
-    join(sensor_fut, encoder_fut).await;
+
+    let sensor_loop = async {
+        if !env_sensor_init_succeeded {
+            // sensor did not finish, so this future will never finish.
+            pending::<()>().await
+        }
+        debug!("loop on readings");
+        loop {
+            debug!("read time");
+
+            match aht20_read(&mut i2c).await {
+                Ok((temp_c, humidity_pct)) => {
+                    info!("T= {} C, H= {} %", temp_c, humidity_pct);
+                    system_state.set_temp_c(temp_c);
+                    system_state.set_humidity(humidity_pct);
+                }
+                Err(e) => {
+                    system_state_deprecated
+                        .set(system_state_deprecated.get().set_humidity_read_failed());
+                    error!("aht20 read failed: {}", e);
+                }
+            }
+
+            if let Some(dev) = &bmp280 {
+                match bmp280_read(&mut i2c, dev).await {
+                    Ok(pressure_pa) => system_state.set_pressure(pressure_pa),
+                    Err(e) => {
+                        error!("bmp280 read failed: {}", e);
+                        system_state_deprecated
+                            .set(system_state_deprecated.get().set_pressure_read_failed());
+                    }
+                }
+            }
+
+            Timer::after_millis(900).await;
+        }
+    };
+
+    let display_loop = async {
+        loop {
+            Timer::after_millis(100).await;
+
+            // let mut string_buf = String::<30>::new();
+            // string_buf.clear();
+            // display.clear();
+            // if let Ok(_) = uwrite!(string_buf, "count={}", count.get()) {
+            //    Text::with_baseline(
+            //        &string_buf,
+            //        Point::new(0, 16 * 3),
+            //        text_style,
+            //        Baseline::Top,
+            //    )
+            //    .draw(&mut display)
+            //    .unwrap();
+            //}
+            //string_buf.clear();
+            //let _ = uwrite!(
+            //    string_buf,
+            //    "T= {} C H= {}%",
+            //    ufloat::Uf32(temp_c, 1),
+            //    ufloat::Uf32(humidity_pct, 1)
+            //);
+            //Text::with_baseline(
+            //    &string_buf,
+            //    Point::new(0, 16 * 1),
+            //    text_style,
+            //    Baseline::Top,
+            //)
+            //.draw(&mut display)
+            //.unwrap();
+            //info!("P= {} Pa", pressure_pa);
+            //string_buf.clear();
+            //let _ = uwrite!(
+            //    string_buf,
+            //    "P= {} hPa",
+            //    ufloat::Uf32(pressure_pa / 100.0, 1)
+            //);
+            //Text::with_baseline(
+            //    &string_buf,
+            //    Point::new(0, 16 * 0),
+            //    text_style,
+            //    Baseline::Top,
+            //)
+            //.draw(&mut display)
+            //.unwrap();
+            // display.flush().unwrap();
+        }
+        Timer::after_millis(900).await;
+    };
+
+    join(sensor_loop, encoder_loop).await;
 
     //let mut led = Output::new(p.PC13, Level::High, Speed::Low);
     //loop {
