@@ -45,6 +45,8 @@ use embassy_stm32::exti::{ExtiInput, InterruptHandler};
 use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::interrupt::typelevel;
 use embassy_stm32::time::Hertz;
+use embassy_sync::blocking_mutex::raw::NoopRawMutex;
+use embassy_sync::mutex::Mutex;
 use embedded_graphics::{
     mono_font::{ascii::FONT_6X10, MonoTextStyleBuilder},
     pixelcolor::BinaryColor,
@@ -235,8 +237,6 @@ async fn main(_spawner: Spawner) {
         env_sensor_init_succeeded = true;
     }
 
-    // Pressure sensor shares the same bus; keep it optional so a missing or
-    // unpopulated part does not stop the rest of the demo.
     let bmp280 = match bmp280_init(&mut i2c) {
         Ok(dev) => {
             debug!("bmp280 init succeeded at addr {:#x}", dev.addr());
@@ -263,6 +263,8 @@ async fn main(_spawner: Spawner) {
         Ok(()) => info!("Time set"),
         Err(e) => error!("Failed to set time: {:?}", e),
     }
+
+    let i2c: Mutex<NoopRawMutex, _> = Mutex::new(i2c);
 
     let mut encoder = init_encoder(EncoderInitConfig {
         encoder_clk_pin: p.PB7,
@@ -300,12 +302,16 @@ async fn main(_spawner: Spawner) {
 
     let clock_loop = async {
         loop {
-            match ds3231_read_time(&mut i2c) {
-                Ok(d) => {
-                    system_state.set_time(&d);
+            {
+                let mut bus = i2c.lock().await;
+                match ds3231_read_time(&mut bus) {
+                    Ok(d) => {
+                        system_state.set_time(&d);
+                    }
+                    Err(_) => system_state.set_flag(FLAG_CLOCK_READ_FAILED),
                 }
-                Err(_) => system_state.set_flag(FLAG_CLOCK_READ_FAILED),
             }
+            // drop mutex before sleep
             Timer::after_millis(900).await;
         }
     };
@@ -318,29 +324,31 @@ async fn main(_spawner: Spawner) {
         debug!("loop on readings");
         loop {
             debug!("read time");
-
-            match aht20_read(&mut i2c).await {
-                Ok((temp_c, humidity_pct)) => {
-                    info!("T= {} C, H= {} %", temp_c, humidity_pct);
-                    system_state.set_temp_c(temp_c);
-                    system_state.set_humidity(humidity_pct);
-                }
-                Err(e) => {
-                    system_state.set_flag(FLAG_HUMIDITY_READ_FAILED);
-                    error!("aht20 read failed: {}", e);
-                }
-            }
-
-            if let Some(dev) = &bmp280 {
-                match bmp280_read(&mut i2c, dev).await {
-                    Ok(pressure_pa) => system_state.set_pressure(pressure_pa),
+            {
+                let mut bus = i2c.lock().await;
+                match aht20_read(&mut bus).await {
+                    Ok((temp_c, humidity_pct)) => {
+                        info!("T= {} C, H= {} %", temp_c, humidity_pct);
+                        system_state.set_temp_c(temp_c);
+                        system_state.set_humidity(humidity_pct);
+                    }
                     Err(e) => {
-                        error!("bmp280 read failed: {}", e);
-                        system_state.set_flag(FLAG_PRESSURE_READ_FAILED);
+                        system_state.set_flag(FLAG_HUMIDITY_READ_FAILED);
+                        error!("aht20 read failed: {}", e);
+                    }
+                }
+
+                if let Some(dev) = &bmp280 {
+                    match bmp280_read(&mut bus, dev).await {
+                        Ok(pressure_pa) => system_state.set_pressure(pressure_pa),
+                        Err(e) => {
+                            error!("bmp280 read failed: {}", e);
+                            system_state.set_flag(FLAG_PRESSURE_READ_FAILED);
+                        }
                     }
                 }
             }
-
+            // drop bus before sleep
             Timer::after_millis(900).await;
         }
     };
