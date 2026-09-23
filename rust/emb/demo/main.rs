@@ -8,11 +8,11 @@
 //! - Encoder knob
 //! - Setting alarm in RTC
 //! - Fluent update of the screen on encoder
+//! - Storing settings in EEPROM
 //!
 //! # Missing essentials
 //! - Audio, any sound
 //! - Battery wake up
-//! - Storing settings in EEPROM
 //! - Wake-on-knob
 //!
 //! ## Missing extras
