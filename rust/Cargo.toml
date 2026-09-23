@@ -10,5 +10,6 @@ exclude = [
   "emb/examples/i2c_enumerate",
   "emb/examples/encoder",
   "emb/examples/complementary_timer",
+  "emb/examples/eeprom",
 ]
 resolver = "2"
