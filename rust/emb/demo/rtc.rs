@@ -1,5 +1,7 @@
 //! Most of this RTC low-level handling was vibe-coded.
 
+use core::ops;
+
 use cortex_m::peripheral::SCB;
 use defmt::*;
 use embassy_executor::Spawner;
@@ -10,6 +12,7 @@ use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::mode::Blocking;
 use embassy_stm32::pac;
 use embassy_stm32::time::Hertz;
+use ufmt::uDisplay;
 use {defmt_rtt as _, panic_probe as _};
 
 const DS3231_ADDR: u8 = 0x68;
@@ -36,6 +39,59 @@ impl Default for DateTime {
             hour: 0,
             minute: 0,
             second: 0,
+        }
+    }
+}
+
+impl Format for DateTime {
+    fn format(&self, fmt: Formatter) {
+        // Full path because the `defmt::*` glob import makes `write!` ambiguous with core's.
+        defmt::write!(
+            fmt,
+            "20{=u8:02}-{=u8:02}-{=u8:02} {=u8:02}:{=u8:02}:{=u8:02}",
+            self.year,
+            self.month,
+            self.day,
+            self.hour,
+            self.minute,
+            self.second
+        )
+    }
+}
+
+impl uDisplay for DateTime {
+    fn fmt<W>(&self, f: &mut ufmt::Formatter<'_, W>) -> Result<(), W::Error>
+    where
+        W: ufmt::uWrite + ?Sized,
+    {
+        write_2_digits(f, self.hour)?;
+        f.write_char(':')?;
+        write_2_digits(f, self.minute)?;
+        f.write_char(':')?;
+        write_2_digits(f, self.second)
+    }
+}
+
+// ufmt has no width/padding specifiers like `{:02}`, so pad by hand.
+fn write_2_digits<W>(f: &mut ufmt::Formatter<'_, W>, v: u8) -> Result<(), W::Error>
+where
+    W: ufmt::uWrite + ?Sized,
+{
+    f.write_char((b'0' + v / 10 % 10) as char)?;
+    f.write_char((b'0' + v % 10) as char)
+}
+
+impl DateTime {
+    pub fn add_seconds(self, seconds: i32) -> Self {
+        const DAY_S: i32 = 24 * 60 * 60;
+        let tot_s: i32 = self.second as i32 + 60 * self.minute as i32 + 60 * 60 * self.hour as i32;
+        let tot_s = tot_s.saturating_add(seconds).rem_euclid(DAY_S);
+
+        DateTime {
+            hour: (tot_s / 3600) as u8,
+            minute: (tot_s / 60 % 60) as u8,
+            second: (tot_s % 60) as u8,
+            ..self
         }
     }
 }

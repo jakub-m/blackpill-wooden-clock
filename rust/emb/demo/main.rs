@@ -296,6 +296,9 @@ async fn main(_spawner: Spawner) {
                 }
                 Either::Second(()) => {
                     info!("count reset = {}", count.get());
+                    let alert_time = system_state.get_time().add_seconds(count.get());
+                    info!("set timer = {}", alert_time);
+
                     count.set(0);
                 }
             }
@@ -407,8 +410,7 @@ async fn main(_spawner: Spawner) {
             {
                 string_buf.clear();
                 let time = system_state.get_time();
-                if let Ok(_) = uwrite!(string_buf, "{}:{}:{}", time.hour, time.minute, time.second,)
-                {
+                if let Ok(_) = uwrite!(string_buf, "{}", time) {
                     Text::with_baseline(
                         &string_buf,
                         Point::new(0, 16 * 2),
@@ -439,7 +441,6 @@ async fn main(_spawner: Spawner) {
     };
 
     join4(sensor_loop, encoder_loop, clock_loop, display_loop).await;
-
     //let mut led = Output::new(p.PC13, Level::High, Speed::Low);
     //loop {
     //    Timer::after_millis(500).await;
