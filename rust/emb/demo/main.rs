@@ -93,6 +93,7 @@ struct SystemState {
     time: Cell<DateTime>,
     flags: Cell<uflag>,
     dirty: Cell<bool>,
+    alarm_enabled: Cell<bool>,
 }
 
 impl Default for SystemState {
@@ -103,7 +104,8 @@ impl Default for SystemState {
             temp_c: Default::default(),
             time: Default::default(),
             flags: Default::default(),
-            dirty: Default::default(),
+            dirty: Cell::new(false),
+            alarm_enabled: Cell::new(false),
         }
     }
 }
@@ -112,12 +114,11 @@ impl SystemState {
     fn set_dirty(&self) {
         self.dirty.set(true)
     }
+    /// Set dirty flag to false and return the value before the reset.
     fn reset_dirty(&self) -> bool {
-        let c = self.dirty.get();
-        if c {
-            self.dirty.set(false)
-        }
-        c
+        let prev_dirty = self.dirty.get();
+        self.dirty.set(false);
+        prev_dirty
     }
     fn set_temp_c(&self, v: f32) {
         let c = self.temp_c.get();
@@ -295,6 +296,7 @@ async fn main(_spawner: Spawner) {
                 }
                 Either::Second(()) => {
                     info!("count reset = {}", count.get());
+                    count.set(0);
                 }
             }
         }
@@ -355,59 +357,85 @@ async fn main(_spawner: Spawner) {
 
     let display_loop = async {
         loop {
-            Timer::after_millis(250).await;
             let is_dirty = system_state.reset_dirty();
             if !is_dirty {
+                Timer::after_millis(100).await; // refresh frequency
                 continue;
             }
-            // TODO print all the state only when dirty
+            // Tight loop when dirty.
+            let mut string_buf = String::<30>::new();
+            display.clear();
 
-            // let mut string_buf = String::<30>::new();
-            // string_buf.clear();
-            // display.clear();
-            // if let Ok(_) = uwrite!(string_buf, "count={}", count.get()) {
-            //    Text::with_baseline(
-            //        &string_buf,
-            //        Point::new(0, 16 * 3),
-            //        text_style,
-            //        Baseline::Top,
-            //    )
-            //    .draw(&mut display)
-            //    .unwrap();
-            //}
-            //string_buf.clear();
-            //let _ = uwrite!(
-            //    string_buf,
-            //    "T= {} C H= {}%",
-            //    ufloat::Uf32(temp_c, 1),
-            //    ufloat::Uf32(humidity_pct, 1)
-            //);
-            //Text::with_baseline(
-            //    &string_buf,
-            //    Point::new(0, 16 * 1),
-            //    text_style,
-            //    Baseline::Top,
-            //)
-            //.draw(&mut display)
-            //.unwrap();
-            //info!("P= {} Pa", pressure_pa);
-            //string_buf.clear();
-            //let _ = uwrite!(
-            //    string_buf,
-            //    "P= {} hPa",
-            //    ufloat::Uf32(pressure_pa / 100.0, 1)
-            //);
-            //Text::with_baseline(
-            //    &string_buf,
-            //    Point::new(0, 16 * 0),
-            //    text_style,
-            //    Baseline::Top,
-            //)
-            //.draw(&mut display)
-            //.unwrap();
-            // display.flush().unwrap();
+            {
+                let pressure_pa = system_state.get_pressure();
+                string_buf.clear();
+                if let Ok(_) = uwrite!(
+                    string_buf,
+                    "P= {} hPa",
+                    ufloat::Uf32(pressure_pa / 100.0, 1)
+                ) {
+                    Text::with_baseline(
+                        &string_buf,
+                        Point::new(0, 16 * 0),
+                        text_style,
+                        Baseline::Top,
+                    )
+                    .draw(&mut display)
+                    .unwrap();
+                }
+            }
+            {
+                let temp_c = system_state.get_temp_c();
+                let humidity_pct = system_state.get_humidity();
+                string_buf.clear();
+                if let Ok(_) = uwrite!(
+                    string_buf,
+                    "T= {} C H= {}%",
+                    ufloat::Uf32(temp_c, 1),
+                    ufloat::Uf32(humidity_pct, 1)
+                ) {
+                    Text::with_baseline(
+                        &string_buf,
+                        Point::new(0, 16 * 1),
+                        text_style,
+                        Baseline::Top,
+                    )
+                    .draw(&mut display)
+                    .unwrap();
+                }
+            }
+            {
+                string_buf.clear();
+                let time = system_state.get_time();
+                if let Ok(_) = uwrite!(string_buf, "{}:{}:{}", time.hour, time.minute, time.second,)
+                {
+                    Text::with_baseline(
+                        &string_buf,
+                        Point::new(0, 16 * 2),
+                        text_style,
+                        Baseline::Top,
+                    )
+                    .draw(&mut display)
+                    .unwrap();
+                }
+                //info!("P= {} Pa", pressure_pa);
+            }
+            {
+                string_buf.clear();
+                if let Ok(_) = uwrite!(string_buf, "count={}", count.get()) {
+                    Text::with_baseline(
+                        &string_buf,
+                        Point::new(0, 16 * 3),
+                        text_style,
+                        Baseline::Top,
+                    )
+                    .draw(&mut display)
+                    .unwrap();
+                }
+                //info!("P= {} Pa", pressure_pa);
+            }
+            display.flush().unwrap();
         }
-        Timer::after_millis(900).await;
     };
 
     join4(sensor_loop, encoder_loop, clock_loop, display_loop).await;
