@@ -17,6 +17,7 @@ fn known_device(addr: u8) -> &'static str {
         0x3C | 0x3D => "SSD1306 OLED",
         0x50..=0x57 => "AT24C32 EEPROM",
         0x68 => "DS3231 RTC",
+        0x76 | 0x77 => "BMP280",
         _ => "unknown",
     }
 }

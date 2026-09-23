@@ -80,9 +80,13 @@ async fn main(_spawner: Spawner) {
     // Blue Pill onboard LED on PC13 is active-low: drive LOW to light it.
     let mut led = Output::new(p.PC13, Level::High, Speed::Low);
 
+    // PA2 LOW powers the sensor/RTC module, same as in the demo.
+    let _module_power = Output::new(p.PA2, Level::Low, Speed::Low);
+
+    // Same bus as the demo: PB6/PB7 are taken by the encoder there.
     let mut i2c_config = I2cConfig::default();
     i2c_config.frequency = Hertz(100_000);
-    let mut i2c = I2c::new_blocking(p.I2C1, p.PB6, p.PB7, i2c_config);
+    let mut i2c = I2c::new_blocking(p.I2C2, p.PB10, p.PB11, i2c_config);
 
     // A persistent boot counter at address 0 shows that data survives power
     // cycles. A blank EEPROM reads 0xFF, so treat that as "never booted".
