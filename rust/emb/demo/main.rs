@@ -6,27 +6,34 @@
 //! - Setting RTC
 //! - Temperature
 //! - Encoder knob
+//! - Setting alarm in RTC
+//! - Fluent update of the screen on encoder
 //!
 //! # Missing essentials
-//! - Setting alarm in RTC
 //! - Audio, any sound
 //! - Battery wake up
 //! - Storing settings in EEPROM
 //! - Wake-on-knob
 //!
 //! ## Missing extras
-//! - Composable code
-//! - Fluent update of the screen on encoder
+//! clock:
+//! - Sleep, wake up on alarm (this is done in rtc.rs)
+//! ux:
 //! - Navigable menu
+//! - Display brightness control
+//! power:
 //! - Battery estimate
 //! - Battery level measurement
 //! - Battery unplug detection
-//! - Volume control
-//! - Display brightness control
 //! - Dynamic power on and off of the peripherals
 //! - Power on self test
-//! - Display log
+//! audio:
+//! - Volume control
+//! eprom:
+//! - Store settings
 //! - Register temp, humid, pressure, over time
+//! other:
+//! - Display log
 //! - DMA for SPI (display) and I2C (env. sensor)
 
 #![no_std]
@@ -39,9 +46,11 @@ use defmt::*;
 use defmt_rtt as _;
 use embassy_executor::Spawner;
 use embassy_futures::join::join4;
+use embassy_futures::join::join5;
 use embassy_futures::select::{select, Either};
 use embassy_stm32::bind_interrupts;
 use embassy_stm32::exti::{ExtiInput, InterruptHandler};
+use embassy_stm32::gpio::Pull;
 use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::interrupt::typelevel;
 use embassy_stm32::time::Hertz;
@@ -75,6 +84,8 @@ use rtc::*;
 bind_interrupts!(struct Irqs {
     // This is needed for RTC.
     EXTI0 => InterruptHandler<typelevel::EXTI0>;
+    // This is needed for the alert.
+    EXTI1 => InterruptHandler<typelevel::EXTI1>;
     // This is needed for encoder.
     // CLK is on PB7 (EXTI line 7) and the reset button on PB5 (EXTI line 5). On
     // STM32F1 lines 5..=9 are multiplexed onto the single EXTI9_5 NVIC vector, so
@@ -93,7 +104,14 @@ struct SystemState {
     time: Cell<DateTime>,
     flags: Cell<uflag>,
     dirty: Cell<bool>,
-    alarm_enabled: Cell<bool>,
+    alarm_state: Cell<AlarmState>,
+}
+
+#[derive(Clone, Copy)]
+enum AlarmState {
+    Disarmed,
+    Armed,
+    Fired,
 }
 
 impl Default for SystemState {
@@ -105,7 +123,7 @@ impl Default for SystemState {
             time: Default::default(),
             flags: Default::default(),
             dirty: Cell::new(false),
-            alarm_enabled: Cell::new(false),
+            alarm_state: Cell::new(AlarmState::Disarmed),
         }
     }
 }
@@ -171,6 +189,13 @@ impl SystemState {
     fn check_flag(&self, v: uflag) -> bool {
         let flags = self.flags.get();
         flags & v > 0
+    }
+    fn set_alarm_state(&self, v: AlarmState) {
+        self.set_dirty();
+        self.alarm_state.set(v);
+    }
+    fn get_alarm_state(&self) -> AlarmState {
+        self.alarm_state.get()
     }
 }
 
@@ -287,6 +312,7 @@ async fn main(_spawner: Spawner) {
             .await
             {
                 Either::First(()) => {
+                    system_state.set_dirty();
                     if encoder.dt_pin.is_high() {
                         count.set(count.get() + 1);
                     } else {
@@ -295,11 +321,29 @@ async fn main(_spawner: Spawner) {
                     info!("count = {}", count.get());
                 }
                 Either::Second(()) => {
+                    system_state.set_dirty();
                     info!("count reset = {}", count.get());
-                    let alert_time = system_state.get_time().add_seconds(count.get());
-                    info!("set timer = {}", alert_time);
-
+                    let alarm = system_state.get_time().add_seconds(count.get());
+                    info!("set alarm = {}", alarm);
                     count.set(0);
+
+                    {
+                        let mut bus = i2c.lock().await;
+                        if let Err(e) =
+                            ds3231_set_alarm1_hms(&mut bus, alarm.hour, alarm.minute, alarm.second)
+                        {
+                            system_state.set_alarm_state(AlarmState::Disarmed);
+                            error!("Failed to set alarm: {:?}", e);
+                        } else {
+                            if let Err(e) = ds3231_enable_alarm1(&mut bus) {
+                                system_state.set_alarm_state(AlarmState::Disarmed);
+                                error!("Failed to enable alarm: {:?}", e);
+                            } else {
+                                system_state.set_alarm_state(AlarmState::Armed);
+                                info!("Alarm set and enabled")
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -358,6 +402,21 @@ async fn main(_spawner: Spawner) {
         }
     };
 
+    // DS3231 INT/SQW is open-drain — pull-up keeps the line high until the
+    // alarm asserts it low. Use EXTI so the falling edge can wake STOP mode.
+    let mut int_pin = ExtiInput::new(p.PA1, p.EXTI1, Pull::Up, Irqs);
+    let alarm_loop = async {
+        loop {
+            if let AlarmState::Armed = system_state.get_alarm_state() {
+                int_pin.wait_for_low().await;
+                info!("alarm loop woken up!");
+                system_state.set_alarm_state(AlarmState::Fired);
+            } else {
+                Timer::after_millis(1000).await;
+            }
+        }
+    };
+
     let display_loop = async {
         loop {
             let is_dirty = system_state.reset_dirty();
@@ -410,7 +469,12 @@ async fn main(_spawner: Spawner) {
             {
                 string_buf.clear();
                 let time = system_state.get_time();
-                if let Ok(_) = uwrite!(string_buf, "{}", time) {
+                let alarm_str = match system_state.get_alarm_state() {
+                    AlarmState::Disarmed => "",
+                    AlarmState::Armed => "a",
+                    AlarmState::Fired => "AAA",
+                };
+                if let Ok(_) = uwrite!(string_buf, "{} {}", time, alarm_str) {
                     Text::with_baseline(
                         &string_buf,
                         Point::new(0, 16 * 2),
@@ -440,7 +504,14 @@ async fn main(_spawner: Spawner) {
         }
     };
 
-    join4(sensor_loop, encoder_loop, clock_loop, display_loop).await;
+    join5(
+        sensor_loop,
+        encoder_loop,
+        clock_loop,
+        alarm_loop,
+        display_loop,
+    )
+    .await;
     //let mut led = Output::new(p.PC13, Level::High, Speed::Low);
     //loop {
     //    Timer::after_millis(500).await;
