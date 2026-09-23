@@ -6,9 +6,9 @@ external power supply.
 
 - You can supply external voltage to `EN_BAT` jumper (pin close to C3).
 
-- To program, connect external 3.3V to the board, after the regulator (to the
-jumper). If you connect higher voltage and the regulator, ST-Link will struggle
-and will fail to program.
+- To program, connect external 3.3V to the board, after the regulator (EN_BAT,
+pin closer to C3). If you connect higher voltage and the regulator, ST-Link
+will struggle and will fail to program.
 
 - When running the programming, you might need to press reset on board.
 
