@@ -4,6 +4,7 @@ members = [
 ]
 exclude = [
   "emb/demo",
+  "emb/examples/beep",
   "emb/examples/blinky",
   "emb/examples/oled",
   "emb/examples/rtc",
