@@ -4,7 +4,6 @@ members = [
 ]
 exclude = [
   "emb/demo",
-  "emb/examples/beep",
   "emb/examples/blinky",
   "emb/examples/oled",
   "emb/examples/rtc",
@@ -12,5 +11,6 @@ exclude = [
   "emb/examples/encoder",
   "emb/examples/complementary_timer",
   "emb/examples/eeprom",
+  "emb/examples/pwn_sine",
 ]
 resolver = "2"

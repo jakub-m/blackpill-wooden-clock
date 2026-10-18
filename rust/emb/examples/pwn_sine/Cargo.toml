@@ -1,10 +1,10 @@
 [package]
-name = "beep"
+name = "pwn_sine"
 version = "0.1.0"
 edition = "2021"
 
 [[bin]]
-name = "beep"
+name = "pwn_sine"
 path = "main.rs"
 
 [dependencies]
