@@ -127,9 +127,39 @@ async fn main(_spawner: Spawner) {
     // Safety: SAMPLES is 'static and CCR3 is a valid 16-bit register. The
     // transfer lives until the end of main, which never returns.
     let _transfer = unsafe {
-        dma_ch.write(request, &SAMPLES, pac::TIM1.ccr(Channel::Ch3.index()).as_ptr() as *mut u16, options)
+        dma_ch.write(
+            request,
+            &SAMPLES,
+            pac::TIM1.ccr(Channel::Ch3.index()).as_ptr() as *mut u16,
+            options,
+        )
     };
     pac::TIM1.dier().modify(|w| w.set_ude(true));
+
+    // Turn the output off and on again, e.g. to mute it.
+    //
+    // The DMA channel itself stays enabled: it only moves when TIM1 asks, so
+    // gating the requests pauses it and keeps its position in SAMPLES.
+    // Disabling the channel (EN) instead would lose that position.
+    {
+        // Off. MOE first, so the pins go to their idle levels at once and do
+        // not freeze in the middle of a pulse when the counter stops.
+        pwm.set_master_output_enable(false);
+        pac::TIM1.cr1().modify(|w| w.set_cen(false));
+        // With the counter stopped there are no update events anyway. Clear
+        // UDE too, so a software update (EGR.UG) cannot move the DMA either.
+        pac::TIM1.dier().modify(|w| w.set_ude(false));
+        info!("output off");
+
+        Timer::after_millis(500).await;
+
+        // On, in reverse order: the DMA must listen before the counter runs,
+        // and the pins come back only when the waveform is running again.
+        pac::TIM1.dier().modify(|w| w.set_ude(true));
+        pac::TIM1.cr1().modify(|w| w.set_cen(true));
+        pwm.set_master_output_enable(true);
+        info!("output on");
+    }
 
     // Dropping the transfer would stop the DMA, so keep main alive.
     loop {
