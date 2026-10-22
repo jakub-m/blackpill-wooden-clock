@@ -2,8 +2,8 @@
 //! compare register.
 //!
 //! For now the DMA part is commented out: TIM1 runs a plain complementary PWM
-//! that changes state every [HALF_PERIOD_MS], slow enough to see on a LED or a
-//! slow probe.
+//! where each output is enabled for [ACTIVE_US], with [DEAD_TIME_US] between
+//! them.
 //!
 //! Each sample in `SAMPLES` is the number of CPU cycles the output stays high
 //! (1) in one PWM period. For the rest of the period the output is low (0).
@@ -38,7 +38,7 @@ use {defmt_rtt as _, panic_probe as _};
 //     DMA1_CHANNEL5 => dma::InterruptHandler<peripherals::DMA1_CH5>;
 // });
 //
-// const CPU_HZ: u32 = 72_000_000;
+// const CPU_HZ: u32 = 72_000_000; (now defined below)
 //
 // /// Length of one PWM period (one sample slot) in CPU cycles. It must be
 // /// larger than the longest sample, else the output never goes low. It must
@@ -64,16 +64,29 @@ use {defmt_rtt as _, panic_probe as _};
 //     s
 // };
 
-/// Gap between CH3 and CH3N edges, so a bridge driven by them never has both
-/// sides on at once. Values below 128 are counted in ticks of the timer's
-/// input clock before the prescaler, that is in CPU cycles.
-///
-/// 1 µs at 72 MHz: long enough for the transistor to turn off, plus the
-/// delay of its gate driver.
-const DEAD_TIME_CYCLES: u16 = 72;
+const CPU_HZ: u32 = 72_000_000;
+const CYCLES_PER_US: u32 = CPU_HZ / 1_000_000;
 
-/// Time each output stays in one state. A full PWM period is twice this.
-const HALF_PERIOD_MS: u32 = 10;
+/// Gap between CH3 and CH3N, so a bridge driven by them never has both
+/// transistors enabled at once. Long enough for the transistor to turn off,
+/// plus the delay of its gate driver.
+const DEAD_TIME_US: u32 = 1;
+
+/// Time each output stays enabled in one period.
+const ACTIVE_US: u32 = 2;
+
+/// set_dead_time() counts ticks of the timer's input clock before the
+/// prescaler, that is CPU cycles. Values below 128 are written exactly.
+const DEAD_TIME_CYCLES: u16 = (DEAD_TIME_US * CYCLES_PER_US) as u16;
+
+/// Dead time comes out of each half: the output that turns on waits for it.
+/// So each half is the active time plus the dead time, and CCR3 sits at the
+/// end of the first half.
+///
+/// Period: CH3 dead (1 µs) | CH3 enabled (2 µs) | CH3N dead (1 µs) | CH3N
+/// enabled (2 µs) = 6 µs = 432 cycles, which fits into ARR with no prescaler.
+const HALF_PERIOD_CYCLES: u32 = (ACTIVE_US + DEAD_TIME_US) * CYCLES_PER_US;
+const PERIOD_CYCLES: u32 = 2 * HALF_PERIOD_CYCLES;
 
 /// Clock the STM32F103 at its 72 MHz maximum off the 8 MHz HSE crystal.
 ///
@@ -127,7 +140,7 @@ async fn main(_spawner: Spawner) {
         Some(ch3n),
         None,
         None,
-        hz(1000 / (2 * HALF_PERIOD_MS)),
+        hz(CPU_HZ / PERIOD_CYCLES),
         CountingMode::EdgeAlignedUp,
     );
 
@@ -148,16 +161,17 @@ async fn main(_spawner: Spawner) {
     pwm.set_off_state_selection_idle(Ossi::IDLE_LEVEL);
     pwm.set_output_idle_state(&[Channel::Ch3], IdlePolarity::OisActive);
 
-    // A 20 ms period does not fit into 16-bit ARR at 72 MHz, so embassy also
-    // sets the prescaler (PSC). One timer tick is then PSC + 1 CPU cycles.
+    // The timing above assumes one timer tick is one CPU cycle, so check that
+    // embassy chose PSC = 0 and ARR = PERIOD_CYCLES - 1.
     let max = pwm.get_max_duty();
     info!(
         "ARR {}, PSC {}",
         pac::TIM1.arr().read().arr(),
         pac::TIM1.psc().read()
     );
+    defmt::assert!(max == PERIOD_CYCLES);
 
-    pwm.set_duty(Channel::Ch3, max / 2);
+    pwm.set_duty(Channel::Ch3, HALF_PERIOD_CYCLES);
     pwm.enable(Channel::Ch3);
 
     // // ComplementaryPwm has no ring-buffer helper (only SimplePwm has one), so
