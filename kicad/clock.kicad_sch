@@ -10459,10 +10459,9 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced yes)
 		(uuid "949a4820-fe8d-45b7-81ae-36303bac5808")
 		(property "Reference" "L2"
-			(at 242.57 88.9 90)
+			(at 249.174 89.408 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10472,7 +10471,7 @@
 			)
 		)
 		(property "Value" "330u/0.8A"
-			(at 242.57 91.44 90)
+			(at 244.348 91.694 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -13989,7 +13988,6 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced yes)
 		(uuid "ffb39265-3c86-43e5-babd-09437609ce95")
 		(property "Reference" "Q8"
 			(at 234.95 86.3599 0)
@@ -14003,7 +14001,7 @@
 			)
 		)
 		(property "Value" "AO3401A"
-			(at 234.95 88.8999 0)
+			(at 235.458 88.646 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
