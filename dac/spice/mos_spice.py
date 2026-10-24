@@ -1,3 +1,6 @@
+# Notes
+# - Dead time keeps nmos disabled. Investigate, and fix.
+
 import matplotlib.pyplot as plt
 from PySpice.Spice.NgSpice.Shared import NgSpiceShared
 
@@ -183,8 +186,13 @@ PWM_RUN_S = 1e-3
 
 circuit = Circuit("PMOS PWM Simulation")
 
-circuit.model(name="PMOS", modele_type="PMOS")
-circuit.model(name="NMOS", modele_type="NMOS")
+# Level-1 models tuned to the datasheet threshold and on-resistance at 3.3 V
+# gate drive: Rds(on) ~ 1 / (KP * (|Vgs| - |VTO|)) with the default W = L.
+# The ngspice defaults (KP = 2e-5) give ~15 kΩ and almost no speaker current.
+# AO3401A: VTO ~ -0.9 V, Rds(on) ~ 70 mΩ at Vgs = -3.3 V.
+circuit.model(name="PMOS", modele_type="PMOS", VTO=-0.9, KP=6)
+# AO3400A: VTO ~ 1.05 V, Rds(on) ~ 40 mΩ at Vgs = 3.3 V.
+circuit.model(name="NMOS", modele_type="NMOS", VTO=1.05, KP=11)
 
 
 VCC = 3.3
@@ -323,11 +331,10 @@ speaker = aud_pos - aud_neg
 
 plt.figure(figsize=(12, 6))
 
-plt.plot(time, gate_pmos, label="Gate PMOS")
-plt.plot(time, gate_nmos, label="Gate NMOS")
+# plt.plot(time, gate_pmos, label="Gate PMOS")
+# plt.plot(time, gate_nmos, label="Gate NMOS")
 # plt.plot(time, mos_drains, label="MOS drains")
-# plt.plot(time, vcc, label="VCC")
-# plt.plot(time, speaker, label="Speaker voltage (aud_pos - aud_neg)")
+plt.plot(time, speaker, label="Speaker voltage (aud_pos - aud_neg)")
 
 plt.xlabel("Time (µs)")
 plt.ylabel("Voltage (V)")
