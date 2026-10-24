@@ -1,0 +1,2 @@
+sim:
+  python ./mos_spice.py
