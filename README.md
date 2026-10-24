@@ -12,9 +12,17 @@ will struggle and will fail to program.
 
 - When running the programming, you might need to press reset on board.
 
-## Lessons to consider next time
+## Lessons and learnings
 
-- Add extra lab pins for measurements. Especially, add extra VCC and GND pins after the regulator.
+- Add extra lab pins for measurements. Especially, add extra VCC and GND pins
+after the regulator.
+
+- Double check MOS body diode, to ensure the MOS is placed correctly.
+
+- DMA and PWM didn't work well. I tried to use DMA to update PWM duty, but the
+output was miserable. The long stretches of no change, then bursts of changes.
+No idea why was that. Using clock interruptions and CPU to change PWM cycle
+worked far better.
 
 ## AI use
 

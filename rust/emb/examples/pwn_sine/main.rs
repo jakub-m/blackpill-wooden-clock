@@ -1,25 +1,30 @@
-//! Complementary PWM on TIM1 CH3 (PA10) / CH3N (PB15), with DMA feeding the
-//! compare register, so the pulse width changes every period without CPU
-//! work.
+//! Play a [SINE_HZ] sine on TIM1 CH3 (PA10) / CH3N (PB15) as a 1-bit
+//! sigma-delta stream, with the CPU feeding the compare register.
 //!
-//! PA10 is active low, PB15 is active high. There is [DEAD_TIME_US] between
-//! them.
+//! PA10 is active low and connects the speaker to VCC. PB15 is active high and
+//! connects it to GND. There is [DEAD_TIME_US] between them.
 //!
-//! The PA10 pulse width steps through 1, 2, 3, ..., 10 µs, one width per PWM
-//! period, and then starts again. The period is fixed, so PB15 gets the rest
-//! of the period minus the two dead times.
+//! Each PWM period is one sigma-delta bit: "1" keeps CH3 enabled for the whole
+//! period, "0" keeps CH3N enabled. Consecutive equal bits give no edges, so
+//! the dead time is only inserted when the bit changes. The external LC filter
+//! turns the bit stream into the sine.
 //!
-//! On each update event (start of a PWM period) the TIM1_UP DMA request copies
-//! the next sample into CCR3. The DMA runs in circular mode, so it loops over
-//! `SAMPLES` forever. CCR3 is preloaded, so the new value takes effect at the
-//! start of the next period and pulses are never cut in the middle.
+//! On each update event (start of a PWM period) the TIM1_UP interrupt copies
+//! the next sample from `SAMPLES` into CCR3 and wraps at the end of the table.
+//! CCR3 is preloaded, so the new value takes effect at the start of the next
+//! period and pulses are never cut in the middle. The interrupt only has to
+//! finish within one period (10 µs = 720 cycles), so its latency does not
+//! show on the output.
 
 #![no_std]
 #![no_main]
 
+use core::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+
 use defmt::*;
 use embassy_executor::Spawner;
 use embassy_stm32::gpio::{Level, Output, OutputType, Speed};
+use embassy_stm32::interrupt::{self, InterruptExt, Priority};
 use embassy_stm32::pac;
 use embassy_stm32::rcc::*;
 use embassy_stm32::time::{hz, mhz};
@@ -29,14 +34,35 @@ use embassy_stm32::timer::complementary_pwm::{
 use embassy_stm32::timer::low_level::{CountingMode, OutputPolarity};
 use embassy_stm32::timer::simple_pwm::PwmPin;
 use embassy_stm32::timer::Channel;
-use embassy_stm32::timer::UpDma;
-use embassy_stm32::{bind_interrupts, dma, peripherals};
-use embassy_time::{Duration, Instant, Timer};
+use embassy_time::Timer;
 use {defmt_rtt as _, panic_probe as _};
 
-bind_interrupts!(struct Irqs {
-    DMA1_CHANNEL5 => dma::InterruptHandler<peripherals::DMA1_CH5>;
-});
+/// Index of the sample the next TIM1_UP interrupt writes to CCR3.
+static NEXT_SAMPLE: AtomicUsize = AtomicUsize::new(0);
+
+/// Number of TIM1_UP interrupts, so main can check that none is missed.
+static UPDATE_COUNT: AtomicU32 = AtomicU32::new(0);
+
+#[embassy_stm32::pac::interrupt]
+fn TIM1_UP() {
+    // UIF must be cleared, or the interrupt fires again at once. SR bits are
+    // "write 0 to clear", so the read-modify-write could also clear a CCx
+    // flag that sets in between; no CCx flag is used here.
+    pac::TIM1.sr().modify(|w| w.set_uif(false));
+
+    // Single core and this is the only writer, so load/store is enough. The
+    // atomics are only there to share the statics safely with main.
+    let i = NEXT_SAMPLE.load(Ordering::Relaxed);
+    pac::TIM1
+        .ccr(Channel::Ch3.index())
+        .write(|w| w.set_ccr(SAMPLES[i]));
+    NEXT_SAMPLE.store(
+        if i + 1 == N_SAMPLES { 0 } else { i + 1 },
+        Ordering::Relaxed,
+    );
+
+    UPDATE_COUNT.store(UPDATE_COUNT.load(Ordering::Relaxed) + 1, Ordering::Relaxed);
+}
 
 const CPU_HZ: u32 = 72_000_000;
 const CYCLES_PER_US: u32 = CPU_HZ / 1_000_000;
@@ -49,30 +75,68 @@ const DEAD_TIME_US: u32 = 2;
 /// DTG "64 + n, step 2" range, which still gives 144 exactly.
 const DEAD_TIME_CYCLES: u16 = (DEAD_TIME_US * CYCLES_PER_US) as u16;
 
-const N_SAMPLES: usize = 4;
-const MAX_WIDTH_US: u32 = 10 as u32;
+const SINE_HZ: u32 = 1_000;
 
-/// The period must hold the widest CH3 pulse, both dead times and a CH3N
-/// pulse. Same split as before: two halves of max width plus dead time.
-/// 24 µs = 1728 cycles, fits into ARR with no prescaler.
-const PERIOD_CYCLES: u32 = 2 * (MAX_WIDTH_US + DEAD_TIME_US) * CYCLES_PER_US;
+/// Length of one sigma-delta bit. Shorter bits push the quantization noise
+/// higher, away from the audio band, but each bit change costs a dead time
+/// where neither transistor conducts: at 10 µs that is up to 20% of a bit.
+const PERIOD_US: u32 = 10;
+const PERIOD_CYCLES: u32 = PERIOD_US * CYCLES_PER_US;
 
-/// CCR3 for CH3 pulse widths of 1, 2, ..., 10 µs.
+/// Bits per sine period: 100 kHz / 1 kHz = 100. The table holds exactly one
+/// sine period, so it must divide evenly, or the loop would jump in phase.
+const N_SAMPLES: usize = (1_000_000 / (PERIOD_US * SINE_HZ)) as usize;
+const _: () = core::assert!(1_000_000 % (PERIOD_US * SINE_HZ) == 0);
+
+/// Peak of the sine relative to full scale (100% VCC .. 100% GND). Below 1.0
+/// so the modulator still toggles at the peaks instead of saturating.
+const AMPLITUDE: f64 = 0.9;
+
+/// In PWM mode 1, OCref is high while CNT < CCR3. CCR3 > ARR keeps it high
+/// for the whole period (CH3 on), CCR3 = 0 keeps it low (CH3N on).
+const BIT_HIGH: u16 = PERIOD_CYCLES as u16;
+const BIT_LOW: u16 = 0;
+
+/// sin() is not a const fn, so use a Taylor series. The argument stays in
+/// [-π, π), where 12 terms give an error far below one sigma-delta bit.
+const fn sin(x: f64) -> f64 {
+    let x2 = x * x;
+    let mut term = x;
+    let mut sum = x;
+    let mut n = 1;
+    while n < 12 {
+        term = -term * x2 / ((2 * n) * (2 * n + 1)) as f64;
+        sum += term;
+        n += 1;
+    }
+    sum
+}
+
+/// One sine period as a first-order sigma-delta bit stream, in CCR3 values.
 ///
-/// Dead time delays the rising edge of CH3 (the start of its enabled time),
-/// so it is added to each value to keep the visible pulse at the intended
-/// width. CH3N is enabled for `PERIOD_CYCLES - value - DEAD_TIME_CYCLES`,
-/// which must stay above zero.
+/// The modulator first runs a few sine periods without recording, so the
+/// stored period starts from a settled integrator. Then the state at the end
+/// of the table is close to the state at its start and the DMA loop joins
+/// without a click.
 static SAMPLES: [u16; N_SAMPLES] = {
-    let mut s = [0u16; N_SAMPLES];
-    // set width in us
-    s = [1, 5, 1, 10];
-    let mut i = 0;
-    while i < N_SAMPLES {
-        // translate the samples from us to cycles
-        s[i] = ((s[i] as u32) * CYCLES_PER_US) as u16 + DEAD_TIME_CYCLES;
-        core::assert!(((s[i] + DEAD_TIME_CYCLES) as u32) < PERIOD_CYCLES);
-        i += 1;
+    const WARMUP_PERIODS: usize = 8;
+    let mut s = [BIT_LOW; N_SAMPLES];
+    let mut integrator = 0.0f64;
+    let mut k = 0;
+    while k < (WARMUP_PERIODS + 1) * N_SAMPLES {
+        let i = k % N_SAMPLES;
+        // Phase runs over [-π, π) to stay in the range of sin(). The start
+        // phase of a looping tone does not matter.
+        let pi = core::f64::consts::PI;
+        let phase = 2.0 * pi * i as f64 / N_SAMPLES as f64 - pi;
+        let target = AMPLITUDE * sin(phase);
+        let v = integrator + target;
+        let bit = v >= 0.0;
+        integrator = v - if bit { 1.0 } else { -1.0 };
+        if k >= WARMUP_PERIODS * N_SAMPLES {
+            s[i] = if bit { BIT_HIGH } else { BIT_LOW };
+        }
+        k += 1;
     }
     s
 };
@@ -102,7 +166,7 @@ fn max_clock_config() -> embassy_stm32::Config {
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
     let peri = embassy_stm32::init(max_clock_config());
-    info!("pwn_sine: TIM1 CH3 (PA10) / CH3N (PB15), DMA1_CH5 on TIM1_UP");
+    info!("pwn_sine: TIM1 CH3 (PA10) / CH3N (PB15), CCR3 from TIM1_UP interrupt");
     for (i, s) in SAMPLES.iter().enumerate() {
         info!("sample {} {}", i, s);
     }
@@ -164,66 +228,36 @@ async fn main(_spawner: Spawner) {
     );
     defmt::assert!(max == PERIOD_CYCLES);
 
-    // The first period runs before the first DMA request, so start it with a
-    // valid sample too.
+    // The first period runs before the first interrupt, so start it with a
+    // valid sample. The interrupt then continues from SAMPLES[1].
     pwm.set_duty(Channel::Ch3, SAMPLES[0] as u32);
+    NEXT_SAMPLE.store(1, Ordering::Relaxed);
 
-    // ComplementaryPwm::waveform() is one-shot, so set up the circular
-    // transfer to CCR3 directly. In circular mode the DMA restarts from the
-    // first sample in hardware, with no gap between loops. TIM1_UP is
-    // hard-wired to DMA1 channel 5 on the F103.
-    let request = peri.DMA1_CH5.request();
-    let mut dma_ch = dma::Channel::new(peri.DMA1_CH5, Irqs);
-    let mut options = dma::TransferOptions::default();
-    options.circular = true;
-    // The transfer never ends, so a complete interrupt would only fire once
-    // per loop and wake nobody.
-    options.complete_transfer_ir = false;
-    // Safety: SAMPLES is 'static and CCR3 is a valid 16-bit register. The
-    // transfer lives until the end of main, which never returns.
-    let _transfer = unsafe {
-        dma_ch.write(
-            request,
-            &SAMPLES,
-            pac::TIM1.ccr(Channel::Ch3.index()).as_ptr() as *mut u16,
-            options,
-        )
-    };
-    pac::TIM1.dier().modify(|w| w.set_ude(true));
+    // Highest priority, above the embassy time driver (TIM2), so a time
+    // driver interrupt cannot delay the CCR3 write past the 10 µs period.
+    // Clear UIF first: the update event that embassy generated in
+    // ComplementaryPwm::new() left it set.
+    pac::TIM1.sr().modify(|w| w.set_uif(false));
+    pac::TIM1.dier().modify(|w| w.set_uie(true));
+    interrupt::TIM1_UP.set_priority(Priority::P0);
+    // Safety: the TIM1_UP handler above only touches TIM1 registers and
+    // the atomics, so enabling it cannot break embassy's state.
+    unsafe { interrupt::TIM1_UP.enable() };
 
     pwm.enable(Channel::Ch3);
     info!("output on");
 
-    // Dropping the transfer would stop the DMA, so keep main alive.
-    //
-    // A single NDT read once per second aliases with the 240 µs sequence, so
-    // busy-poll NDT for a short window instead. With one DMA step per 24 µs
-    // period, ~1 ms gives ~41 changes and every NDT value 1..=10 is seen.
+    // The update rate is 100 kHz, so each second must count ~100_000
+    // interrupts. Fewer means the interrupt is too slow or blocked.
+    let mut last_count = UPDATE_COUNT.load(Ordering::Relaxed);
     loop {
-        Timer::after_millis(1234).await;
-
-        let mut changes = 0u32;
-        let mut seen_mask = 0u16;
-        let mut last = pac::DMA1.ch(4).ndtr().read().ndt();
-        let start = Instant::now();
-        while start.elapsed() < Duration::from_millis(1) {
-            let ndt = pac::DMA1.ch(4).ndtr().read().ndt();
-            if ndt != last {
-                changes += 1;
-                last = ndt;
-            }
-            seen_mask |= 1 << ndt;
-        }
-        let elapsed_us = start.elapsed().as_micros();
-
+        Timer::after_secs(1).await;
+        let count = UPDATE_COUNT.load(Ordering::Relaxed);
         info!(
-            "NDT changes {} in {} us (expect ~{}), NDT seen {=u16:b}, UDE {}, EN {}",
-            changes,
-            elapsed_us,
-            elapsed_us as u32 * CYCLES_PER_US / PERIOD_CYCLES,
-            seen_mask,
-            pac::TIM1.dier().read().ude(),
-            pac::DMA1.ch(4).cr().read().en()
+            "TIM1_UP interrupts in last second: {} (expect {})",
+            count.wrapping_sub(last_count),
+            CPU_HZ / PERIOD_CYCLES
         );
+        last_count = count;
     }
 }
