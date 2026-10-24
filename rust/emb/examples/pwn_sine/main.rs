@@ -31,7 +31,7 @@ use embassy_stm32::timer::simple_pwm::PwmPin;
 use embassy_stm32::timer::Channel;
 use embassy_stm32::timer::UpDma;
 use embassy_stm32::{bind_interrupts, dma, peripherals};
-use embassy_time::Timer;
+use embassy_time::{Duration, Instant, Timer};
 use {defmt_rtt as _, panic_probe as _};
 
 bind_interrupts!(struct Irqs {
@@ -49,8 +49,8 @@ const DEAD_TIME_US: u32 = 2;
 /// DTG "64 + n, step 2" range, which still gives 144 exactly.
 const DEAD_TIME_CYCLES: u16 = (DEAD_TIME_US * CYCLES_PER_US) as u16;
 
-const N_SAMPLES: usize = 10;
-const MAX_WIDTH_US: u32 = N_SAMPLES as u32;
+const N_SAMPLES: usize = 4;
+const MAX_WIDTH_US: u32 = 10 as u32;
 
 /// The period must hold the widest CH3 pulse, both dead times and a CH3N
 /// pulse. Same split as before: two halves of max width plus dead time.
@@ -65,9 +65,12 @@ const PERIOD_CYCLES: u32 = 2 * (MAX_WIDTH_US + DEAD_TIME_US) * CYCLES_PER_US;
 /// which must stay above zero.
 static SAMPLES: [u16; N_SAMPLES] = {
     let mut s = [0u16; N_SAMPLES];
+    // set width in us
+    s = [1, 5, 1, 10];
     let mut i = 0;
     while i < N_SAMPLES {
-        s[i] = ((i as u32 + 1) * CYCLES_PER_US) as u16 + DEAD_TIME_CYCLES;
+        // translate the samples from us to cycles
+        s[i] = ((s[i] as u32) * CYCLES_PER_US) as u16 + DEAD_TIME_CYCLES;
         core::assert!(((s[i] + DEAD_TIME_CYCLES) as u32) < PERIOD_CYCLES);
         i += 1;
     }
@@ -100,6 +103,9 @@ fn max_clock_config() -> embassy_stm32::Config {
 async fn main(_spawner: Spawner) {
     let peri = embassy_stm32::init(max_clock_config());
     info!("pwn_sine: TIM1 CH3 (PA10) / CH3N (PB15), DMA1_CH5 on TIM1_UP");
+    for (i, s) in SAMPLES.iter().enumerate() {
+        info!("sample {} {}", i, s);
+    }
 
     // Shows on the board that the firmware has started. The PC13 LED is
     // active low, so Level::High keeps it off.
@@ -189,7 +195,35 @@ async fn main(_spawner: Spawner) {
     info!("output on");
 
     // Dropping the transfer would stop the DMA, so keep main alive.
+    //
+    // A single NDT read once per second aliases with the 240 µs sequence, so
+    // busy-poll NDT for a short window instead. With one DMA step per 24 µs
+    // period, ~1 ms gives ~41 changes and every NDT value 1..=10 is seen.
     loop {
-        Timer::after_secs(1).await;
+        Timer::after_millis(1234).await;
+
+        let mut changes = 0u32;
+        let mut seen_mask = 0u16;
+        let mut last = pac::DMA1.ch(4).ndtr().read().ndt();
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_millis(1) {
+            let ndt = pac::DMA1.ch(4).ndtr().read().ndt();
+            if ndt != last {
+                changes += 1;
+                last = ndt;
+            }
+            seen_mask |= 1 << ndt;
+        }
+        let elapsed_us = start.elapsed().as_micros();
+
+        info!(
+            "NDT changes {} in {} us (expect ~{}), NDT seen {=u16:b}, UDE {}, EN {}",
+            changes,
+            elapsed_us,
+            elapsed_us as u32 * CYCLES_PER_US / PERIOD_CYCLES,
+            seen_mask,
+            pac::TIM1.dier().read().ude(),
+            pac::DMA1.ch(4).cr().read().en()
+        );
     }
 }
