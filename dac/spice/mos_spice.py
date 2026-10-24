@@ -136,8 +136,6 @@ circuit.R(
 
 circuit.C(name="C14", plus=node_aud_neg, minus=node_gnd, capacitance=220 @ u_uF)
 
-###################################################
-
 
 # --- Generate ngspice netlist ---
 
