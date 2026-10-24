@@ -5585,27 +5585,11 @@
 		)
 		(uuid "79e33094-2bc4-4bce-a378-662ae74ee2ea")
 	)
-	(text "TODO\nQ8 NEEDS TO BE REVERSED!!!\n"
-		(exclude_from_sim no)
-		(at 232.41 66.04 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "82a7a6b7-27e5-4488-aa7b-bc7169f30dd9")
-	)
 	(junction
 		(at 125.73 176.53)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "0480e2fa-61fa-41c0-8659-ddff5df8c425")
-	)
-	(junction
-		(at 231.14 93.98)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "04c9c392-f7b9-4182-8f5b-218ddf790b96")
 	)
 	(junction
 		(at 182.88 25.4)
@@ -5638,22 +5622,28 @@
 		(uuid "2bea8ea7-3f93-4cc9-ae68-093f7ae4d278")
 	)
 	(junction
+		(at 219.71 87.63)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4597a93d-d28d-4a86-b05c-ad8f3b4123c0")
+	)
+	(junction
 		(at 33.02 137.16)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "490e0d13-e2e7-4281-a05c-71c8d386b454")
 	)
 	(junction
+		(at 231.14 93.98)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4bce2629-522c-455d-9620-717d22d69f76")
+	)
+	(junction
 		(at 24.13 133.35)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "4d7b879b-92df-433b-a943-9c8ce1c58319")
-	)
-	(junction
-		(at 219.71 87.63)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "5afb507c-fc81-4979-b80f-d0063c28fad1")
 	)
 	(junction
 		(at 100.33 45.72)
@@ -5785,6 +5775,16 @@
 	)
 	(wire
 		(pts
+			(xy 219.71 87.63) (xy 223.52 87.63)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "03cf122d-ff90-404a-9901-06d4be5d873b")
+	)
+	(wire
+		(pts
 			(xy 60.96 91.44) (xy 76.2 91.44)
 		)
 		(stroke
@@ -5862,16 +5862,6 @@
 			(type default)
 		)
 		(uuid "1316806e-0780-4721-9d38-9d8ae8ad572b")
-	)
-	(wire
-		(pts
-			(xy 231.14 92.71) (xy 231.14 93.98)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "132af1cb-bab8-47d7-ac91-b92652012bc0")
 	)
 	(wire
 		(pts
@@ -6065,7 +6055,7 @@
 	)
 	(wire
 		(pts
-			(xy 208.28 87.63) (xy 219.71 87.63)
+			(xy 196.85 87.63) (xy 219.71 87.63)
 		)
 		(stroke
 			(width 0)
@@ -6625,16 +6615,6 @@
 	)
 	(wire
 		(pts
-			(xy 219.71 87.63) (xy 223.52 87.63)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c146360e-8f87-434f-b02c-f6af9799bd71")
-	)
-	(wire
-		(pts
 			(xy 13.97 137.16) (xy 33.02 137.16)
 		)
 		(stroke
@@ -6722,6 +6702,16 @@
 			(type default)
 		)
 		(uuid "d4406cd8-b615-41ca-afa9-86abf6629569")
+	)
+	(wire
+		(pts
+			(xy 231.14 92.71) (xy 231.14 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d6570457-4605-4b3f-afdf-dd573aeba386")
 	)
 	(wire
 		(pts
@@ -7094,7 +7084,7 @@
 		(uuid "6c539508-62f0-4955-b7a9-320d023f52f4")
 	)
 	(label "TMR1_CH3"
-		(at 208.28 87.63 0)
+		(at 208.28 86.36 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -13981,6 +13971,7 @@
 	(symbol
 		(lib_id "Transistor_FET:AO3401A")
 		(at 228.6 87.63 0)
+		(mirror x)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13990,7 +13981,7 @@
 		(dnp no)
 		(uuid "ffb39265-3c86-43e5-babd-09437609ce95")
 		(property "Reference" "Q8"
-			(at 234.95 86.3599 0)
+			(at 234.95 88.9001 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14001,7 +13992,7 @@
 			)
 		)
 		(property "Value" "AO3401A"
-			(at 235.458 88.646 0)
+			(at 235.458 86.614 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14012,7 +14003,7 @@
 			)
 		)
 		(property "Footprint" "MikiansFootprints:SOT-23_Handsoldering_LargerPads"
-			(at 233.68 89.535 0)
+			(at 233.68 85.725 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14025,7 +14016,7 @@
 			)
 		)
 		(property "Datasheet" "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf"
-			(at 233.68 91.44 0)
+			(at 233.68 83.82 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
