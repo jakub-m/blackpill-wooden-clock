@@ -12,42 +12,172 @@ import numpy as np
 from PySpice.Spice.Netlist import Circuit
 from PySpice.Unit import u_Ohm, u_s, u_uF, u_uH, u_V
 
-# --- Varying PWM helper ---
+# --- Sine PWM helper ---
+
+# CCR3 values from rust/emb/examples/pwn_sine/main.rs, one per PWM period.
+SINE_SAMPLES = [
+    360,
+    383,
+    405,
+    427,
+    450,
+    471,
+    493,
+    513,
+    533,
+    553,
+    572,
+    589,
+    606,
+    622,
+    637,
+    651,
+    664,
+    675,
+    686,
+    695,
+    702,
+    709,
+    714,
+    717,
+    719,
+    720,
+    719,
+    717,
+    714,
+    709,
+    702,
+    695,
+    686,
+    675,
+    664,
+    651,
+    637,
+    622,
+    606,
+    589,
+    572,
+    553,
+    533,
+    513,
+    493,
+    471,
+    450,
+    427,
+    405,
+    383,
+    360,
+    337,
+    315,
+    293,
+    270,
+    249,
+    227,
+    207,
+    187,
+    167,
+    148,
+    131,
+    114,
+    98,
+    83,
+    69,
+    56,
+    45,
+    34,
+    25,
+    18,
+    11,
+    6,
+    3,
+    1,
+    0,
+    1,
+    3,
+    6,
+    11,
+    18,
+    25,
+    34,
+    45,
+    56,
+    69,
+    83,
+    98,
+    114,
+    131,
+    148,
+    167,
+    187,
+    207,
+    227,
+    249,
+    270,
+    293,
+    315,
+    337,
+]
 
 
-# PulseVoltageSource holds one pulse width for the whole run, so the varying
-# source is built as a piecewise-linear waveform with a new width each period.
-def build_varying_pwm_points(
-    period_s: float,
-    run_s: float,
-    width_min_s: float,
-    width_max_s: float,
-    edge_s: float,
-    high_v: float,
-    low_v: float,
-) -> list[tuple[float, float]]:
+def build_ocref_intervals(
+    samples: list[int], max_duty: int, period_s: float, run_s: float
+) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    """High and low intervals of TIM1 OCref (PWM mode 1: high while CNT < CCR)."""
     period_count = round(run_s / period_s)
-    points = []
+    segments = []
     for period_index in range(period_count):
         start_s = period_index * period_s
-        width_s = width_min_s + (width_max_s - width_min_s) * period_index / (
-            period_count - 1
-        )
-        points += [
-            (start_s, high_v),
-            (start_s + edge_s, low_v),
-            (start_s + width_s, low_v),
-            (start_s + width_s + edge_s, high_v),
-        ]
-    points.append((run_s, high_v))
+        end_s = start_s + period_s
+        width_s = period_s * samples[period_index % len(samples)] / max_duty
+        if width_s > 0:
+            segments.append([start_s, start_s + width_s, True])
+        if width_s < period_s:
+            segments.append([start_s + width_s, end_s, False])
+
+    # Join equal levels across periods: a full-width period followed by a
+    # high period has no edge, so the dead time must not be inserted there.
+    joined = [segments[0]]
+    for segment in segments[1:]:
+        if segment[2] == joined[-1][2]:
+            joined[-1][1] = segment[1]
+        else:
+            joined.append(segment)
+
+    high = [(start_s, end_s) for start_s, end_s, level in joined if level]
+    low = [(start_s, end_s) for start_s, end_s, level in joined if not level]
+    return high, low
+
+
+def build_gate_points(
+    on_intervals: list[tuple[float, float]],
+    dead_time_s: float,
+    edge_s: float,
+    run_s: float,
+    on_v: float,
+    off_v: float,
+) -> list[tuple[float, float]]:
+    """Gate waveform that turns on dead_time_s after each OCref edge, as the
+    TIM1 dead-time generator does. Pulses shorter than the dead time vanish."""
+    points = [(0.0, off_v)]
+    for start_s, end_s in on_intervals:
+        on_s = start_s + dead_time_s
+        if on_s >= end_s:
+            continue
+        points += [(on_s, off_v), (on_s + edge_s, on_v), (end_s, on_v)]
+        if end_s < run_s:
+            points.append((end_s + edge_s, off_v))
+    if points[-1][0] < run_s:
+        points.append((run_s, points[-1][1]))
     return points
 
 
-PWM_PERIOD_S = 20e-6
-PWM_RUN_S = 200e-6
-PWM_WIDTH_MIN_S = 10e-6
-PWM_WIDTH_MAX_S = 18e-6
+PWM_PERIOD_S = 10e-6
+PWM_MAX_DUTY = 720
+PWM_DEAD_TIME_S = 1e-6
 PWM_EDGE_S = 10e-9
+
+# SIMULATION TIME
+PWM_RUN_S = 1e-3
 
 # --- Define circuit ---
 
@@ -63,29 +193,38 @@ node_gnd = circuit.gnd
 node_gate_pmos = "node_gate_pmos"
 node_gate_nmos = "node_gate_nmos"
 
-varying_pwm_points = build_varying_pwm_points(
+ocref_high, ocref_low = build_ocref_intervals(
+    samples=SINE_SAMPLES,
+    max_duty=PWM_MAX_DUTY,
     period_s=PWM_PERIOD_S,
     run_s=PWM_RUN_S,
-    width_min_s=PWM_WIDTH_MIN_S,
-    width_max_s=PWM_WIDTH_MAX_S,
-    edge_s=PWM_EDGE_S,
-    high_v=VCC,
-    low_v=0.0,
 )
 
-
+# CH3 (PA10) is active low and drives the PMOS: low connects VCC.
+# CH3N (PB15) is active high and drives the NMOS: high connects GND.
+# Both are off during the dead time: PA10 high, PB15 low.
 circuit.PieceWiseLinearVoltageSource(
     name="pwm_pos",
     node_plus=node_gate_pmos,
     node_minus=node_gnd,
-    values=[(t_s @ u_s, v_v @ u_V) for t_s, v_v in varying_pwm_points],
+    values=[
+        (t_s @ u_s, v_v @ u_V)
+        for t_s, v_v in build_gate_points(
+            ocref_high, PWM_DEAD_TIME_S, PWM_EDGE_S, PWM_RUN_S, on_v=0.0, off_v=VCC
+        )
+    ],
 )
 
 circuit.PieceWiseLinearVoltageSource(
     name="pwm_neg",
     node_plus=node_gate_nmos,
     node_minus=node_gnd,
-    values=[(t_s @ u_s, (VCC - v_v) @ u_V) for t_s, v_v in varying_pwm_points],
+    values=[
+        (t_s @ u_s, v_v @ u_V)
+        for t_s, v_v in build_gate_points(
+            ocref_low, PWM_DEAD_TIME_S, PWM_EDGE_S, PWM_RUN_S, on_v=VCC, off_v=0.0
+        )
+    ],
 )
 
 
@@ -186,9 +325,9 @@ plt.figure(figsize=(12, 6))
 
 plt.plot(time, gate_pmos, label="Gate PMOS")
 plt.plot(time, gate_nmos, label="Gate NMOS")
-plt.plot(time, mos_drains, label="MOS drains")
-plt.plot(time, vcc, label="VCC")
-plt.plot(time, speaker, label="Speaker voltage (aud_pos - aud_neg)")
+# plt.plot(time, mos_drains, label="MOS drains")
+# plt.plot(time, vcc, label="VCC")
+# plt.plot(time, speaker, label="Speaker voltage (aud_pos - aud_neg)")
 
 plt.xlabel("Time (µs)")
 plt.ylabel("Voltage (V)")
