@@ -7,6 +7,7 @@ from PySpice.Spice.NgSpice.Shared import NgSpiceShared
 # this must be at the very top
 NgSpiceShared.LIBRARY_PATH = "/opt/homebrew/lib/libngspice.dylib"
 
+import argparse
 import subprocess
 from pathlib import Path
 
@@ -182,6 +183,14 @@ PWM_EDGE_S = 10e-9
 # SIMULATION TIME
 PWM_RUN_S = 1e-3
 
+parser = argparse.ArgumentParser()
+parser.add_argument(
+    "--print",
+    action="store_true",
+    help="print the speaker voltage per PWM period instead of plotting it",
+)
+args = parser.parse_args()
+
 # --- Define circuit ---
 
 circuit = Circuit("PMOS PWM Simulation")
@@ -302,7 +311,10 @@ quit
 
 Path("circuit.cir").write_text(netlist)
 
-print(netlist)
+# In --print mode only the value table goes to stdout, so it can be compared
+# or diffed between runs.
+if not args.print:
+    print(netlist)
 
 
 # --- Execute ngspice ---
@@ -310,6 +322,7 @@ print(netlist)
 subprocess.run(
     ["ngspice", "-b", "circuit.cir"],
     check=True,
+    stdout=subprocess.DEVNULL if args.print else None,
 )
 
 
@@ -325,6 +338,55 @@ aud_pos = data[:, 4]
 aud_neg = data[:, 5]
 vcc = data[:, 6]
 speaker = aud_pos - aud_neg
+
+
+# --- Print values ---
+
+
+def print_period_values(time_us: np.ndarray, speaker_v: np.ndarray) -> None:
+    """Mean speaker voltage per PWM period next to the best-fit sine.
+
+    The mean over a period removes the PWM ripple, so what is left is the
+    audio signal. The sine is fitted (amplitude, phase, offset) because the
+    LC filter delays the signal and the 220 µF cap shifts its DC level, and
+    neither of those is distortion.
+    """
+    period_us = PWM_PERIOD_S * 1e6
+    period_count = round(PWM_RUN_S / PWM_PERIOD_S)
+    starts_us = np.arange(period_count) * period_us
+    means_v = np.array(
+        [
+            speaker_v[(time_us >= t0) & (time_us < t0 + period_us)].mean()
+            for t0 in starts_us
+        ]
+    )
+
+    sine_period_us = len(SINE_SAMPLES) * period_us
+    phase = 2 * np.pi * (starts_us + period_us / 2) / sine_period_us
+    basis = np.column_stack([np.sin(phase), np.cos(phase), np.ones_like(phase)])
+    coef, *_ = np.linalg.lstsq(basis, means_v, rcond=None)
+    fit_v = basis @ coef
+    error_v = means_v - fit_v
+
+    print(
+        f"{'i':>4} {'t_us':>7} {'sample':>6} {'speaker_v':>10} {'sine_v':>10} {'error_v':>10}"
+    )
+    for i, (t0, mean, fit, err) in enumerate(zip(starts_us, means_v, fit_v, error_v)):
+        sample = SINE_SAMPLES[i % len(SINE_SAMPLES)]
+        print(f"{i:4d} {t0:7.1f} {sample:6d} {mean:10.4f} {fit:10.4f} {err:10.4f}")
+
+    amplitude_v = np.hypot(coef[0], coef[1])
+    rms_error_v = np.sqrt(np.mean(error_v**2))
+    print(f"sine amplitude {amplitude_v:.4f} V, offset {coef[2]:.4f} V")
+    print(f"error max {np.abs(error_v).max():.4f} V, rms {rms_error_v:.4f} V")
+    print(
+        f"error rms / sine rms {20 * np.log10(rms_error_v / (amplitude_v / np.sqrt(2))):.1f} dB"
+    )
+
+
+if args.print:
+    print_period_values(time, speaker)
+    raise SystemExit
 
 
 # --- Plot ---
