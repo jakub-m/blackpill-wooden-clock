@@ -5585,15 +5585,15 @@
 		)
 		(uuid "79e33094-2bc4-4bce-a378-662ae74ee2ea")
 	)
-	(text "TODO CONNECT\n"
+	(text "TODO\nQ8 NEEDS TO BE REVERSED!!!\n"
 		(exclude_from_sim no)
-		(at 81.28 21.844 0)
+		(at 232.41 66.04 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 		)
-		(uuid "a448f247-ef82-418a-b88e-9863363eab0f")
+		(uuid "82a7a6b7-27e5-4488-aa7b-bc7169f30dd9")
 	)
 	(junction
 		(at 125.73 176.53)
