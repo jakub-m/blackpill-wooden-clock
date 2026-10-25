@@ -30,6 +30,20 @@
 # it will produce the wav files, like "note_c.wav", "note_d.wav"
 #
 #
+# Assume this sequence of chords (notes)
+# each note takes 500ms
+# I want to play those notes one after another.
+# combine the notes into single wave.
+#
+# Assume full note length is 2000ms . 1/2 is 1000ms, 1/4 is 500ms
+# For each chord and note specify its length. the sequence should now be:
+#
+# Use this notation to tell which notes are played at which moment and at which length:
+# SEQUENCE =  [
+# Note(C, 1/4), Note(C, 1/4) Note(D, 1/4), Note(E, 1/4)
+# Note(C, 1/4), Note(C, 1/4) Note(D, 1/4), Note(E, 1/4)
+# Note(E, 1/4), Note(F, 1/4) Note(G, 1/2)
+# Note(E, 1/4), Note(F, 1/4) Note(G, 1/2)
 
 import wave
 from dataclasses import dataclass
@@ -40,28 +54,60 @@ import numpy as np
 # "1 us" is read as a 1 us sample period, so the rate is 1 MHz.
 SAMPLE_RATE_HZ = 1_000_000
 NOTE_BASE_LENGTH_S = 0.5
+FULL_NOTE_LENGTH_S = 2.0
 OUTPUT_DIR = Path(".")
+
+FREQUENCY_HZ = {
+    "c": 261.63,
+    "d": 293.66,
+    "e": 329.63,
+    "f": 349.23,
+    "g": 392.00,
+}
 
 
 @dataclass(frozen=True)
 class Note:
     name: str
-    frequency_hz: float
+    # Fraction of a full note, so Fraction(1, 4) is 500 ms.
+    length: float
 
 
-NOTES = (
-    Note(name="c", frequency_hz=261.63),
-    Note(name="d", frequency_hz=293.66),
-    Note(name="e", frequency_hz=329.63),
-    Note(name="f", frequency_hz=349.23),
-    Note(name="g", frequency_hz=392.00),
-)
+SEQUENCE = [
+    Note("c", 1 / 4),
+    Note("d", 1 / 4),
+    Note("e", 1 / 4),
+    Note("c", 1 / 4),
+    #
+    Note("c", 1 / 4),
+    Note("d", 1 / 4),
+    Note("e", 1 / 4),
+    Note("c", 1 / 4),
+    #
+    Note("e", 1 / 4),
+    Note("f", 1 / 4),
+    Note("g", 1 / 2),
+    #
+    Note("e", 1 / 4),
+    Note("f", 1 / 4),
+    Note("g", 1 / 2),
+]
 
 
-def make_note(note: Note) -> np.ndarray:
-    sample_count = int(SAMPLE_RATE_HZ * NOTE_BASE_LENGTH_S)
+def make_note(name: str, length_s: float) -> np.ndarray:
+    sample_count = round(SAMPLE_RATE_HZ * length_s)
     time_s = np.arange(sample_count) / SAMPLE_RATE_HZ
-    return np.sin(2 * np.pi * note.frequency_hz * time_s)
+    return np.sin(2 * np.pi * FREQUENCY_HZ[name] * time_s)
+
+
+def make_sequence(notes: list[Note]) -> np.ndarray:
+    # Notes are concatenated back to back, not mixed, so each one keeps its own slot.
+    return np.concatenate(
+        [
+            make_note(note.name, float(note.length) * FULL_NOTE_LENGTH_S)
+            for note in notes
+        ]
+    )
 
 
 def write_wav(path: Path, samples: np.ndarray) -> None:
@@ -75,8 +121,9 @@ def write_wav(path: Path, samples: np.ndarray) -> None:
 
 
 def main() -> None:
-    for note in NOTES:
-        write_wav(OUTPUT_DIR / f"note_{note.name}.wav", make_note(note))
+    for name in FREQUENCY_HZ:
+        write_wav(OUTPUT_DIR / f"note_{name}.wav", make_note(name, NOTE_BASE_LENGTH_S))
+    write_wav(OUTPUT_DIR / "sequence.wav", make_sequence(SEQUENCE))
 
 
 if __name__ == "__main__":
