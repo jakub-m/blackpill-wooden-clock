@@ -201,6 +201,12 @@ parser.add_argument(
     help="length of the WAV in seconds; the simulated samples repeat in a loop "
     "to fill it. Default: the simulated duration",
 )
+parser.add_argument(
+    "--show",
+    action=argparse.BooleanOptionalAction,
+    default=True,
+    help="open the plot window (default); --no-show skips it, e.g. for --wav runs",
+)
 args = parser.parse_args()
 
 # --- Define circuit ---
@@ -504,4 +510,5 @@ plt.title("PMOS PWM Simulation")
 plt.legend()
 plt.grid(True)
 
-plt.show()
+if args.show:
+    plt.show()

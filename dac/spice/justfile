@@ -1,2 +1,7 @@
-plot-sim:
-  python ./mos_spice.py
+show:
+  python ./mos_spice.py --show
+
+play:
+  rm -vf temp.wav
+  python ./mos_spice.py --no-show --wav temp.wav --wav-len-s 10
+  afplay temp.wav
