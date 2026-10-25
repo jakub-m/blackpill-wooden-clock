@@ -11,54 +11,64 @@ NOTE_BASE_LENGTH_S = 0.5
 FULL_NOTE_LENGTH_S = 2.0
 OUTPUT_DIR = Path(".")
 
-FREQUENCY_HZ = {
-    "c": 261.63,
-    "d": 293.66,
-    "e": 329.63,
-    "f": 349.23,
-    "g": 392.00,
-}
+FREQ_C = 261.63
+FREQ_D = 293.66
+FREQ_E = 329.63
+FREQ_F = 349.23
+FREQ_G = 392.00
+
+# Letters for the sorted frequencies, lowest first.
+NOTE_LETTERS = "CDEFG"
 
 
 @dataclass(frozen=True)
 class Note:
-    name: str
-    # Fraction of a full note, so Fraction(1, 4) is 500 ms.
+    frequency_hz: float
+    # Fraction of a full note, so 1 / 4 is 500 ms.
     length: float
 
 
 SEQUENCE = [
-    Note("c", 1 / 4),
-    Note("d", 1 / 4),
-    Note("e", 1 / 4),
-    Note("c", 1 / 4),
+    Note(FREQ_C, 1 / 4),
+    Note(FREQ_D, 1 / 4),
+    Note(FREQ_E, 1 / 4),
+    Note(FREQ_C, 1 / 4),
     #
-    Note("c", 1 / 4),
-    Note("d", 1 / 4),
-    Note("e", 1 / 4),
-    Note("c", 1 / 4),
+    Note(FREQ_C, 1 / 4),
+    Note(FREQ_D, 1 / 4),
+    Note(FREQ_E, 1 / 4),
+    Note(FREQ_C, 1 / 4),
     #
-    Note("e", 1 / 4),
-    Note("f", 1 / 4),
-    Note("g", 1 / 2),
+    Note(FREQ_E, 1 / 4),
+    Note(FREQ_F, 1 / 4),
+    Note(FREQ_G, 1 / 2),
     #
-    Note("e", 1 / 4),
-    Note("f", 1 / 4),
-    Note("g", 1 / 2),
+    Note(FREQ_E, 1 / 4),
+    Note(FREQ_F, 1 / 4),
+    Note(FREQ_G, 1 / 2),
 ]
 
 
-def make_note(name: str, length_s: float) -> np.ndarray:
+def unique_frequencies() -> list[float]:
+    # Sorted so each note keeps the same index, and so the same name, on every run.
+    return sorted({note.frequency_hz for note in SEQUENCE})
+
+
+def note_letter(index: int) -> str:
+    return NOTE_LETTERS[index]
+
+
+def make_note(frequency_hz: float, length_s: float) -> np.ndarray:
     sample_count = round(SAMPLE_RATE_HZ * length_s)
     time_s = np.arange(sample_count) / SAMPLE_RATE_HZ
-    return np.sin(2 * np.pi * FREQUENCY_HZ[name] * time_s)
+    return np.sin(2 * np.pi * frequency_hz * time_s)
 
 
 def make_sequence(notes: list[Note]) -> np.ndarray:
     # Notes are concatenated back to back, not mixed, so each one keeps its own slot.
     return np.concatenate(
         [
-            make_note(note.name, float(note.length) * FULL_NOTE_LENGTH_S)
+            make_note(note.frequency_hz, note.length * FULL_NOTE_LENGTH_S)
             for note in notes
         ]
     )
@@ -74,18 +84,119 @@ def write_wav(path: Path, samples: np.ndarray) -> None:
         wav_file.writeframes(pcm.astype("<i2").tobytes())
 
 
+def to_duty(samples: np.ndarray, min_duty: int, max_duty: int) -> np.ndarray:
+    # Samples are in [-1, 1]. The PWM duty cycle is an integer, so rounding is needed.
+    scaled = (samples + 1) / 2 * (max_duty - min_duty) + min_duty
+    return np.round(scaled).astype(int)
+
+
+def format_rust_values(values: np.ndarray) -> str:
+    # Wrapped rows keep the generated file reviewable instead of one huge line.
+    values_per_row = 16
+    rows = [
+        "    "
+        + ", ".join(str(value) for value in values[start : start + values_per_row])
+        + ","
+        for start in range(0, len(values), values_per_row)
+    ]
+    return "\n".join(rows)
+
+
+def rust_len_name(length: float) -> str:
+    if length == 1 / 4:
+        return "LEN_4"
+    if length == 1 / 2:
+        return "LEN_2"
+    if length == 1:
+        return "LEN_1"
+    raise ValueError(f"no Rust length constant for {length}")
+
+
+def make_rust_tables(min_duty: int, max_duty: int) -> str:
+    frequencies = unique_frequencies()
+    lines = []
+    for index, frequency_hz in enumerate(frequencies):
+        letter = note_letter(index).lower()
+        # A pure sine repeats every period, so one period is enough for the player to loop.
+        duty = to_duty(make_note(frequency_hz, 1 / frequency_hz), min_duty, max_duty)
+        lines.append(
+            f"const note_samples_{letter}: [u16; {len(duty)}] = [\n"
+            f"{format_rust_values(duty)}\n"
+            "];"
+        )
+
+    lines.append(
+        f"const notes: [&[u16]; {len(frequencies)}] = [\n"
+        + "\n".join(
+            f"    &note_samples_{note_letter(index).lower()}, // NOTE_{note_letter(index)}"
+            for index in range(len(frequencies))
+        )
+        + "\n];"
+    )
+    const_lines = [
+        f"const NOTE_{note_letter(index)}: usize = {index};"
+        for index in range(len(frequencies))
+    ]
+    const_lines += [
+        "const LEN_4: usize = 1;",
+        "const LEN_2: usize = 2;",
+        "const LEN_1: usize = 4;",
+    ]
+    lines.append("\n".join(const_lines))
+
+    sequence_rows = [
+        f"    (NOTE_{note_letter(frequencies.index(note.frequency_hz))}, {rust_len_name(note.length)}),"
+        for note in SEQUENCE
+    ]
+    lines.append(
+        f"const sequence: [(usize, usize); {len(SEQUENCE)}] = [\n"
+        + "\n".join(sequence_rows)
+        + "\n];"
+    )
+    return "\n\n".join(lines) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--generate-wav", action="store_true")
+    parser.add_argument(
+        "--generate-rust",
+        nargs="?",
+        const="data.rs",
+        metavar="FILE",
+        help="write the Rust tables to FILE (default: data.rs)",
+    )
+    parser.add_argument("--min-duty", type=int, default=0)
+    parser.add_argument("--max-duty", type=int, default=255)
     args = parser.parse_args()
 
-    if not args.generate_wav:
-        return
+    if args.generate_wav:
+        write_wav(OUTPUT_DIR / "sequence.wav", make_sequence(SEQUENCE))
 
-    for name in FREQUENCY_HZ:
-        write_wav(OUTPUT_DIR / f"note_{name}.wav", make_note(name, NOTE_BASE_LENGTH_S))
-    write_wav(OUTPUT_DIR / "sequence.wav", make_sequence(SEQUENCE))
+    if args.generate_rust is not None:
+        Path(args.generate_rust).write_text(
+            make_rust_tables(args.min_duty, args.max_duty)
+        )
 
 
 if __name__ == "__main__":
     main()
+
+# generate rust tables as text. the tables are as follows:
+#
+# instead of producing sampled min and max values range (-1 to  1), generate values from min_duty (default 0) to max_duty (default 255)
+#
+# const note_sampels_...: [u16; _] = [...<the samples here, in min_duty and max_duty range]
+# const notes: [u16, &[u16]] = [
+#   &note_samples_a, // corresponds to NOTE_A
+#   &note_samples_b, // corresponds to NOTE_B
+#   ...
+# ]
+# const NOTE_A: usize = 0
+# const NOTE_B: usize = 1
+# ...
+#
+# const sequence = [NOTE_C, NOTE_D, NOTE_E, ...]
+#
+# where:
+# the values are

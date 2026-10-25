@@ -7,4 +7,4 @@ play *args:
     if [[ -f temp.wav ]] ; then afplay temp.wav; fi
 
 clean:
-  rm -fv *.wav *.cir *.dat
+  rm -fv *.wav *.cir *.dat data.rs
