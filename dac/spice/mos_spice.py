@@ -265,12 +265,12 @@ circuit.PieceWiseLinearVoltageSource(
 
 circuit.V(name="cc", plus=node_vcc, minus=node_gnd, dc_value=3.3 @ u_V)
 
-circuit.R(name="R8", plus=node_vcc, minus=node_gate_pmos, resistance=10_000 @ u_Ohm)
+circuit.R(name="8", plus=node_vcc, minus=node_gate_pmos, resistance=10_000 @ u_Ohm)
 
 node_mos_drains = "mos_drains"
 
 circuit.M(
-    name="M8",
+    name="Q8",
     drain=node_mos_drains,
     gate=node_gate_pmos,
     source=node_vcc,
@@ -280,7 +280,7 @@ circuit.M(
 
 
 circuit.R(
-    name="R9",
+    name="9",
     plus=node_gnd,
     minus=node_gate_nmos,
     resistance=10_000 @ u_Ohm,
@@ -335,7 +335,7 @@ def steady_state_start() -> tuple[float, float, float]:
 l12_start_a, c13_start_v, c14_start_v = steady_state_start()
 
 circuit.L(
-    name="L12",
+    name="12",
     plus=node_mos_drains,
     minus=node_aud_pos,
     inductance=L12_H @ u_H,
@@ -343,7 +343,7 @@ circuit.L(
 )
 
 circuit.C(
-    name="C13",
+    name="13",
     plus=node_aud_pos,
     minus=node_gnd,
     capacitance=C13_F @ u_F,
@@ -359,7 +359,7 @@ circuit.R(
 
 
 circuit.C(
-    name="C14",
+    name="14",
     plus=node_aud_neg,
     minus=node_gnd,
     capacitance=C14_F @ u_F,
@@ -369,6 +369,8 @@ circuit.C(
 
 # --- Generate ngspice netlist ---
 
+# PySpice adds the element letter to the name, so the number alone gives L12, not LL12.
+
 netlist = f"""
 {circuit}
 
@@ -376,7 +378,7 @@ netlist = f"""
 set wr_singlescale
 set wr_vecnames
 tran 10n {PWM_RUN_S} uic
-wrdata simulation.dat v({node_gate_pmos}) v({node_gate_nmos}) v({node_mos_drains}) v({node_aud_pos}) v({node_aud_neg}) v({node_vcc})
+wrdata simulation.dat v({node_gate_pmos}) v({node_gate_nmos}) v({node_mos_drains}) v({node_aud_pos}) v({node_aud_neg}) v({node_vcc}) i(L12)
 quit
 .endc
 
@@ -412,6 +414,7 @@ aud_pos = data[:, 4]
 aud_neg = data[:, 5]
 vcc = data[:, 6]
 speaker = aud_pos - aud_neg
+inductor_a = data[:, 7]
 
 
 # --- Write and play WAV ---
@@ -499,15 +502,22 @@ if args.print:
 
 plt.figure(figsize=(12, 6))
 
-# plt.plot(time, gate_pmos, label="Gate PMOS")
-# plt.plot(time, gate_nmos, label="Gate NMOS")
+plt.plot(time, gate_pmos, label="Gate PMOS")
+plt.plot(time, gate_nmos, label="Gate NMOS")
 # plt.plot(time, mos_drains, label="MOS drains")
-plt.plot(time, speaker, label="Speaker voltage (aud_pos - aud_neg)")
+# plt.plot(time, speaker, label="Speaker voltage (aud_pos - aud_neg)")
+
+# Current has its own unit, so it gets a second y-axis instead of sharing volts.
+ax = plt.gca()
+ax_current = ax.twinx()
+ax_current.plot(time, inductor_a, color="tab:green", label="Current through L12")
+ax_current.set_ylabel("Current (A)")
 
 plt.xlabel("Time (µs)")
 plt.ylabel("Voltage (V)")
 plt.title("PMOS PWM Simulation")
-plt.legend()
+lines = ax.get_lines() + ax_current.get_lines()
+ax.legend(lines, [line.get_label() for line in lines])
 plt.grid(True)
 
 if args.show:
