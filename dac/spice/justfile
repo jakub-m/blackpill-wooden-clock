@@ -11,7 +11,9 @@ play *args:
 
 rust *args:
   rm -vf data.rs
-  python ./generate_chord_data.py --generate-rust data.rs
+  python ./generate_chord_data.py \
+    --min-duty 72 --max-duty 288 \
+    --generate-rust data.rs
 
 clean:
   rm -fv *.wav *.cir *.dat data.rs
