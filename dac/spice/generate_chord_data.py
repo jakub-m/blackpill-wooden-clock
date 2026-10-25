@@ -1,50 +1,4 @@
-# The script uses the following conventions:
-#
-# a "note" is a single basic sound. for now, each "note" is a pure tone (pure sine wave at specific frequecy).
-#
-# a "chord" is combination of one or more notes. Just an overlap of those notes.
-#
-# there is a single sample rate that is 1 us for now. this is sampling of all
-# the chords and notes.
-#
-# for now assme the notes to be:
-# C 261.63 Hz
-# D 293.66 Hz
-# E 329.63 Hz
-# F 349.23 Hz
-# G 392.00 Hz
-#
-# a "chord" will be a totality of all the notes played at the same time. that
-# is , if C and D is played at the same time, there is a chord CD that combines
-# both notes.
-#
-# a single "note" is a chord, but not every chord is a single note.
-#
-# "note base length" is a base length of the single note. here each sound (each note) has a base length of 500ms.
-#
-# a "sampling" or "samples" means taking the notes or chords, and producing samples at "sample rate".
-#
-# the samples nominally are between -1 and 1.
-#
-# give me a script that produces those samples.
-# it will produce the wav files, like "note_c.wav", "note_d.wav"
-#
-#
-# Assume this sequence of chords (notes)
-# each note takes 500ms
-# I want to play those notes one after another.
-# combine the notes into single wave.
-#
-# Assume full note length is 2000ms . 1/2 is 1000ms, 1/4 is 500ms
-# For each chord and note specify its length. the sequence should now be:
-#
-# Use this notation to tell which notes are played at which moment and at which length:
-# SEQUENCE =  [
-# Note(C, 1/4), Note(C, 1/4) Note(D, 1/4), Note(E, 1/4)
-# Note(C, 1/4), Note(C, 1/4) Note(D, 1/4), Note(E, 1/4)
-# Note(E, 1/4), Note(F, 1/4) Note(G, 1/2)
-# Note(E, 1/4), Note(F, 1/4) Note(G, 1/2)
-
+import argparse
 import wave
 from dataclasses import dataclass
 from pathlib import Path
@@ -121,6 +75,13 @@ def write_wav(path: Path, samples: np.ndarray) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--generate-wav", action="store_true")
+    args = parser.parse_args()
+
+    if not args.generate_wav:
+        return
+
     for name in FREQUENCY_HZ:
         write_wav(OUTPUT_DIR / f"note_{name}.wav", make_note(name, NOTE_BASE_LENGTH_S))
     write_wav(OUTPUT_DIR / "sequence.wav", make_sequence(SEQUENCE))
