@@ -30,6 +30,8 @@
 //! audio:
 //! - More complex music
 //! - Volume control
+//! - Counter the distortions so the output is more sinus-like. Look it up with spice.
+//! - Control when the waveform ends, so there are no "tick" sounds.
 //! eprom:
 //! - Store settings
 //! - Register temp, humid, pressure, over time

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-# "1 us" is read as a 1 us sample period, so the rate is 1 MHz.
-SAMPLE_RATE_HZ = 1_000_000
+SINGLE_SAMPLE_SIZE_US = 5
+SAMPLE_RATE_HZ = 1_000_000 // SINGLE_SAMPLE_SIZE_US
 FULL_NOTE_LENGTH_MS = 2000
 OUTPUT_DIR = Path(".")
 
@@ -149,7 +149,7 @@ def make_rust_tables(min_duty: int, max_duty: int) -> str:
     const_lines += [
         f"pub const MIN_DUTY: u16 = {min_duty};",
         f"pub const MAX_DUTY: u16 = {max_duty};",
-        f"pub const SAMPLE_RATE_HZ: u32 = {SAMPLE_RATE_HZ};",
+        f"pub const SINGLE_SAMPLE_SIZE_US: u32 = {SINGLE_SAMPLE_SIZE_US};",
         f"pub const FULL_NOTE_LENGTH_MS: u32 = {FULL_NOTE_LENGTH_MS};",
         "pub const LEN_4: usize = 1;",
         "pub const LEN_2: usize = 2;",
@@ -180,7 +180,7 @@ def main() -> None:
         help="write the Rust tables to FILE (default: data.rs)",
     )
     parser.add_argument("--min-duty", type=int, default=0)
-    parser.add_argument("--max-duty", type=int, default=255)
+    parser.add_argument("--max-duty", type=int, default=360)
     args = parser.parse_args()
 
     if args.generate_wav:
