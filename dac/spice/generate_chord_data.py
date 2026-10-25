@@ -7,7 +7,7 @@ import numpy as np
 
 # "1 us" is read as a 1 us sample period, so the rate is 1 MHz.
 SAMPLE_RATE_HZ = 1_000_000
-FULL_NOTE_LENGTH_S = 2.0
+FULL_NOTE_LENGTH_MS = 2000
 OUTPUT_DIR = Path(".")
 
 FREQ_C = 261.63
@@ -40,7 +40,11 @@ SOUND_G = Sound("g", FREQ_G)
 
 
 def unique_sounds() -> list[Sound]:
-    return [SOUND_C, SOUND_D, SOUND_E, SOUND_F, SOUND_G]
+    sounds: list[Sound] = []
+    for note in SEQUENCE:
+        if note.sound not in sounds:
+            sounds.append(note.sound)
+    return sorted(sounds, key=lambda sound: sound.name)
 
 
 SEQUENCE = [
@@ -62,7 +66,7 @@ SEQUENCE = [
 
 
 def note_duration_s(note: Note) -> float:
-    return note.length * FULL_NOTE_LENGTH_S
+    return note.length * FULL_NOTE_LENGTH_MS / 1000
 
 
 def make_note(frequency_hz: float, length_s: float) -> np.ndarray:
@@ -145,6 +149,8 @@ def make_rust_tables(min_duty: int, max_duty: int) -> str:
     const_lines += [
         f"pub const MIN_DUTY: u16 = {min_duty};",
         f"pub const MAX_DUTY: u16 = {max_duty};",
+        f"pub const SAMPLE_RATE_HZ: u32 = {SAMPLE_RATE_HZ};",
+        f"pub const FULL_NOTE_LENGTH_MS: u32 = {FULL_NOTE_LENGTH_MS};",
         "pub const LEN_4: usize = 1;",
         "pub const LEN_2: usize = 2;",
         "pub const LEN_1: usize = 4;",
@@ -188,22 +194,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-# generate rust tables as text. the tables are as follows:
-#
-# instead of producing sampled min and max values range (-1 to  1), generate values from min_duty (default 0) to max_duty (default 255)
-#
-# const note_sampels_...: [u16; _] = [...<the samples here, in min_duty and max_duty range]
-# const notes: [u16, &[u16]] = [
-#   &note_samples_a, // corresponds to NOTE_A
-#   &note_samples_b, // corresponds to NOTE_B
-#   ...
-# ]
-# const NOTE_A: usize = 0
-# const NOTE_B: usize = 1
-# ...
-#
-# const sequence = [NOTE_C, NOTE_D, NOTE_E, ...]
-#
-# where:
-# the values are
