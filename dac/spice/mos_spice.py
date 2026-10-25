@@ -14,7 +14,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from PySpice.Spice.Netlist import Circuit
-from PySpice.Unit import u_Ohm, u_s, u_uF, u_uH, u_V
+from PySpice.Unit import u_F, u_H, u_Ohm, u_s, u_V
 
 # --- Sine PWM helper ---
 
@@ -281,16 +281,72 @@ circuit.M(
 node_aud_pos = "aud_pos"
 node_aud_neg = "aud_neg"
 
-circuit.L(name="L12", plus=node_mos_drains, minus=node_aud_pos, inductance=330 @ u_uH)
+L12_H = 330e-6
+C13_F = 4.7e-6
+SPEAKER_OHM = 8
+C14_F = 220e-6
 
-circuit.C(name="C13", plus=node_aud_pos, minus=node_gnd, capacitance=4.7 @ u_uF)
+
+def steady_state_start() -> tuple[float, float, float]:
+    """L12 current, C13 voltage and C14 voltage at t = 0 in steady state.
+
+    Started at rest, C14 settles through the speaker with tau = 8 Ω * 220 µF
+    = 1.76 ms, longer than the run, so the output would drift for the whole
+    run. The filter is linear, so its steady state follows from the mean drain
+    voltage (DC) and the 1 kHz phasor of the drain voltage. Harmonics and
+    dead-time effects are ignored; what they leave decays in about 0.1 ms.
+    """
+    period_count = len(SINE_SAMPLES)
+    drain_v = VCC * np.array(SINE_SAMPLES) / PWM_MAX_DUTY
+    phase = 2 * np.pi * (np.arange(period_count) + 0.5) / period_count
+    drain_dc_v = drain_v.mean()
+    drain_ac_v = 2 / period_count * np.sum(drain_v * np.exp(-1j * phase))
+
+    w = 2 * np.pi / (period_count * PWM_PERIOD_S)
+    z_c13 = 1 / (1j * w * C13_F)
+    z_load = SPEAKER_OHM + 1 / (1j * w * C14_F)
+    z_out = z_c13 * z_load / (z_c13 + z_load)
+    i_l12 = drain_ac_v / (1j * w * L12_H + z_out)
+    v_c13 = i_l12 * z_out
+    v_c14 = v_c13 / z_load / (1j * w * C14_F)
+
+    # Phasors are x(t) = Re(X e^(jwt)), so the value at t = 0 is Re(X).
+    return i_l12.real, drain_dc_v + v_c13.real, drain_dc_v + v_c14.real
+
+
+l12_start_a, c13_start_v, c14_start_v = steady_state_start()
+
+circuit.L(
+    name="L12",
+    plus=node_mos_drains,
+    minus=node_aud_pos,
+    inductance=L12_H @ u_H,
+    initial_condition=l12_start_a,
+)
+
+circuit.C(
+    name="C13",
+    plus=node_aud_pos,
+    minus=node_gnd,
+    capacitance=C13_F @ u_F,
+    initial_condition=c13_start_v,
+)
 
 circuit.R(
-    name="audio_load", plus=node_aud_pos, minus=node_aud_neg, resistance=8 @ u_Ohm
+    name="audio_load",
+    plus=node_aud_pos,
+    minus=node_aud_neg,
+    resistance=SPEAKER_OHM @ u_Ohm,
 )
 
 
-circuit.C(name="C14", plus=node_aud_neg, minus=node_gnd, capacitance=220 @ u_uF)
+circuit.C(
+    name="C14",
+    plus=node_aud_neg,
+    minus=node_gnd,
+    capacitance=C14_F @ u_F,
+    initial_condition=c14_start_v,
+)
 
 
 # --- Generate ngspice netlist ---
@@ -301,7 +357,7 @@ netlist = f"""
 .control
 set wr_singlescale
 set wr_vecnames
-tran 10n {PWM_RUN_S}
+tran 10n {PWM_RUN_S} uic
 wrdata simulation.dat v({node_gate_pmos}) v({node_gate_nmos}) v({node_mos_drains}) v({node_aud_pos}) v({node_aud_neg}) v({node_vcc})
 quit
 .endc
