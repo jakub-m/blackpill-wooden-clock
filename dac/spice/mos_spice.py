@@ -9,6 +9,7 @@ NgSpiceShared.LIBRARY_PATH = "/opt/homebrew/lib/libngspice.dylib"
 
 import argparse
 import subprocess
+import wave
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -188,6 +189,17 @@ parser.add_argument(
     "--print",
     action="store_true",
     help="print the speaker voltage per PWM period instead of plotting it",
+)
+parser.add_argument(
+    "--wav",
+    type=Path,
+    help="write the speaker voltage to this WAV file and play it with afplay",
+)
+parser.add_argument(
+    "--wav-len-s",
+    type=float,
+    help="length of the WAV in seconds; the simulated samples repeat in a loop "
+    "to fill it. Default: the simulated duration",
 )
 args = parser.parse_args()
 
@@ -396,6 +408,34 @@ vcc = data[:, 6]
 speaker = aud_pos - aud_neg
 
 
+# --- Write and play WAV ---
+
+AUDIO_RATE_HZ = 48_000
+
+
+def write_wav(
+    path: Path, time_s: np.ndarray, speaker_v: np.ndarray, wave_length_s: float | None
+) -> None:
+    """Resample the ngspice output, which has variable steps, to a fixed rate and
+    write it as 16-bit mono. The samples repeat until wave_length_s is filled."""
+    audio_time_s = np.arange(0, time_s[-1], 1 / AUDIO_RATE_HZ)
+    audio_v = np.interp(audio_time_s, time_s, speaker_v)
+    # The filter output sits on a DC offset from the charged caps. That offset is
+    # not audio, so it is removed before scaling to use the full 16-bit range.
+    audio_v = audio_v - audio_v.mean()
+    peak_v = np.abs(audio_v).max()
+    if wave_length_s is not None:
+        # np.resize repeats the array from the start, so the loop joins cleanly
+        # only if the simulated run is a whole number of sine periods.
+        audio_v = np.resize(audio_v, round(wave_length_s * AUDIO_RATE_HZ))
+    samples = np.round(audio_v / peak_v * 0.9 * 32767).astype("<i2")
+    with wave.open(str(path), "wb") as wav_file:
+        wav_file.setnchannels(1)
+        wav_file.setsampwidth(2)
+        wav_file.setframerate(AUDIO_RATE_HZ)
+        wav_file.writeframes(samples.tobytes())
+
+
 # --- Print values ---
 
 
@@ -439,6 +479,10 @@ def print_period_values(time_us: np.ndarray, speaker_v: np.ndarray) -> None:
         f"error rms / sine rms {20 * np.log10(rms_error_v / (amplitude_v / np.sqrt(2))):.1f} dB"
     )
 
+
+if args.wav is not None:
+    write_wav(args.wav, data[:, 0], speaker, args.wav_len_s)
+    print(f"WAV: {args.wav}")
 
 if args.print:
     print_period_values(time, speaker)

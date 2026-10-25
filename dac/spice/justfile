@@ -1,2 +1,2 @@
-sim:
+plot-sim:
   python ./mos_spice.py
