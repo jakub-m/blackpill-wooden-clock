@@ -7,7 +7,6 @@ import numpy as np
 
 # "1 us" is read as a 1 us sample period, so the rate is 1 MHz.
 SAMPLE_RATE_HZ = 1_000_000
-NOTE_BASE_LENGTH_S = 0.5
 FULL_NOTE_LENGTH_S = 2.0
 OUTPUT_DIR = Path(".")
 
@@ -17,45 +16,53 @@ FREQ_E = 329.63
 FREQ_F = 349.23
 FREQ_G = 392.00
 
-# Letters for the sorted frequencies, lowest first.
-NOTE_LETTERS = "CDEFG"
+
+# A set of samples, that can form a note. a note can repeat those samples.
+@dataclass(frozen=True)
+class Sound:
+    name: str
+    frequency_hz: float
 
 
 @dataclass(frozen=True)
 class Note:
-    frequency_hz: float
-    # Fraction of a full note, so 1 / 4 is 500 ms.
+    sound: Sound
+    # Fraction of a full note, so 1 / 4 is 500 ms. None means one cycle of the frequency.
+    # The samples from the Sound are repeated.
     length: float
 
 
+SOUND_C = Sound("c", FREQ_C)
+SOUND_D = Sound("d", FREQ_D)
+SOUND_E = Sound("e", FREQ_E)
+SOUND_F = Sound("f", FREQ_F)
+SOUND_G = Sound("g", FREQ_G)
+
+
+def unique_sounds() -> list[Sound]:
+    return [SOUND_C, SOUND_D, SOUND_E, SOUND_F, SOUND_G]
+
+
 SEQUENCE = [
-    Note(FREQ_C, 1 / 4),
-    Note(FREQ_D, 1 / 4),
-    Note(FREQ_E, 1 / 4),
-    Note(FREQ_C, 1 / 4),
-    #
-    Note(FREQ_C, 1 / 4),
-    Note(FREQ_D, 1 / 4),
-    Note(FREQ_E, 1 / 4),
-    Note(FREQ_C, 1 / 4),
-    #
-    Note(FREQ_E, 1 / 4),
-    Note(FREQ_F, 1 / 4),
-    Note(FREQ_G, 1 / 2),
-    #
-    Note(FREQ_E, 1 / 4),
-    Note(FREQ_F, 1 / 4),
-    Note(FREQ_G, 1 / 2),
+    Note(SOUND_C, 1 / 4),
+    Note(SOUND_D, 1 / 4),
+    Note(SOUND_E, 1 / 4),
+    Note(SOUND_C, 1 / 4),
+    Note(SOUND_C, 1 / 4),
+    Note(SOUND_D, 1 / 4),
+    Note(SOUND_E, 1 / 4),
+    Note(SOUND_C, 1 / 4),
+    Note(SOUND_E, 1 / 4),
+    Note(SOUND_F, 1 / 4),
+    Note(SOUND_G, 1 / 2),
+    Note(SOUND_E, 1 / 4),
+    Note(SOUND_F, 1 / 4),
+    Note(SOUND_G, 1 / 2),
 ]
 
 
-def unique_frequencies() -> list[float]:
-    # Sorted so each note keeps the same index, and so the same name, on every run.
-    return sorted({note.frequency_hz for note in SEQUENCE})
-
-
-def note_letter(index: int) -> str:
-    return NOTE_LETTERS[index]
+def note_duration_s(note: Note) -> float:
+    return note.length * FULL_NOTE_LENGTH_S
 
 
 def make_note(frequency_hz: float, length_s: float) -> np.ndarray:
@@ -67,10 +74,7 @@ def make_note(frequency_hz: float, length_s: float) -> np.ndarray:
 def make_sequence(notes: list[Note]) -> np.ndarray:
     # Notes are concatenated back to back, not mixed, so each one keeps its own slot.
     return np.concatenate(
-        [
-            make_note(note.frequency_hz, note.length * FULL_NOTE_LENGTH_S)
-            for note in notes
-        ]
+        [make_note(note.sound.frequency_hz, note_duration_s(note)) for note in notes]
     )
 
 
@@ -102,7 +106,7 @@ def format_rust_values(values: np.ndarray) -> str:
     return "\n".join(rows)
 
 
-def rust_len_name(length: float) -> str:
+def rust_len_name(length: float | None) -> str:
     if length == 1 / 4:
         return "LEN_4"
     if length == 1 / 2:
@@ -113,43 +117,46 @@ def rust_len_name(length: float) -> str:
 
 
 def make_rust_tables(min_duty: int, max_duty: int) -> str:
-    frequencies = unique_frequencies()
+    sounds = unique_sounds()
     lines = []
-    for index, frequency_hz in enumerate(frequencies):
-        letter = note_letter(index).lower()
-        # A pure sine repeats every period, so one period is enough for the player to loop.
-        duty = to_duty(make_note(frequency_hz, 1 / frequency_hz), min_duty, max_duty)
+    for sound in sounds:
+        # One period is enough, because a note repeats the samples of its sound.
+        duty = to_duty(
+            make_note(sound.frequency_hz, 1 / sound.frequency_hz), min_duty, max_duty
+        )
         lines.append(
-            f"const note_samples_{letter}: [u16; {len(duty)}] = [\n"
+            f"pub const NOTE_SAMPLES_{sound.name.upper()}: [u16; {len(duty)}] = [\n"
             f"{format_rust_values(duty)}\n"
             "];"
         )
 
     lines.append(
-        f"const notes: [&[u16]; {len(frequencies)}] = [\n"
+        f"pub const NOTES: [&[u16]; {len(sounds)}] = [\n"
         + "\n".join(
-            f"    &note_samples_{note_letter(index).lower()}, // NOTE_{note_letter(index)}"
-            for index in range(len(frequencies))
+            f"    &NOTE_SAMPLES_{sound.name.upper()}, // NOTE_{sound.name.upper()}"
+            for sound in sounds
         )
         + "\n];"
     )
     const_lines = [
-        f"const NOTE_{note_letter(index)}: usize = {index};"
-        for index in range(len(frequencies))
+        f"pub const NOTE_{sound.name.upper()}: usize = {index};"
+        for index, sound in enumerate(sounds)
     ]
     const_lines += [
-        "const LEN_4: usize = 1;",
-        "const LEN_2: usize = 2;",
-        "const LEN_1: usize = 4;",
+        f"pub const MIN_DUTY: u16 = {min_duty};",
+        f"pub const MAX_DUTY: u16 = {max_duty};",
+        "pub const LEN_4: usize = 1;",
+        "pub const LEN_2: usize = 2;",
+        "pub const LEN_1: usize = 4;",
     ]
     lines.append("\n".join(const_lines))
 
     sequence_rows = [
-        f"    (NOTE_{note_letter(frequencies.index(note.frequency_hz))}, {rust_len_name(note.length)}),"
+        f"    (NOTE_{note.sound.name.upper()}, {rust_len_name(note.length)}),"
         for note in SEQUENCE
     ]
     lines.append(
-        f"const sequence: [(usize, usize); {len(SEQUENCE)}] = [\n"
+        f"pub const SEQUENCE: [(usize, usize); {len(SEQUENCE)}] = [\n"
         + "\n".join(sequence_rows)
         + "\n];"
     )

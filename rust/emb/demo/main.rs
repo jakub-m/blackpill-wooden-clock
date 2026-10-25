@@ -9,9 +9,9 @@
 //! - Setting alarm in RTC
 //! - Fluent update of the screen on encoder
 //! - Storing settings in EEPROM
+//! - Audio, any sound
 //!
 //! # Missing essentials
-//! - Audio, any sound
 //! - Battery wake up
 //! - Wake-on-knob
 //!
@@ -28,6 +28,7 @@
 //! - Dynamic power on and off of the peripherals
 //! - Power on self test
 //! audio:
+//! - More complex music
 //! - Volume control
 //! eprom:
 //! - Store settings
