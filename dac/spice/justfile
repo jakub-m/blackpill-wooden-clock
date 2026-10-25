@@ -1,7 +1,7 @@
-show:
-  python ./mos_spice.py --show
+show *args:
+    python ./mos_spice.py --show {{ args }}
 
-play:
-  rm -vf temp.wav
-  python ./mos_spice.py --no-show --wav temp.wav --wav-len-s 10
-  afplay temp.wav
+play *args:
+    rm -vf temp.wav
+    python ./mos_spice.py --no-show --wav temp.wav --wav-len-s 10 {{ args }}
+    if [[ -f temp.wav ]] ; then afplay temp.wav; fi

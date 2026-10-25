@@ -181,9 +181,6 @@ PWM_MAX_DUTY = 720
 PWM_DEAD_TIME_S = 1e-6
 PWM_EDGE_S = 10e-9
 
-# SIMULATION TIME
-PWM_RUN_S = 1e-3
-
 parser = argparse.ArgumentParser()
 parser.add_argument(
     "--print",
@@ -207,7 +204,16 @@ parser.add_argument(
     default=True,
     help="open the plot window (default); --no-show skips it, e.g. for --wav runs",
 )
+parser.add_argument(
+    "--sim-cycles-n", type=int, default=1, help="number of cycles to simulate"
+)
+
+# SIMULATION TIME
+PWM_RUN_S = 1e-3
+
 args = parser.parse_args()
+
+PWM_RUN_S = PWM_RUN_S * args.sim_cycles_n
 
 # --- Define circuit ---
 
