@@ -514,7 +514,7 @@ ax_current.plot(time, inductor_a, color="tab:green", label="Current through L12"
 ax_current.set_ylabel("Current (A)")
 
 plt.xlabel("Time (µs)")
-plt.ylabel("Voltage (V)")
+ax.set_ylabel("Voltage (V)")
 plt.title("PMOS PWM Simulation")
 lines = ax.get_lines() + ax_current.get_lines()
 ax.legend(lines, [line.get_label() for line in lines])
