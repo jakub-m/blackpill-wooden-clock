@@ -1,0 +1,4 @@
+build:
+  LIBRARY_PATH="$(brew --prefix)/lib" CPATH="$(brew --prefix)/include" cargo build -p display --example sdl_display
+example:
+  LIBRARY_PATH="$(brew --prefix)/lib" CPATH="$(brew --prefix)/include" cargo run -p display --example sdl_display

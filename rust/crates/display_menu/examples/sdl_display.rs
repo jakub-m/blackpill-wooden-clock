@@ -18,47 +18,101 @@ use display::navigable_menu::Dir;
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
-const MENU_SIZE: usize = 9;
+const MENU_SIZE: usize = 15;
 
-fn build_menu() -> Menu<&'static str, MENU_SIZE> {
-    let mut builder = Menu::<&'static str, MENU_SIZE>::builder();
+enum MenuItemType {
+    Text(&'static str),
+}
 
-    let [node_top_1, node_top_2, node_top_3] = builder.items();
-    builder.set_value(node_top_1, "top_1").unwrap();
-    builder.set_value(node_top_2, "top_2").unwrap();
-    builder.set_value(node_top_3, "top_3").unwrap();
-    let [node_middle_1, node_middle_2, node_middle_3] = builder.items();
-    builder.set_value(node_middle_1, "middle_1").unwrap();
-    builder.set_value(node_middle_2, "middle_2").unwrap();
-    builder.set_value(node_middle_3, "middle_3").unwrap();
-    let [node_bottom_1, node_bottom_2, node_bottom_3] = builder.items();
-    builder.set_value(node_bottom_1, "bottom_1").unwrap();
-    builder.set_value(node_bottom_2, "bottom_2").unwrap();
-    builder.set_value(node_bottom_3, "bottom_3").unwrap();
+fn build_menu() -> Menu<MenuItemType, MENU_SIZE> {
+    let mut builder = Menu::<MenuItemType, MENU_SIZE>::builder();
+
+    let [node_top_1, node_top_2, node_top_3, node_top_4, node_top_5] = builder.items();
     builder
-        .arrange_within_level(&[node_top_1, node_top_2, node_top_3])
+        .set_value(node_top_1, MenuItemType::Text("top_1"))
         .unwrap();
     builder
-        .arrange_within_level(&[node_middle_1, node_middle_2, node_middle_3])
+        .set_value(node_top_2, MenuItemType::Text("top_2"))
         .unwrap();
     builder
-        .arrange_within_level(&[node_bottom_1, node_bottom_2, node_bottom_3])
+        .set_value(node_top_3, MenuItemType::Text("top_3"))
         .unwrap();
-    builder.bridge(node_top_1, node_middle_1).unwrap();
-    builder.bridge(node_top_2, node_bottom_1).unwrap();
+    builder
+        .set_value(node_top_4, MenuItemType::Text("top_4"))
+        .unwrap();
+    builder
+        .set_value(node_top_5, MenuItemType::Text("top_5"))
+        .unwrap();
+    let [node_middle_1, node_middle_2, node_middle_3, node_middle_4, node_middle_5] =
+        builder.items();
+    builder
+        .set_value(node_middle_1, MenuItemType::Text("middle_1"))
+        .unwrap();
+    builder
+        .set_value(node_middle_2, MenuItemType::Text("middle_2"))
+        .unwrap();
+    builder
+        .set_value(node_middle_3, MenuItemType::Text("middle_3"))
+        .unwrap();
+    builder
+        .set_value(node_middle_4, MenuItemType::Text("middle_4"))
+        .unwrap();
+    builder
+        .set_value(node_middle_5, MenuItemType::Text("middle_5"))
+        .unwrap();
+    let [node_bottom_1, node_bottom_2, node_bottom_3, node_bottom_4, node_bottom_5] =
+        builder.items();
+    builder
+        .set_value(node_bottom_1, MenuItemType::Text("bottom_1"))
+        .unwrap();
+    builder
+        .set_value(node_bottom_2, MenuItemType::Text("bottom_2"))
+        .unwrap();
+    builder
+        .set_value(node_bottom_3, MenuItemType::Text("bottom_3"))
+        .unwrap();
+    builder
+        .set_value(node_bottom_4, MenuItemType::Text("bottom_4"))
+        .unwrap();
+    builder
+        .set_value(node_bottom_5, MenuItemType::Text("bottom_5"))
+        .unwrap();
+    builder
+        .arrange_within_level(&[node_top_1, node_top_2, node_top_3, node_top_4, node_top_5])
+        .unwrap();
+    builder
+        .arrange_within_level(&[
+            node_middle_1,
+            node_middle_2,
+            node_middle_3,
+            node_middle_4,
+            node_middle_5,
+        ])
+        .unwrap();
+    builder
+        .arrange_within_level(&[
+            node_bottom_1,
+            node_bottom_2,
+            node_bottom_3,
+            node_bottom_4,
+            node_bottom_5,
+        ])
+        .unwrap();
+    builder.bridge(node_top_3, node_middle_3).unwrap();
+    builder.bridge(node_middle_4, node_bottom_3).unwrap();
     builder.build().unwrap()
 }
 
 #[derive(Debug)]
-struct SelectedTextMenuItem<'a> {
+struct VerticalListDisplayableItem<'a> {
     text: &'a str,
     is_selected: bool,
     is_referenced: bool,
 }
 
-impl SelectedTextMenuItem<'static> {
+impl VerticalListDisplayableItem<'static> {
     const fn empty() -> Self {
-        SelectedTextMenuItem {
+        VerticalListDisplayableItem {
             text: "",
             is_selected: false,
             is_referenced: false,
@@ -66,7 +120,7 @@ impl SelectedTextMenuItem<'static> {
     }
 }
 
-impl<'a> ToDrawableListItem for SelectedTextMenuItem<'a> {
+impl<'a> ToDrawableListItem for VerticalListDisplayableItem<'a> {
     type Target = Text<'a, MonoTextStyle<'static, BinaryColor>>;
 
     fn to_drawable(&self) -> DrawableListItem<Self::Target> {
@@ -109,12 +163,12 @@ fn main() {
 
     // Pre-allocated buffer to help render the menu items.
     // The buffer is shared and MUST be cleaned before usage!
-    let mut displayable_item_buf: [SelectedTextMenuItem; MENU_SIZE] =
-        [const { SelectedTextMenuItem::empty() }; _];
+    let mut displayable_item_buf: [VerticalListDisplayableItem; MENU_SIZE] =
+        [const { VerticalListDisplayableItem::empty() }; _];
 
-    fn clean_buffer(buf: &mut [SelectedTextMenuItem]) {
+    fn clean_buffer(buf: &mut [VerticalListDisplayableItem]) {
         for slot in buf.iter_mut() {
-            *slot = SelectedTextMenuItem::empty();
+            *slot = VerticalListDisplayableItem::empty();
         }
     }
 
@@ -130,9 +184,9 @@ fn main() {
 
             let mut i = 0_usize;
             for item_id in menu.iter_level(current_menu_node) {
-                if let Some(text) = menu.get_item_value(item_id) {
+                if let Some(MenuItemType::Text(text)) = menu.get_item_value(item_id) {
                     let is_selected = item_id == current_menu_node;
-                    displayable_item_buf[i] = SelectedTextMenuItem {
+                    displayable_item_buf[i] = VerticalListDisplayableItem {
                         text,
                         is_selected,
                         is_referenced: false,
@@ -154,9 +208,9 @@ fn main() {
 
                 let mut i = 0_usize;
                 for item_id in menu.iter_level(bridged_item_id) {
-                    if let Some(text) = menu.get_item_value(item_id) {
+                    if let Some(MenuItemType::Text(text)) = menu.get_item_value(item_id) {
                         let is_referenced = item_id == bridged_item_id;
-                        displayable_item_buf[i] = SelectedTextMenuItem {
+                        displayable_item_buf[i] = VerticalListDisplayableItem {
                             text,
                             is_selected: false,
                             is_referenced,
