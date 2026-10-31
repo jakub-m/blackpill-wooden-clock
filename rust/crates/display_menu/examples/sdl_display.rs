@@ -20,12 +20,14 @@ const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
 const MENU_SIZE: usize = 15;
 
-enum MenuItemType {
-    Text(&'static str),
+/// Concrete types of menu items. Like, text, particular icon, etc.
+#[derive(Debug)]
+enum MenuItemType<'a> {
+    Text(&'a str),
 }
 
-fn build_menu() -> Menu<MenuItemType, MENU_SIZE> {
-    let mut builder = Menu::<MenuItemType, MENU_SIZE>::builder();
+fn build_menu<'a>() -> Menu<MenuItemType<'a>, MENU_SIZE> {
+    let mut builder = Menu::<MenuItemType<'a>, MENU_SIZE>::builder();
 
     let [node_top_1, node_top_2, node_top_3, node_top_4, node_top_5] = builder.items();
     builder
@@ -105,15 +107,16 @@ fn build_menu() -> Menu<MenuItemType, MENU_SIZE> {
 
 #[derive(Debug)]
 struct VerticalListDisplayableItem<'a> {
-    text: &'a str,
+    /// `None` marks an unused slot in the buffer, which is skipped when drawing.
+    text: Option<MenuItemType<'a>>,
     is_selected: bool,
     is_referenced: bool,
 }
 
-impl VerticalListDisplayableItem<'static> {
+impl<'a> VerticalListDisplayableItem<'a> {
     const fn empty() -> Self {
         VerticalListDisplayableItem {
-            text: "",
+            text: None,
             is_selected: false,
             is_referenced: false,
         }
@@ -124,18 +127,19 @@ impl<'a> ToDrawableListItem for VerticalListDisplayableItem<'a> {
     type Target = Text<'a, MonoTextStyle<'static, BinaryColor>>;
 
     fn to_drawable(&self) -> DrawableListItem<Self::Target> {
-        if self.text == "" {
-            return DrawableListItem::Skip;
-        }
+        let text: &'a str = match &self.text {
+            Some(MenuItemType::Text(text)) => *text,
+            None => return DrawableListItem::Skip,
+        };
 
         if self.is_selected {
             let mut style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::Off);
             style.background_color = Some(BinaryColor::On);
-            let text = Text::new(self.text, Point::new(0, 0), style);
+            let text = Text::new(text, Point::new(0, 0), style);
             DrawableListItem::Reference(text)
         } else {
             let style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
-            let text = Text::new(self.text, Point::new(0, 0), style);
+            let text = Text::new(text, Point::new(0, 0), style);
             if self.is_referenced {
                 DrawableListItem::Reference(text)
             } else {
@@ -187,7 +191,7 @@ fn main() {
                 if let Some(MenuItemType::Text(text)) = menu.get_item_value(item_id) {
                     let is_selected = item_id == current_menu_node;
                     displayable_item_buf[i] = VerticalListDisplayableItem {
-                        text,
+                        text: Some(MenuItemType::Text(*text)),
                         is_selected,
                         is_referenced: false,
                     };
@@ -211,7 +215,7 @@ fn main() {
                     if let Some(MenuItemType::Text(text)) = menu.get_item_value(item_id) {
                         let is_referenced = item_id == bridged_item_id;
                         displayable_item_buf[i] = VerticalListDisplayableItem {
-                            text,
+                            text: Some(MenuItemType::Text(*text)),
                             is_selected: false,
                             is_referenced,
                         };
