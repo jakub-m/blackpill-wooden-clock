@@ -10,6 +10,7 @@ use embedded_graphics_simulator::{
 };
 
 use jiff::civil::DateTime;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use display::{
     menu_view::draw_menu,
@@ -40,10 +41,22 @@ enum MenuItemType<'a> {
 struct AppState {
     /// Local wall-clock time.
     now: DateTime,
+    /// Formatted parts of `now`. Stored here because menu text is borrowed from
+    /// the app state while drawing, so it cannot be formatted on the fly.
+    time_text: String,
+    date_text: String,
     display_mode: DisplayMode,
     settings_menu: Menu<MenuItemType<'static>, MENU_SIZE>,
     /// Item of [AppState::settings_menu] that the user currently points at.
     settings_cursor: ItemId,
+}
+
+impl AppState {
+    fn set_now(&mut self, now: DateTime) {
+        self.now = now;
+        self.time_text = now.strftime("%H:%M:%S").to_string();
+        self.date_text = now.strftime("%Y-%m-%d").to_string();
+    }
 }
 
 /// Main mode of display. Like, show main date-time, or show settings menu.
@@ -86,15 +99,22 @@ fn display_time(app_state: &AppState, display: &mut Disp) {
     // FONT_10X20 is the largest mono font. Eight characters of time fit in the
     // 128 px width, and the date (10 characters) fits too.
     let style = MonoTextStyle::new(&ascii::FONT_10X20, BinaryColor::On);
-    let time = app_state.now.strftime("%H:%M:%S").to_string();
-    let date = app_state.now.strftime("%Y-%m-%d").to_string();
-
-    Text::with_alignment(&time, Point::new(64, 24), style, Alignment::Center)
-        .draw(display)
-        .unwrap();
-    Text::with_alignment(&date, Point::new(64, 50), style, Alignment::Center)
-        .draw(display)
-        .unwrap();
+    Text::with_alignment(
+        &app_state.time_text,
+        Point::new(64, 24),
+        style,
+        Alignment::Center,
+    )
+    .draw(display)
+    .unwrap();
+    Text::with_alignment(
+        &app_state.date_text,
+        Point::new(64, 50),
+        style,
+        Alignment::Center,
+    )
+    .draw(display)
+    .unwrap();
 }
 
 fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
@@ -103,13 +123,26 @@ fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
         &app_state.settings_menu,
         app_state.settings_cursor,
         app_state,
-        |item, _app_state| match item {
+        |item, app_state| match item {
             MenuItemType::StaticText(text) => *text,
-            MenuItemType::Time => todo!(),
-            MenuItemType::Date => todo!(),
+            MenuItemType::Time => app_state.time_text.as_str(),
+            MenuItemType::Date => app_state.date_text.as_str(),
         },
     )
     .unwrap();
+}
+
+/// Current time in UTC. jiff's system clock needs its `std` feature, which would
+/// break the no_std build of the library. This example runs on std, so it reads
+/// the clock itself.
+fn now_utc() -> DateTime {
+    let since_epoch = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock is before 1970");
+    jiff::Timestamp::from_second(since_epoch.as_secs() as i64)
+        .expect("timestamp out of range")
+        .to_zoned(jiff::tz::TimeZone::UTC)
+        .datetime()
 }
 
 fn main() {
@@ -129,14 +162,17 @@ fn main() {
     let settings_menu = build_menu();
     let settings_cursor = settings_menu.get_init_item_id();
     let mut app_state = AppState {
-        now: jiff::Zoned::now().datetime(),
+        now: now_utc(),
+        time_text: String::new(),
+        date_text: String::new(),
         display_mode: DisplayMode::SettingsMenu,
         settings_menu,
         settings_cursor,
     };
+    app_state.set_now(now_utc());
 
     'running: loop {
-        app_state.now = jiff::Zoned::now().datetime();
+        app_state.set_now(now_utc());
 
         display.clear(BinaryColor::Off).unwrap();
         match app_state.display_mode {

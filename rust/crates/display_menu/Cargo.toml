@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+# All the dependencies need to be no_std!
 embedded-graphics = "0.8"
+jiff = { version = "0.2.38", default-features = false } # Disable deafults to be no_std.
+
+[dev-dependencies]
+# Dev dependencies can use std, this is to display the example.
 embedded-graphics-simulator = "0.8"
-jiff = "0.2.38"
