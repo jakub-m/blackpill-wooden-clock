@@ -1,17 +1,17 @@
 use embedded_graphics::{
-    mono_font::{ascii, MonoTextStyle},
     pixelcolor::{BinaryColor, Rgb888},
     prelude::*,
-    text::Text,
 };
 use embedded_graphics_simulator::{
     sdl2::Keycode, BinaryColorTheme, OutputSettingsBuilder, SimulatorDisplay, SimulatorEvent,
     Window,
 };
 
+use jiff::civil::DateTime;
+
 use display::{
-    displayable::{DrawableListItem, ToDrawableListItem, VerticalList},
-    navigable_menu::{BridgeItemId, ItemId, Menu},
+    menu_view::draw_menu,
+    navigable_menu::{ItemId, Menu},
 };
 
 use display::navigable_menu::Dir;
@@ -20,14 +20,35 @@ const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
 const MENU_SIZE: usize = 15;
 
+type Disp = SimulatorDisplay<BinaryColor>;
+
 /// Concrete types of menu items. Like, text, particular icon, etc.
 #[derive(Debug)]
 enum MenuItemType<'a> {
     Text(&'a str),
 }
 
-fn build_menu<'a>() -> Menu<MenuItemType<'a>, MENU_SIZE> {
-    let mut builder = Menu::<MenuItemType<'a>, MENU_SIZE>::builder();
+/// [AppState] holds all the state of the application. There should be no other
+/// state than the [AppState].
+struct AppState {
+    /// Local wall-clock time.
+    now: DateTime,
+    display_mode: DisplayMode,
+    settings_menu: Menu<MenuItemType<'static>, MENU_SIZE>,
+    /// Item of [AppState::settings_menu] that the user currently points at.
+    settings_cursor: ItemId,
+}
+
+/// Main mode of display. Like, show main date-time, or show settings menu.
+enum DisplayMode {
+    /// Default view with the actual time.
+    Time,
+    /// Settings menu, navigable with the knob.
+    SettingsMenu,
+}
+
+fn build_menu() -> Menu<MenuItemType<'static>, MENU_SIZE> {
+    let mut builder = Menu::<MenuItemType<'static>, MENU_SIZE>::builder();
 
     let [node_top_1, node_top_2, node_top_3, node_top_4, node_top_5] = builder.items();
     builder
@@ -105,53 +126,23 @@ fn build_menu<'a>() -> Menu<MenuItemType<'a>, MENU_SIZE> {
     builder.build().unwrap()
 }
 
-#[derive(Debug)]
-struct VerticalListDisplayableItem<'a> {
-    /// `None` marks an unused slot in the buffer, which is skipped when drawing.
-    text: Option<MenuItemType<'a>>,
-    is_selected: bool,
-    is_referenced: bool,
+fn display_time(_app_state: &AppState, _display: &mut Disp) {
+    todo!()
 }
 
-impl<'a> VerticalListDisplayableItem<'a> {
-    const fn empty() -> Self {
-        VerticalListDisplayableItem {
-            text: None,
-            is_selected: false,
-            is_referenced: false,
-        }
-    }
-}
-
-impl<'a> ToDrawableListItem for VerticalListDisplayableItem<'a> {
-    type Target = Text<'a, MonoTextStyle<'static, BinaryColor>>;
-
-    fn to_drawable(&self) -> DrawableListItem<Self::Target> {
-        let text: &'a str = match &self.text {
-            Some(MenuItemType::Text(text)) => *text,
-            None => return DrawableListItem::Skip,
-        };
-
-        if self.is_selected {
-            let mut style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::Off);
-            style.background_color = Some(BinaryColor::On);
-            let text = Text::new(text, Point::new(0, 0), style);
-            DrawableListItem::Reference(text)
-        } else {
-            let style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
-            let text = Text::new(text, Point::new(0, 0), style);
-            if self.is_referenced {
-                DrawableListItem::Reference(text)
-            } else {
-                DrawableListItem::Item(text)
-            }
-        }
-    }
+fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
+    draw_menu(
+        display,
+        &app_state.settings_menu,
+        app_state.settings_cursor,
+        |item| match item {
+            MenuItemType::Text(text) => *text,
+        },
+    )
+    .unwrap();
 }
 
 fn main() {
-    type Disp = SimulatorDisplay<BinaryColor>;
-    let menu = build_menu();
     let display_size = Size::new(128, 64);
     let mut display: Disp = SimulatorDisplay::<BinaryColor>::new(display_size);
 
@@ -165,73 +156,23 @@ fn main() {
 
     let mut window = Window::new("SSD1309", &output_settings);
 
-    // Pre-allocated buffer to help render the menu items.
-    // The buffer is shared and MUST be cleaned before usage!
-    let mut displayable_item_buf: [VerticalListDisplayableItem; MENU_SIZE] =
-        [const { VerticalListDisplayableItem::empty() }; _];
+    let settings_menu = build_menu();
+    let settings_cursor = settings_menu.get_init_item_id();
+    let mut app_state = AppState {
+        now: jiff::Zoned::now().datetime(),
+        display_mode: DisplayMode::Time,
+        settings_menu,
+        settings_cursor,
+    };
 
-    fn clean_buffer(buf: &mut [VerticalListDisplayableItem]) {
-        for slot in buf.iter_mut() {
-            *slot = VerticalListDisplayableItem::empty();
-        }
-    }
-
-    let mut current_menu_node = menu.get_init_item_id();
     'running: loop {
+        app_state.now = jiff::Zoned::now().datetime();
+
         display.clear(BinaryColor::Off).unwrap();
-        // Display might consist of left and right panels
-        // What is displayed depends strictly on which part of the menu the user is actually
-        // The panels are universal, composable
-
-        {
-            clean_buffer(&mut displayable_item_buf);
-
-            let mut i = 0_usize;
-            for item_id in menu.iter_level(current_menu_node) {
-                if let Some(MenuItemType::Text(text)) = menu.get_item_value(item_id) {
-                    let is_selected = item_id == current_menu_node;
-                    displayable_item_buf[i] = VerticalListDisplayableItem {
-                        text: Some(MenuItemType::Text(*text)),
-                        is_selected,
-                        is_referenced: false,
-                    };
-                    i += 1;
-                }
-            }
-
-            let vertical_list = VerticalList {
-                items: &displayable_item_buf,
-            };
-            vertical_list.draw(&mut display).unwrap();
+        match app_state.display_mode {
+            DisplayMode::Time => display_time(&app_state, &mut display),
+            DisplayMode::SettingsMenu => display_settings_menu(&app_state, &mut display),
         }
-
-        {
-            // Display right panel
-            if let Some(BridgeItemId::Lower(bridged_item_id)) = menu.get_bridge(current_menu_node) {
-                clean_buffer(&mut displayable_item_buf);
-
-                let mut i = 0_usize;
-                for item_id in menu.iter_level(bridged_item_id) {
-                    if let Some(MenuItemType::Text(text)) = menu.get_item_value(item_id) {
-                        let is_referenced = item_id == bridged_item_id;
-                        displayable_item_buf[i] = VerticalListDisplayableItem {
-                            text: Some(MenuItemType::Text(*text)),
-                            is_selected: false,
-                            is_referenced,
-                        };
-                        i += 1;
-                    }
-                }
-
-                let vertical_list = VerticalList {
-                    items: &displayable_item_buf,
-                };
-                let mut display =
-                    display.translated(Point::new(display.bounding_box().size.width as i32 / 2, 0));
-                vertical_list.draw(&mut display).unwrap();
-            }
-        }
-
         window.update(&display);
 
         for event in window.events() {
@@ -239,13 +180,19 @@ fn main() {
                 SimulatorEvent::Quit => break 'running,
                 SimulatorEvent::KeyDown { keycode, .. } => match keycode {
                     Keycode::Up => {
-                        menu.navigate_mut(&mut current_menu_node, Dir::Backward);
+                        app_state
+                            .settings_menu
+                            .navigate_mut(&mut app_state.settings_cursor, Dir::Backward);
                     }
                     Keycode::Down => {
-                        menu.navigate_mut(&mut current_menu_node, Dir::Foreward);
+                        app_state
+                            .settings_menu
+                            .navigate_mut(&mut app_state.settings_cursor, Dir::Foreward);
                     }
                     Keycode::SPACE | Keycode::Left | Keycode::Right => {
-                        menu.navigate_mut(&mut current_menu_node, Dir::Bridge);
+                        app_state
+                            .settings_menu
+                            .navigate_mut(&mut app_state.settings_cursor, Dir::Bridge);
                     }
                     Keycode::Q => break 'running,
                     _ => {

@@ -6,3 +6,4 @@ edition = "2021"
 [dependencies]
 embedded-graphics = "0.8"
 embedded-graphics-simulator = "0.8"
+jiff = "0.2.38"
