@@ -1,6 +1,8 @@
 use embedded_graphics::{
+    mono_font::{ascii, MonoTextStyle},
     pixelcolor::{BinaryColor, Rgb888},
     prelude::*,
+    text::{Alignment, Text},
 };
 use embedded_graphics_simulator::{
     sdl2::Keycode, BinaryColorTheme, OutputSettingsBuilder, SimulatorDisplay, SimulatorEvent,
@@ -18,14 +20,19 @@ use display::navigable_menu::Dir;
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
-const MENU_SIZE: usize = 15;
+const MENU_SIZE: usize = 5;
 
 type Disp = SimulatorDisplay<BinaryColor>;
 
 /// Concrete types of menu items. Like, text, particular icon, etc.
 #[derive(Debug)]
 enum MenuItemType<'a> {
-    Text(&'a str),
+    /// A static text.
+    StaticText(&'a str),
+    /// Displays time in the settings menu.
+    Time,
+    /// Displays date in the settings menu.
+    Date,
 }
 
 /// [AppState] holds all the state of the application. There should be no other
@@ -50,84 +57,44 @@ enum DisplayMode {
 fn build_menu() -> Menu<MenuItemType<'static>, MENU_SIZE> {
     let mut builder = Menu::<MenuItemType<'static>, MENU_SIZE>::builder();
 
-    let [node_top_1, node_top_2, node_top_3, node_top_4, node_top_5] = builder.items();
+    let [node_back_to_main, node_set_time, node_set_date] = builder.items();
     builder
-        .set_value(node_top_1, MenuItemType::Text("top_1"))
+        .arrange_within_level(&[node_back_to_main, node_set_time, node_set_date])
         .unwrap();
     builder
-        .set_value(node_top_2, MenuItemType::Text("top_2"))
+        .set_value(node_back_to_main, MenuItemType::StaticText("back"))
         .unwrap();
     builder
-        .set_value(node_top_3, MenuItemType::Text("top_3"))
+        .set_value(node_set_time, MenuItemType::StaticText("set time"))
         .unwrap();
     builder
-        .set_value(node_top_4, MenuItemType::Text("top_4"))
+        .set_value(node_set_date, MenuItemType::StaticText("set date"))
+        .unwrap();
+    let [node_time_setting, node_date_setting] = builder.items();
+    builder
+        .set_value(node_time_setting, MenuItemType::StaticText("todo set time"))
         .unwrap();
     builder
-        .set_value(node_top_5, MenuItemType::Text("top_5"))
+        .set_value(node_date_setting, MenuItemType::StaticText("todo set date"))
         .unwrap();
-    let [node_middle_1, node_middle_2, node_middle_3, node_middle_4, node_middle_5] =
-        builder.items();
-    builder
-        .set_value(node_middle_1, MenuItemType::Text("middle_1"))
-        .unwrap();
-    builder
-        .set_value(node_middle_2, MenuItemType::Text("middle_2"))
-        .unwrap();
-    builder
-        .set_value(node_middle_3, MenuItemType::Text("middle_3"))
-        .unwrap();
-    builder
-        .set_value(node_middle_4, MenuItemType::Text("middle_4"))
-        .unwrap();
-    builder
-        .set_value(node_middle_5, MenuItemType::Text("middle_5"))
-        .unwrap();
-    let [node_bottom_1, node_bottom_2, node_bottom_3, node_bottom_4, node_bottom_5] =
-        builder.items();
-    builder
-        .set_value(node_bottom_1, MenuItemType::Text("bottom_1"))
-        .unwrap();
-    builder
-        .set_value(node_bottom_2, MenuItemType::Text("bottom_2"))
-        .unwrap();
-    builder
-        .set_value(node_bottom_3, MenuItemType::Text("bottom_3"))
-        .unwrap();
-    builder
-        .set_value(node_bottom_4, MenuItemType::Text("bottom_4"))
-        .unwrap();
-    builder
-        .set_value(node_bottom_5, MenuItemType::Text("bottom_5"))
-        .unwrap();
-    builder
-        .arrange_within_level(&[node_top_1, node_top_2, node_top_3, node_top_4, node_top_5])
-        .unwrap();
-    builder
-        .arrange_within_level(&[
-            node_middle_1,
-            node_middle_2,
-            node_middle_3,
-            node_middle_4,
-            node_middle_5,
-        ])
-        .unwrap();
-    builder
-        .arrange_within_level(&[
-            node_bottom_1,
-            node_bottom_2,
-            node_bottom_3,
-            node_bottom_4,
-            node_bottom_5,
-        ])
-        .unwrap();
-    builder.bridge(node_top_3, node_middle_3).unwrap();
-    builder.bridge(node_middle_4, node_bottom_3).unwrap();
+    builder.bridge(node_set_time, node_time_setting).unwrap();
+    builder.bridge(node_set_date, node_date_setting).unwrap();
     builder.build().unwrap()
 }
 
-fn display_time(_app_state: &AppState, _display: &mut Disp) {
-    todo!()
+fn display_time(app_state: &AppState, display: &mut Disp) {
+    // FONT_10X20 is the largest mono font. Eight characters of time fit in the
+    // 128 px width, and the date (10 characters) fits too.
+    let style = MonoTextStyle::new(&ascii::FONT_10X20, BinaryColor::On);
+    let time = app_state.now.strftime("%H:%M:%S").to_string();
+    let date = app_state.now.strftime("%Y-%m-%d").to_string();
+
+    Text::with_alignment(&time, Point::new(64, 24), style, Alignment::Center)
+        .draw(display)
+        .unwrap();
+    Text::with_alignment(&date, Point::new(64, 50), style, Alignment::Center)
+        .draw(display)
+        .unwrap();
 }
 
 fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
@@ -136,7 +103,9 @@ fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
         &app_state.settings_menu,
         app_state.settings_cursor,
         |item| match item {
-            MenuItemType::Text(text) => *text,
+            MenuItemType::StaticText(text) => *text,
+            MenuItemType::Time => todo!(),
+            MenuItemType::Date => todo!(),
         },
     )
     .unwrap();
@@ -160,7 +129,7 @@ fn main() {
     let settings_cursor = settings_menu.get_init_item_id();
     let mut app_state = AppState {
         now: jiff::Zoned::now().datetime(),
-        display_mode: DisplayMode::Time,
+        display_mode: DisplayMode::SettingsMenu,
         settings_menu,
         settings_cursor,
     };

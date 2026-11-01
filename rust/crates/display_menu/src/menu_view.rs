@@ -60,22 +60,28 @@ impl<'a> ToDrawableListItem for MenuRow<'a> {
 
 /// Draws the menu around `current`. `text_of` turns the value of an item into the
 /// text shown for it. `N` is the menu size, which bounds the rows per panel.
-pub fn draw_menu<D, T, F, const N: usize>(
+/// - `D` is the draw target.
+/// - `T` is hold in the menu item.
+/// - `F` is a function to get text to be displayed for particular menu item.
+/// - `S` is the state of the app.
+/// - `N` is number of elements in the menu.
+pub fn draw_menu<'s, D, T, F, S, const N: usize>(
     display: &mut D,
     menu: &Menu<T, N>,
     current: ItemId,
+    app_state: &'s S,
     text_of: F,
 ) -> Result<(), D::Error>
 where
     D: DrawTarget<Color = BinaryColor> + Dimensions,
-    F: Fn(&T) -> &str,
+    F: Fn(&T, &'s S) -> &'s str,
 {
     let mut left_rows = [MenuRow::EMPTY; N];
     let mut count = 0;
     for item_id in menu.iter_level(current) {
         if let Some(item) = menu.get_item_value(item_id) {
             left_rows[count] = MenuRow {
-                text: Some(text_of(item)),
+                text: Some(text_of(item, app_state)),
                 is_selected: item_id == current,
                 is_referenced: false,
             };
@@ -92,7 +98,7 @@ where
         for item_id in menu.iter_level(bridged_item_id) {
             if let Some(item) = menu.get_item_value(item_id) {
                 right_rows[count] = MenuRow {
-                    text: Some(text_of(item)),
+                    text: Some(text_of(item, &app_state)),
                     is_selected: false,
                     is_referenced: item_id == bridged_item_id,
                 };

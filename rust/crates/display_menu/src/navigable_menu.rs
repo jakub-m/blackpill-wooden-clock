@@ -8,10 +8,8 @@
 
 /// Represents abstrace menu (with arbitrary values as the menu items) that can be
 /// traversed backward, forward, and switched between.
-///
-/// `N` is the maximum number of items in the menu (the menu is statically allocated).
-///
-/// `T` is a type of a value hold by the items of the menu.
+/// - `N` is the maximum number of items in the menu (the menu is statically allocated).
+/// - `T` is a type of a value hold by the items of the menu.
 pub struct Menu<T, const N: usize> {
     /// ID of the item is its index in the items array.
     menu_items: [MenuItem<T>; N],
