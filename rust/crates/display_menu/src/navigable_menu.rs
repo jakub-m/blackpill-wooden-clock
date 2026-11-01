@@ -10,6 +10,7 @@
 /// traversed backward, forward, and switched between.
 /// - `N` is the maximum number of items in the menu (the menu is statically allocated).
 /// - `T` is a type of a value hold by the items of the menu.
+#[derive(Debug)]
 pub struct Menu<T, const N: usize> {
     /// ID of the item is its index in the items array.
     menu_items: [MenuItem<T>; N],
@@ -273,6 +274,7 @@ pub struct ItemId(usize);
 
 /// `T` is the content of the item. The content can be anything that
 /// the display menchanism uses for display
+#[derive(Debug)]
 pub struct MenuItem<T> {
     /// id MUST match the index in [Menu].
     value: Option<T>,

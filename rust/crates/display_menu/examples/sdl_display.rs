@@ -10,7 +10,10 @@ use embedded_graphics_simulator::{
 };
 
 use jiff::civil::DateTime;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::{
+    io::{Cursor, Write},
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use display::{
     menu_view::{draw_menu, DrawableMenuItem},
@@ -31,19 +34,20 @@ enum MenuItemType<'a> {
     /// A static text.
     StaticText(&'a str),
     // Displays time in the settings menu.
-    //Time,
+    Time,
     // Displays date in the settings menu.
-    //Date,
+    // Date,
 }
 
 /// [AppState] holds all the state of the application. There should be no other
 /// state than the [AppState].
+#[derive(Debug)]
 struct AppState {
     /// Local wall-clock time.
     now: DateTime,
     /// Formatted parts of `now`. Stored here because menu text is borrowed from
     /// the app state while drawing, so it cannot be formatted on the fly.
-    time_text: String,
+    time_buffer: [u8; 8],
     date_text: String,
     display_mode: DisplayMode,
     settings_menu: Menu<MenuItemType<'static>, MENU_SIZE>,
@@ -54,12 +58,22 @@ struct AppState {
 impl AppState {
     fn set_now(&mut self, now: DateTime) {
         self.now = now;
-        self.time_text = now.strftime("%H:%M:%S").to_string();
+        write!(
+            Cursor::new(&mut self.time_buffer[..]),
+            "{}",
+            now.strftime("%H:%M:%S")
+        )
+        .expect("time fits the time buffer");
         self.date_text = now.strftime("%Y-%m-%d").to_string();
+    }
+
+    fn time_text(&self) -> &str {
+        core::str::from_utf8(&self.time_buffer).expect("time buffer is ASCII")
     }
 }
 
 /// Main mode of display. Like, show main date-time, or show settings menu.
+#[derive(Debug)]
 enum DisplayMode {
     /// Default view with the actual time.
     Time,
@@ -85,7 +99,7 @@ fn build_menu() -> Menu<MenuItemType<'static>, MENU_SIZE> {
         .unwrap();
     let [node_time_setting, node_date_setting] = builder.items();
     builder
-        .set_value(node_time_setting, MenuItemType::StaticText("todo set time"))
+        .set_value(node_time_setting, MenuItemType::Time)
         .unwrap();
     builder
         .set_value(node_date_setting, MenuItemType::StaticText("todo set date"))
@@ -100,7 +114,7 @@ fn display_time(app_state: &AppState, display: &mut Disp) {
     // 128 px width, and the date (10 characters) fits too.
     let style = MonoTextStyle::new(&ascii::FONT_10X20, BinaryColor::On);
     Text::with_alignment(
-        &app_state.time_text,
+        app_state.time_text(),
         Point::new(64, 24),
         style,
         Alignment::Center,
@@ -118,7 +132,13 @@ fn display_time(app_state: &AppState, display: &mut Disp) {
 }
 
 fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
-    draw_menu(display, &app_state.settings_menu, app_state.settings_cursor).unwrap();
+    draw_menu(
+        display,
+        &app_state.settings_menu,
+        app_state.settings_cursor,
+        app_state,
+    )
+    .unwrap();
 }
 
 fn menu_text_style(selected: bool) -> MonoTextStyle<'static, BinaryColor> {
@@ -130,12 +150,21 @@ fn menu_text_style(selected: bool) -> MonoTextStyle<'static, BinaryColor> {
     style
 }
 
-impl DrawableMenuItem for MenuItemType<'_> {
-    fn get_drawable(&self, selected: bool) -> impl Drawable<Color = BinaryColor> + Dimensions {
+impl DrawableMenuItem<AppState> for MenuItemType<'_> {
+    fn get_drawable<'a>(
+        &'a self,
+        selected: bool,
+        app_state: &'a AppState,
+    ) -> impl Drawable<Color = BinaryColor> + Dimensions {
         match self {
             MenuItemType::StaticText(text) => {
                 Text::new(text, Point::zero(), menu_text_style(selected))
             }
+            MenuItemType::Time => Text::new(
+                app_state.time_text(),
+                Point::zero(),
+                menu_text_style(selected),
+            ),
         }
     }
 }
@@ -171,7 +200,7 @@ fn main() {
     let settings_cursor = settings_menu.get_init_item_id();
     let mut app_state = AppState {
         now: now_utc(),
-        time_text: String::new(),
+        time_buffer: [b' '; 8],
         date_text: String::new(),
         display_mode: DisplayMode::SettingsMenu,
         settings_menu,

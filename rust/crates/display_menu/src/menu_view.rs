@@ -9,18 +9,23 @@ use crate::{
     navigable_menu::{BridgeItemId, ItemId, Menu},
 };
 
-pub trait DrawableMenuItem {
-    fn get_drawable(&self, selected: bool) -> impl Drawable<Color = BinaryColor> + Dimensions;
+pub trait DrawableMenuItem<S> {
+    fn get_drawable<'a>(
+        &'a self,
+        selected: bool,
+        app_state: &'a S,
+    ) -> impl Drawable<Color = BinaryColor> + Dimensions;
 }
 
-pub fn draw_menu<D, T, const N: usize>(
+pub fn draw_menu<D, T, S, const N: usize>(
     display: &mut D,
     menu: &Menu<T, N>,
     current: ItemId,
+    app_state: &S,
 ) -> Result<(), D::Error>
 where
     D: DrawTarget<Color = BinaryColor> + Dimensions,
-    T: DrawableMenuItem,
+    T: DrawableMenuItem<S>,
 {
     let mut left: [Slot<_>; N] = core::array::from_fn(|_| Slot::Empty);
     let mut count = 0;
@@ -30,7 +35,7 @@ where
             if item_id == current {
                 selected = Some(count);
             }
-            left[count] = Slot::Item(item.get_drawable(item_id == current));
+            left[count] = Slot::Item(item.get_drawable(item_id == current, app_state));
             count += 1;
         }
     }
@@ -48,7 +53,7 @@ where
                     referenced = Some(count);
                 }
 
-                right[count] = Slot::Item(item.get_drawable(false));
+                right[count] = Slot::Item(item.get_drawable(false, app_state));
                 count += 1;
             }
         }
