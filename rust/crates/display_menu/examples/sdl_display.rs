@@ -13,7 +13,7 @@ use jiff::civil::DateTime;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use display::{
-    menu_view::draw_menu,
+    menu_view::{draw_menu, DrawableMenuItem},
     navigable_menu::{ItemId, Menu},
 };
 
@@ -30,10 +30,10 @@ type Disp = SimulatorDisplay<BinaryColor>;
 enum MenuItemType<'a> {
     /// A static text.
     StaticText(&'a str),
-    /// Displays time in the settings menu.
-    Time,
-    /// Displays date in the settings menu.
-    Date,
+    // Displays time in the settings menu.
+    //Time,
+    // Displays date in the settings menu.
+    //Date,
 }
 
 /// [AppState] holds all the state of the application. There should be no other
@@ -118,18 +118,26 @@ fn display_time(app_state: &AppState, display: &mut Disp) {
 }
 
 fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
-    draw_menu(
-        display,
-        &app_state.settings_menu,
-        app_state.settings_cursor,
-        app_state,
-        |item, app_state| match item {
-            MenuItemType::StaticText(text) => *text,
-            MenuItemType::Time => app_state.time_text.as_str(),
-            MenuItemType::Date => app_state.date_text.as_str(),
-        },
-    )
-    .unwrap();
+    draw_menu(display, &app_state.settings_menu, app_state.settings_cursor).unwrap();
+}
+
+fn menu_text_style(selected: bool) -> MonoTextStyle<'static, BinaryColor> {
+    let mut style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
+    if selected {
+        style.text_color = Some(BinaryColor::Off);
+        style.background_color = Some(BinaryColor::On);
+    }
+    style
+}
+
+impl DrawableMenuItem for MenuItemType<'_> {
+    fn get_drawable(&self, selected: bool) -> impl Drawable<Color = BinaryColor> + Dimensions {
+        match self {
+            MenuItemType::StaticText(text) => {
+                Text::new(text, Point::zero(), menu_text_style(selected))
+            }
+        }
+    }
 }
 
 /// Current time in UTC. jiff's system clock needs its `std` feature, which would
