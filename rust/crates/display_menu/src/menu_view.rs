@@ -10,61 +10,17 @@ use embedded_graphics::{
 };
 
 use crate::{
-    displayable::{DrawableListItem, ToDrawableListItem, VerticalList},
+    displayable::draw_vertical_list,
     navigable_menu::{BridgeItemId, ItemId, Menu},
 };
 
-/// One row of a menu panel. A row without text is an unused slot and is skipped
-/// when drawing, so a panel can hold fewer items than its buffer size.
-#[derive(Debug)]
-pub struct MenuRow<'a> {
-    text: Option<&'a str>,
-    is_selected: bool,
-    is_referenced: bool,
-}
-
-impl<'a> MenuRow<'a> {
-    const EMPTY: Self = MenuRow {
-        text: None,
-        is_selected: false,
-        is_referenced: false,
-    };
-}
-
-impl<'a> ToDrawableListItem for MenuRow<'a> {
-    type Target = Text<'a, MonoTextStyle<'static, BinaryColor>>;
-
-    fn to_drawable(&self) -> DrawableListItem<Self::Target> {
-        let text = match self.text {
-            Some(text) => text,
-            None => return DrawableListItem::Skip,
-        };
-
-        // The selected row is drawn inverted, so the cursor stays visible on a
-        // lit background.
-        if self.is_selected {
-            let mut style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::Off);
-            style.background_color = Some(BinaryColor::On);
-            DrawableListItem::Reference(Text::new(text, Point::new(0, 0), style))
-        } else {
-            let style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
-            let text = Text::new(text, Point::new(0, 0), style);
-            if self.is_referenced {
-                DrawableListItem::Reference(text)
-            } else {
-                DrawableListItem::Item(text)
-            }
-        }
-    }
-}
-
 /// Draws the menu around `current`. `text_of` turns the value of an item into the
-/// text shown for it. `N` is the menu size, which bounds the rows per panel.
+/// text shown for it.
 /// - `D` is the draw target.
-/// - `T` is hold in the menu item.
+/// - `T` is the value held by the menu items.
 /// - `F` is a function to get text to be displayed for particular menu item.
 /// - `S` is the state of the app.
-/// - `N` is number of elements in the menu.
+/// - `N` is the maximum number of elements in the menu.
 pub fn draw_menu<'s, D, T, F, S, const N: usize>(
     display: &mut D,
     menu: &Menu<T, N>,
@@ -76,37 +32,50 @@ where
     D: DrawTarget<Color = BinaryColor> + Dimensions,
     F: Fn(&T, &'s S) -> &'s str,
 {
-    let mut left_rows = [MenuRow::EMPTY; N];
+    let style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
+    let mut selected_style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::Off);
+    selected_style.background_color = Some(BinaryColor::On);
+
+    // Unused slots keep an empty text. Only the first `count` are drawn.
+    let mut left_texts: [Text<'s, MonoTextStyle<'static, BinaryColor>>; N] =
+        core::array::from_fn(|_| Text::new("", Point::zero(), style));
     let mut count = 0;
+    let mut selected = None;
     for item_id in menu.iter_level(current) {
         if let Some(item) = menu.get_item_value(item_id) {
-            left_rows[count] = MenuRow {
-                text: Some(text_of(item, app_state)),
-                is_selected: item_id == current,
-                is_referenced: false,
-            };
+            let is_selected = item_id == current;
+            if is_selected {
+                selected = Some(count);
+            }
+            let style = if is_selected { selected_style } else { style };
+            left_texts[count] = Text::new(text_of(item, app_state), Point::zero(), style);
             count += 1;
         }
     }
-    VerticalList { items: &left_rows }.draw(display)?;
+    draw_vertical_list(&left_texts[..count], selected, display)?;
 
     // Only bridged items have a right panel, so the panel is drawn at the
-    // horizontal midpoint of the display.
+    // horizontal midpoint of the display. The bridged item is the centred one.
     if let Some(BridgeItemId::Lower(bridged_item_id)) = menu.get_bridge(current) {
-        let mut right_rows = [MenuRow::EMPTY; N];
+        let mut right_texts: [Text<'s, MonoTextStyle<'static, BinaryColor>>; N] =
+            core::array::from_fn(|_| Text::new("", Point::zero(), style));
         let mut count = 0;
+        let mut referenced = None;
         for item_id in menu.iter_level(bridged_item_id) {
             if let Some(item) = menu.get_item_value(item_id) {
-                right_rows[count] = MenuRow {
-                    text: Some(text_of(item, &app_state)),
-                    is_selected: false,
-                    is_referenced: item_id == bridged_item_id,
-                };
+                if item_id == bridged_item_id {
+                    referenced = Some(count);
+                }
+                right_texts[count] = Text::new(text_of(item, app_state), Point::zero(), style);
                 count += 1;
             }
         }
         let offset = Point::new(display.bounding_box().size.width as i32 / 2, 0);
-        VerticalList { items: &right_rows }.draw(&mut display.translated(offset))?;
+        draw_vertical_list(
+            &right_texts[..count],
+            referenced,
+            &mut display.translated(offset),
+        )?;
     }
 
     Ok(())
