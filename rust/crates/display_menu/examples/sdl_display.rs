@@ -102,7 +102,8 @@ fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
         display,
         &app_state.settings_menu,
         app_state.settings_cursor,
-        |item| match item {
+        app_state,
+        |item, _app_state| match item {
             MenuItemType::StaticText(text) => *text,
             MenuItemType::Time => todo!(),
             MenuItemType::Date => todo!(),
