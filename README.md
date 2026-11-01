@@ -14,10 +14,20 @@ will struggle and will fail to program.
 
 ## Lessons and learnings
 
+### General
+
 - Add extra lab pins for measurements. Especially, add extra VCC and GND pins
 after the regulator.
 
 - Double check MOS body diode, to ensure the MOS is placed correctly.
+
+- Add test pads, with good access for all the measurement probes.
+
+- Add extra power pads to easily connect external power source.
+
+- Mind easy access to programmer.
+
+### Specific
 
 - DMA and PWM didn't work well. I tried to use DMA to update PWM duty, but the
 output was miserable. The long stretches of no change, then bursts of changes.
