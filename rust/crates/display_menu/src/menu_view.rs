@@ -31,9 +31,11 @@ pub fn draw_menu<'s, D, T, F, S, const N: usize>(
 where
     D: DrawTarget<Color = BinaryColor> + Dimensions,
     F: Fn(&T, &'s S) -> &'s str,
+    T: Drawable + Dimensions,
 {
-    let style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::On);
-    let mut selected_style = MonoTextStyle::new(&ascii::FONT_6X10, BinaryColor::Off);
+    let font = &ascii::FONT_6X10;
+    let style = MonoTextStyle::new(font, BinaryColor::On);
+    let mut selected_style = MonoTextStyle::new(font, BinaryColor::Off);
     selected_style.background_color = Some(BinaryColor::On);
 
     // Unused slots keep an empty text. Only the first `count` are drawn.
