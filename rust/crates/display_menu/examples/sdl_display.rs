@@ -25,7 +25,7 @@ use display::navigable_menu::Dir;
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
-const MENU_SIZE: usize = 9;
+const MENU_SIZE: usize = 13;
 
 type Disp = SimulatorDisplay<BinaryColor>;
 
@@ -35,7 +35,7 @@ enum MenuItemType<'a> {
     /// A static text.
     StaticText(&'a str),
     // Displays time in the settings menu.
-    Time,
+    Time(TimeHighlight),
     // Displays date in the settings menu.
     Date(Highlight),
 }
@@ -98,13 +98,20 @@ fn build_menu() -> Menu<MenuItemType<'static>, MENU_SIZE> {
         .unwrap();
 
     // set time
-    let [node_set_datetime_back, node_year, node_month, node_day, node_set_yy, node_set_mm, node_set_dd] =
+    let [node_set_datetime_back, node_year, node_month, node_day, node_set_yy, node_set_mm, node_set_dd, node_hour, node_minute, node_set_hour, node_set_minute] =
         builder.items();
     builder
         .bridge(node_set_datetime, node_set_datetime_back)
         .unwrap();
     builder
-        .arrange_within_level(&[node_set_datetime_back, node_year, node_month, node_day])
+        .arrange_within_level(&[
+            node_set_datetime_back,
+            node_year,
+            node_month,
+            node_day,
+            node_hour,
+            node_minute,
+        ])
         .unwrap();
     builder
         .set_value(node_set_datetime_back, MenuItemType::StaticText("back"))
@@ -118,6 +125,12 @@ fn build_menu() -> Menu<MenuItemType<'static>, MENU_SIZE> {
     builder
         .set_value(node_day, MenuItemType::StaticText("day"))
         .unwrap();
+    builder
+        .set_value(node_hour, MenuItemType::StaticText("hour"))
+        .unwrap();
+    builder
+        .set_value(node_minute, MenuItemType::StaticText("minute"))
+        .unwrap();
 
     builder.bridge(node_year, node_set_yy).unwrap();
     builder
@@ -130,6 +143,14 @@ fn build_menu() -> Menu<MenuItemType<'static>, MENU_SIZE> {
     builder.bridge(node_day, node_set_dd).unwrap();
     builder
         .set_value(node_set_dd, MenuItemType::Date(Highlight::DateHiDay))
+        .unwrap();
+    builder.bridge(node_hour, node_set_hour).unwrap();
+    builder
+        .set_value(node_set_hour, MenuItemType::Time(TimeHighlight::TimeHiHour))
+        .unwrap();
+    builder.bridge(node_minute, node_set_minute).unwrap();
+    builder
+        .set_value(node_set_minute, MenuItemType::Time(TimeHighlight::TimeHiMinute))
         .unwrap();
 
     builder.build().unwrap()
@@ -228,6 +249,36 @@ fn ymd_text(date_time: DateTime, buffer: &mut [u8; DATE_TIME_DRAWABLE_BUFFER_SIZ
     core::str::from_utf8(buffer).expect("date is ASCII")
 }
 
+fn draw_highlighted_chars<D>(
+    target: &mut D,
+    text: &str,
+    highlighted: core::ops::Range<usize>,
+) -> Result<(), D::Error>
+where
+    D: DrawTarget<Color = BinaryColor>,
+{
+    let font = &ascii::FONT_6X10;
+    let advance = (font.character_size.width + font.character_spacing) as i32;
+    for index in 0..text.len() {
+        Text::new(
+            &text[index..index + 1],
+            Point::new(index as i32 * advance, 0),
+            menu_text_style(highlighted.contains(&index)),
+        )
+        .draw(target)?;
+    }
+    Ok(())
+}
+
+fn highlighted_text_bounding_box(char_count: u32) -> Rectangle {
+    let font = &ascii::FONT_6X10;
+    let advance = font.character_size.width + font.character_spacing;
+    Rectangle::new(
+        Point::zero(),
+        Size::new(advance * char_count, font.character_size.height),
+    )
+}
+
 impl Drawable for DateTimeDrawableWithHighlight {
     type Color = BinaryColor;
     type Output = ();
@@ -238,37 +289,75 @@ impl Drawable for DateTimeDrawableWithHighlight {
     {
         let mut buffer = [0u8; DATE_TIME_DRAWABLE_BUFFER_SIZE];
         let text = ymd_text(self.date_time, &mut buffer);
-        let highlighted = self.style.highlighted_chars();
-        let font = &ascii::FONT_6X10;
-        let advance = (font.character_size.width + font.character_spacing) as i32;
-        for index in 0..text.len() {
-            Text::new(
-                &text[index..index + 1],
-                Point::new(index as i32 * advance, 0),
-                menu_text_style(highlighted.contains(&index)),
-            )
-            .draw(target)?;
-        }
-        Ok(())
+        draw_highlighted_chars(target, text, self.style.highlighted_chars())
     }
 }
 
 impl Dimensions for DateTimeDrawableWithHighlight {
     fn bounding_box(&self) -> Rectangle {
-        let font = &ascii::FONT_6X10;
-        let advance = font.character_size.width + font.character_spacing;
-        Rectangle::new(
-            Point::zero(),
-            Size::new(
-                advance * DATE_TIME_DRAWABLE_BUFFER_SIZE as u32,
-                font.character_size.height,
-            ),
-        )
+        highlighted_text_bounding_box(DATE_TIME_DRAWABLE_BUFFER_SIZE as u32)
+    }
+}
+
+/// Parts of the time that can be highlighted. The highlighted characters are drawn
+/// in reverse colours.
+#[derive(Debug, Clone, Copy)]
+enum TimeHighlight {
+    /// Show time only.
+    Time,
+    /// Show time, highlight hour.
+    TimeHiHour,
+    /// Show time, highlight minute.
+    TimeHiMinute,
+}
+
+impl TimeHighlight {
+    fn highlighted_chars(&self) -> core::ops::Range<usize> {
+        match self {
+            TimeHighlight::Time => 0..0,
+            TimeHighlight::TimeHiHour => 0..2,
+            TimeHighlight::TimeHiMinute => 3..5,
+        }
+    }
+}
+
+const TIME_DRAWABLE_BUFFER_SIZE: usize = 5;
+
+struct TimeDrawableWithHighlight {
+    time: DateTime,
+    /// Says which part of the time is highlighted.
+    style: TimeHighlight,
+}
+
+fn hh_mm_text(time: DateTime, buffer: &mut [u8; TIME_DRAWABLE_BUFFER_SIZE]) -> &str {
+    write!(Cursor::new(&mut buffer[..]), "{}", time.strftime("%H:%M"))
+        .expect("HH:MM fits the buffer");
+    core::str::from_utf8(buffer).expect("HH:MM is ASCII")
+}
+
+impl Drawable for TimeDrawableWithHighlight {
+    type Color = BinaryColor;
+    type Output = ();
+
+    fn draw<D>(&self, target: &mut D) -> Result<Self::Output, D::Error>
+    where
+        D: DrawTarget<Color = Self::Color>,
+    {
+        let mut buffer = [0u8; TIME_DRAWABLE_BUFFER_SIZE];
+        let text = hh_mm_text(self.time, &mut buffer);
+        draw_highlighted_chars(target, text, self.style.highlighted_chars())
+    }
+}
+
+impl Dimensions for TimeDrawableWithHighlight {
+    fn bounding_box(&self) -> Rectangle {
+        highlighted_text_bounding_box(TIME_DRAWABLE_BUFFER_SIZE as u32)
     }
 }
 
 enum MenuDrawable<'a> {
     Text(Text<'a, MonoTextStyle<'static, BinaryColor>>),
+    Time(TimeDrawableWithHighlight),
     Date(DateTimeDrawableWithHighlight),
 }
 
@@ -282,6 +371,7 @@ impl Drawable for MenuDrawable<'_> {
     {
         match self {
             MenuDrawable::Text(text) => text.draw(target).map(|_| ()),
+            MenuDrawable::Time(time) => time.draw(target),
             MenuDrawable::Date(date) => date.draw(target),
         }
     }
@@ -291,6 +381,7 @@ impl Dimensions for MenuDrawable<'_> {
     fn bounding_box(&self) -> Rectangle {
         match self {
             MenuDrawable::Text(text) => text.bounding_box(),
+            MenuDrawable::Time(time) => time.bounding_box(),
             MenuDrawable::Date(date) => date.bounding_box(),
         }
     }
@@ -306,11 +397,10 @@ impl DrawableMenuItem<AppState> for MenuItemType<'_> {
             MenuItemType::StaticText(text) => {
                 MenuDrawable::Text(Text::new(text, Point::zero(), menu_text_style(selected)))
             }
-            MenuItemType::Time => MenuDrawable::Text(Text::new(
-                app_state.time_text(),
-                Point::zero(),
-                menu_text_style(selected),
-            )),
+            MenuItemType::Time(highlight) => MenuDrawable::Time(TimeDrawableWithHighlight {
+                time: app_state.now,
+                style: *highlight,
+            }),
             MenuItemType::Date(highlight) => MenuDrawable::Date(DateTimeDrawableWithHighlight {
                 date_time: app_state.now,
                 style: *highlight,
