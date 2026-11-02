@@ -36,23 +36,26 @@ enum MenuItemType<'a> {
     // Displays time in the settings menu.
     Time,
     // Displays date in the settings menu.
-    // Date,
+    Date,
 }
 
 /// [AppState] holds all the state of the application. There should be no other
 /// state than the [AppState].
+///
+/// The buffers are needed to render current time and date and return a borrowed value.
+/// Those borrowed values are further needed to be passed to [embedded_graphics::text::Text].
 #[derive(Debug)]
 struct AppState {
     /// Local wall-clock time.
     now: DateTime,
-    /// Formatted parts of `now`. Stored here because menu text is borrowed from
-    /// the app state while drawing, so it cannot be formatted on the fly.
-    time_buffer: [u8; 8],
-    date_text: String,
     display_mode: DisplayMode,
     settings_menu: Menu<MenuItemType<'static>, MENU_SIZE>,
     /// Item of [AppState::settings_menu] that the user currently points at.
     settings_cursor: ItemId,
+    /// Buffer to render current time.
+    time_buffer: [u8; 8],
+    /// Buffer to render current date.
+    date_buffer: [u8; 10],
 }
 
 impl AppState {
@@ -64,11 +67,20 @@ impl AppState {
             now.strftime("%H:%M:%S")
         )
         .expect("time fits the time buffer");
-        self.date_text = now.strftime("%Y-%m-%d").to_string();
+        write!(
+            Cursor::new(&mut self.date_buffer[..]),
+            "{}",
+            now.strftime("%Y-%m-%d")
+        )
+        .expect("date fits the date buffer");
     }
 
     fn time_text(&self) -> &str {
         core::str::from_utf8(&self.time_buffer).expect("time buffer is ASCII")
+    }
+
+    fn date_text(&self) -> &str {
+        core::str::from_utf8(&self.date_buffer).expect("date buffer is ASCII")
     }
 }
 
@@ -102,7 +114,7 @@ fn build_menu() -> Menu<MenuItemType<'static>, MENU_SIZE> {
         .set_value(node_time_setting, MenuItemType::Time)
         .unwrap();
     builder
-        .set_value(node_date_setting, MenuItemType::StaticText("todo set date"))
+        .set_value(node_date_setting, MenuItemType::Date)
         .unwrap();
     builder.bridge(node_set_time, node_time_setting).unwrap();
     builder.bridge(node_set_date, node_date_setting).unwrap();
@@ -122,7 +134,7 @@ fn display_time(app_state: &AppState, display: &mut Disp) {
     .draw(display)
     .unwrap();
     Text::with_alignment(
-        &app_state.date_text,
+        app_state.date_text(),
         Point::new(64, 50),
         style,
         Alignment::Center,
@@ -165,6 +177,11 @@ impl DrawableMenuItem<AppState> for MenuItemType<'_> {
                 Point::zero(),
                 menu_text_style(selected),
             ),
+            MenuItemType::Date => Text::new(
+                app_state.date_text(),
+                Point::zero(),
+                menu_text_style(selected),
+            ),
         }
     }
 }
@@ -201,7 +218,7 @@ fn main() {
     let mut app_state = AppState {
         now: now_utc(),
         time_buffer: [b' '; 8],
-        date_text: String::new(),
+        date_buffer: [b' '; 10],
         display_mode: DisplayMode::SettingsMenu,
         settings_menu,
         settings_cursor,
