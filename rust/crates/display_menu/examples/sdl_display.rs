@@ -9,7 +9,7 @@ use embedded_graphics_simulator::{
     Window,
 };
 
-use jiff::civil::DateTime;
+use jiff::{civil::DateTime, Span};
 use std::{
     io::{Cursor, Write},
     time::{SystemTime, UNIX_EPOCH},
@@ -36,8 +36,11 @@ type Disp = SimulatorDisplay<BinaryColor>;
 /// Those borrowed values are further needed to be passed to [embedded_graphics::text::Text].
 #[derive(Debug)]
 struct AppState {
-    /// Local wall-clock time.
+    /// Local wall-clock time, clock plus [AppState::offset].
     now: DateTime,
+    /// Edited by the settings menu. Kept apart from the clock, because the clock
+    /// is read again on every frame and would undo the edit.
+    offset: Span,
     display_mode: DisplayMode,
     settings_menu: Menu<MenuItemType<'static>, MENU_SIZE>,
     /// Item of [AppState::settings_menu] that the user currently points at.
@@ -47,12 +50,14 @@ struct AppState {
 }
 
 impl AppState {
-    fn set_now(&mut self, now: DateTime) {
-        self.now = now;
+    fn set_now(&mut self, clock: DateTime) {
+        self.now = clock
+            .checked_add(self.offset)
+            .expect("date with offset is out of range");
         write!(
             Cursor::new(&mut self.time_buffer[..]),
             "{}",
-            now.strftime("%H:%M:%S")
+            self.now.strftime("%H:%M:%S")
         )
         .expect("time fits the time buffer");
     }
@@ -150,10 +155,11 @@ fn main() {
 
     let mut window = Window::new("SSD1309", &output_settings);
 
-    let settings_menu = build_menu();
+    let (settings_menu, menu_items) = build_menu();
     let settings_cursor = settings_menu.get_init_item_id();
     let mut app_state = AppState {
         now: now_utc(),
+        offset: Span::new(),
         time_buffer: [b' '; 8],
         display_mode: DisplayMode::SettingsMenu,
         settings_menu,
@@ -176,14 +182,26 @@ fn main() {
                 SimulatorEvent::Quit => break 'running,
                 SimulatorEvent::KeyDown { keycode, .. } => match keycode {
                     Keycode::Up => {
-                        app_state
+                        let moved = app_state
                             .settings_menu
                             .navigate_mut(&mut app_state.settings_cursor, Dir::Backward);
+                        if !moved {
+                            if app_state.settings_cursor == menu_items.set_yy {
+                                let years = app_state.offset.get_years() - 1;
+                                app_state.offset = app_state.offset.years(years);
+                            }
+                        }
                     }
                     Keycode::Down => {
-                        app_state
+                        let moved = app_state
                             .settings_menu
                             .navigate_mut(&mut app_state.settings_cursor, Dir::Foreward);
+                        if !moved {
+                            if app_state.settings_cursor == menu_items.set_yy {
+                                let years = app_state.offset.get_years() + 1;
+                                app_state.offset = app_state.offset.years(years);
+                            }
+                        }
                     }
                     Keycode::SPACE | Keycode::Left | Keycode::Right => {
                         app_state

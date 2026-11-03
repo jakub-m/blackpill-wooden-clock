@@ -9,7 +9,7 @@ use embedded_graphics::{
 };
 use jiff::civil::DateTime;
 
-use crate::navigable_menu::Menu;
+use crate::navigable_menu::{ItemId, Menu};
 
 pub const MENU_SIZE: usize = 13;
 
@@ -24,7 +24,12 @@ pub enum MenuItemType<'a> {
     Date(Highlight),
 }
 
-pub fn build_menu() -> Menu<MenuItemType<'static>, MENU_SIZE> {
+/// Specific items in the menu that require extra handling later.
+pub struct MenuItems {
+    pub set_yy: ItemId,
+}
+
+pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
     let mut builder = Menu::<MenuItemType<'static>, MENU_SIZE>::builder();
 
     // main menu
@@ -98,7 +103,13 @@ pub fn build_menu() -> Menu<MenuItemType<'static>, MENU_SIZE> {
         )
         .unwrap();
 
-    builder.build().unwrap()
+    let menu = builder.build().unwrap();
+    (
+        menu,
+        MenuItems {
+            set_yy: node_set_yy,
+        },
+    )
 }
 
 pub fn menu_text_style(selected: bool) -> MonoTextStyle<'static, BinaryColor> {

@@ -9,6 +9,8 @@ use crate::{
     navigable_menu::{BridgeItemId, ItemId, Menu},
 };
 
+/// Get [Drawable] menu item given the app state [S]. This allows custom text or
+/// icon for the menu item dependant on the state of the app.
 pub trait DrawableMenuItem<S> {
     fn get_drawable<'a>(
         &'a self,
