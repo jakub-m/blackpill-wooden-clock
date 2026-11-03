@@ -17,7 +17,7 @@ use std::{
 };
 
 use display::{
-    menu_view::{draw_menu, DrawableMenuItem},
+    displayable::menu_view::{draw_menu, DrawableMenuItem},
     navigable_menu::{ItemId, Menu, MenuItem},
 };
 
@@ -150,7 +150,10 @@ fn build_menu() -> Menu<MenuItemType<'static>, MENU_SIZE> {
         .unwrap();
     builder.bridge(node_minute, node_set_minute).unwrap();
     builder
-        .set_value(node_set_minute, MenuItemType::Time(TimeHighlight::TimeHiMinute))
+        .set_value(
+            node_set_minute,
+            MenuItemType::Time(TimeHighlight::TimeHiMinute),
+        )
         .unwrap();
 
     builder.build().unwrap()
