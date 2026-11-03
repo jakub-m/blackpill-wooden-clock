@@ -178,43 +178,59 @@ fn main() {
         window.update(&display);
 
         for event in window.events() {
-            match event {
+            // moved says if the cursor was moved. If the cursor was not moved,
+            // one might want to run other actions.
+            let moved: bool = match event {
                 SimulatorEvent::Quit => break 'running,
                 SimulatorEvent::KeyDown { keycode, .. } => match keycode {
-                    Keycode::Up => {
-                        let moved = app_state
-                            .settings_menu
-                            .navigate_mut(&mut app_state.settings_cursor, Dir::Backward);
-                        if !moved {
-                            if app_state.settings_cursor == menu_items.set_yy {
-                                let years = app_state.offset.get_years() - 1;
-                                app_state.offset = app_state.offset.years(years);
-                            }
-                        }
-                    }
-                    Keycode::Down => {
-                        let moved = app_state
-                            .settings_menu
-                            .navigate_mut(&mut app_state.settings_cursor, Dir::Foreward);
-                        if !moved {
-                            if app_state.settings_cursor == menu_items.set_yy {
-                                let years = app_state.offset.get_years() + 1;
-                                app_state.offset = app_state.offset.years(years);
-                            }
-                        }
-                    }
-                    Keycode::SPACE | Keycode::Left | Keycode::Right => {
-                        app_state
-                            .settings_menu
-                            .navigate_mut(&mut app_state.settings_cursor, Dir::Bridge);
-                    }
+                    Keycode::Up => app_state
+                        .settings_menu
+                        .navigate_mut(&mut app_state.settings_cursor, Dir::Backward),
+                    Keycode::Down => app_state
+                        .settings_menu
+                        .navigate_mut(&mut app_state.settings_cursor, Dir::Foreward),
+                    Keycode::SPACE | Keycode::Left | Keycode::Right => app_state
+                        .settings_menu
+                        .navigate_mut(&mut app_state.settings_cursor, Dir::Bridge),
                     Keycode::Q => break 'running,
                     _ => {
                         println!("key pressed {keycode}");
+                        false
                     }
                 },
-                _ => (),
+                _ => false,
             };
+
+            if !moved {
+                let delta: i64 = match event {
+                    SimulatorEvent::KeyDown {
+                        keycode: Keycode::Up,
+                        ..
+                    } => -1,
+                    SimulatorEvent::KeyDown {
+                        keycode: Keycode::Down,
+                        ..
+                    } => 1,
+                    _ => 0,
+                };
+
+                if app_state.settings_cursor == menu_items.set_yy {
+                    let years = i64::from(app_state.offset.get_years()) + delta;
+                    app_state.offset = app_state.offset.years(years);
+                } else if app_state.settings_cursor == menu_items.set_mm {
+                    let months = i64::from(app_state.offset.get_months()) + delta;
+                    app_state.offset = app_state.offset.months(months);
+                } else if app_state.settings_cursor == menu_items.set_dd {
+                    let days = i64::from(app_state.offset.get_days()) + delta;
+                    app_state.offset = app_state.offset.days(days);
+                } else if app_state.settings_cursor == menu_items.set_hour {
+                    let hours = i64::from(app_state.offset.get_hours()) + delta;
+                    app_state.offset = app_state.offset.hours(hours);
+                } else if app_state.settings_cursor == menu_items.set_minute {
+                    let minutes = i64::from(app_state.offset.get_minutes()) + delta;
+                    app_state.offset = app_state.offset.minutes(minutes);
+                }
+            }
         }
     }
 }

@@ -27,6 +27,10 @@ pub enum MenuItemType<'a> {
 /// Specific items in the menu that require extra handling later.
 pub struct MenuItems {
     pub set_yy: ItemId,
+    pub set_mm: ItemId,
+    pub set_dd: ItemId,
+    pub set_hour: ItemId,
+    pub set_minute: ItemId,
 }
 
 pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
@@ -108,6 +112,10 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
         menu,
         MenuItems {
             set_yy: node_set_yy,
+            set_mm: node_set_mm,
+            set_dd: node_set_dd,
+            set_hour: node_set_hour,
+            set_minute: node_set_minute,
         },
     )
 }
