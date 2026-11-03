@@ -68,7 +68,7 @@ impl AppState {
 }
 
 /// Main mode of display. Like, show main date-time, or show settings menu.
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 enum DisplayMode {
     /// Default view with the actual time.
     Time,
@@ -161,7 +161,7 @@ fn main() {
         now: now_utc(),
         offset: Span::new(),
         time_buffer: [b' '; 8],
-        display_mode: DisplayMode::SettingsMenu,
+        display_mode: DisplayMode::Time,
         settings_menu,
         settings_cursor,
     };
@@ -178,57 +178,89 @@ fn main() {
         window.update(&display);
 
         for event in window.events() {
-            // moved says if the cursor was moved. If the cursor was not moved,
-            // one might want to run other actions.
-            let moved: bool = match event {
-                SimulatorEvent::Quit => break 'running,
-                SimulatorEvent::KeyDown { keycode, .. } => match keycode {
-                    Keycode::Up => app_state
-                        .settings_menu
-                        .navigate_mut(&mut app_state.settings_cursor, Dir::Backward),
-                    Keycode::Down => app_state
-                        .settings_menu
-                        .navigate_mut(&mut app_state.settings_cursor, Dir::Foreward),
-                    Keycode::SPACE | Keycode::Left | Keycode::Right => app_state
-                        .settings_menu
-                        .navigate_mut(&mut app_state.settings_cursor, Dir::Bridge),
-                    Keycode::Q => break 'running,
-                    _ => {
-                        println!("key pressed {keycode}");
-                        false
+            if matches!(
+                event,
+                SimulatorEvent::Quit
+                    | SimulatorEvent::KeyDown {
+                        keycode: Keycode::Q,
+                        ..
                     }
+            ) {
+                break 'running;
+            }
+            enum Knob {
+                Up,
+                Down,
+                Click,
+            }
+            let knob = match event {
+                SimulatorEvent::KeyDown { keycode, .. } => match keycode {
+                    Keycode::Up => Knob::Up,
+                    Keycode::Down => Knob::Down,
+                    Keycode::SPACE | Keycode::Left | Keycode::Right => Knob::Click,
+                    _ => continue,
                 },
-                _ => false,
+                _ => continue,
             };
 
-            if !moved {
-                let delta: i64 = match event {
-                    SimulatorEvent::KeyDown {
-                        keycode: Keycode::Up,
-                        ..
-                    } => -1,
-                    SimulatorEvent::KeyDown {
-                        keycode: Keycode::Down,
-                        ..
-                    } => 1,
-                    _ => 0,
+            if app_state.display_mode == DisplayMode::SettingsMenu {
+                // moved says if the cursor was moved. If the cursor was not moved,
+                // one might want to run other actions.
+                let moved = match knob {
+                    Knob::Up => app_state
+                        .settings_menu
+                        .navigate_mut(&mut app_state.settings_cursor, Dir::Backward),
+                    Knob::Down => app_state
+                        .settings_menu
+                        .navigate_mut(&mut app_state.settings_cursor, Dir::Foreward),
+                    Knob::Click => app_state
+                        .settings_menu
+                        .navigate_mut(&mut app_state.settings_cursor, Dir::Bridge),
                 };
 
-                if app_state.settings_cursor == menu_items.set_yy {
-                    let years = i64::from(app_state.offset.get_years()) + delta;
-                    app_state.offset = app_state.offset.years(years);
-                } else if app_state.settings_cursor == menu_items.set_mm {
-                    let months = i64::from(app_state.offset.get_months()) + delta;
-                    app_state.offset = app_state.offset.months(months);
-                } else if app_state.settings_cursor == menu_items.set_dd {
-                    let days = i64::from(app_state.offset.get_days()) + delta;
-                    app_state.offset = app_state.offset.days(days);
-                } else if app_state.settings_cursor == menu_items.set_hour {
-                    let hours = i64::from(app_state.offset.get_hours()) + delta;
-                    app_state.offset = app_state.offset.hours(hours);
-                } else if app_state.settings_cursor == menu_items.set_minute {
-                    let minutes = i64::from(app_state.offset.get_minutes()) + delta;
-                    app_state.offset = app_state.offset.minutes(minutes);
+                if moved {
+                    // the cursor moved in the menu, so just consume other event.
+                    continue;
+                }
+                {
+                    let delta = match knob {
+                        Knob::Up => -1,
+                        Knob::Down => 1,
+                        Knob::Click => 0,
+                    };
+
+                    if app_state.settings_cursor == menu_items.set_yy {
+                        let years = i64::from(app_state.offset.get_years()) + delta;
+                        app_state.offset = app_state.offset.years(years);
+                    } else if app_state.settings_cursor == menu_items.set_mm {
+                        let months = i64::from(app_state.offset.get_months()) + delta;
+                        app_state.offset = app_state.offset.months(months);
+                    } else if app_state.settings_cursor == menu_items.set_dd {
+                        let days = i64::from(app_state.offset.get_days()) + delta;
+                        app_state.offset = app_state.offset.days(days);
+                    } else if app_state.settings_cursor == menu_items.set_hour {
+                        let hours = i64::from(app_state.offset.get_hours()) + delta;
+                        app_state.offset = app_state.offset.hours(hours);
+                    } else if app_state.settings_cursor == menu_items.set_minute {
+                        let minutes = i64::from(app_state.offset.get_minutes()) + delta;
+                        app_state.offset = app_state.offset.minutes(minutes);
+                    }
+                }
+
+                if app_state.settings_cursor == menu_items.back_to_main {
+                    if matches!(knob, Knob::Click) {
+                        app_state.display_mode = DisplayMode::Time
+                    }
+                }
+            } else if app_state.display_mode == DisplayMode::Time {
+                if matches!(
+                    event,
+                    SimulatorEvent::KeyDown {
+                        keycode: Keycode::SPACE | Keycode::Left | Keycode::Right,
+                        ..
+                    }
+                ) {
+                    app_state.display_mode = DisplayMode::SettingsMenu;
                 }
             }
         }
