@@ -1,3 +1,9 @@
+// options to add to the menu
+// - set the alert
+// - toggle alert
+// display:
+// - show humidity, temperature, pressure
+// - show some pictures
 use embedded_graphics::{
     mono_font::{ascii, MonoTextStyle},
     pixelcolor::{BinaryColor, Rgb888},
@@ -229,19 +235,19 @@ fn main() {
                         Knob::Click => 0,
                     };
 
-                    if app_state.settings_cursor == menu_items.set_yy {
+                    if app_state.settings_cursor == menu_items.time_set.set_yy {
                         let years = i64::from(app_state.offset.get_years()) + delta;
                         app_state.offset = app_state.offset.years(years);
-                    } else if app_state.settings_cursor == menu_items.set_mm {
+                    } else if app_state.settings_cursor == menu_items.time_set.set_mm {
                         let months = i64::from(app_state.offset.get_months()) + delta;
                         app_state.offset = app_state.offset.months(months);
-                    } else if app_state.settings_cursor == menu_items.set_dd {
+                    } else if app_state.settings_cursor == menu_items.time_set.set_dd {
                         let days = i64::from(app_state.offset.get_days()) + delta;
                         app_state.offset = app_state.offset.days(days);
-                    } else if app_state.settings_cursor == menu_items.set_hour {
+                    } else if app_state.settings_cursor == menu_items.time_set.set_hour {
                         let hours = i64::from(app_state.offset.get_hours()) + delta;
                         app_state.offset = app_state.offset.hours(hours);
-                    } else if app_state.settings_cursor == menu_items.set_minute {
+                    } else if app_state.settings_cursor == menu_items.time_set.set_minute {
                         let minutes = i64::from(app_state.offset.get_minutes()) + delta;
                         app_state.offset = app_state.offset.minutes(minutes);
                     }
