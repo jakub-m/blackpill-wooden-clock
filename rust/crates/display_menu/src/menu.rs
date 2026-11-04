@@ -9,7 +9,7 @@ use embedded_graphics::{
 };
 use jiff::civil::DateTime;
 
-use crate::navigable_menu::{ItemId, Menu};
+use crate::navigable_menu::{ItemId, Menu, MenuBuilder};
 
 pub const MENU_SIZE: usize = 13;
 
@@ -54,9 +54,25 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
         .set_value(node_set_datetime, MenuItemType::StaticText("set time"))
         .unwrap();
 
-    // set time
-    let [node_set_datetime_back, node_year, node_month, node_day, node_set_yy, node_set_mm, node_set_dd, node_hour, node_minute, node_set_hour, node_set_minute] =
+    let time_set = build_time_set_menu_items(&mut builder, node_set_datetime);
+
+    let menu = builder.build().unwrap();
+    (
+        menu,
+        MenuItems {
+            back_to_main: node_back_to_main,
+            time_set,
+        },
+    )
+}
+
+fn build_time_set_menu_items(
+    builder: &mut MenuBuilder<MenuItemType<'static>, MENU_SIZE>,
+    node_set_datetime: ItemId,
+) -> TimeSetMenuItems {
+    let [node_set_datetime_back, node_year, node_month, node_day, node_hour, node_minute, node_set_yy, node_set_mm, node_set_dd, node_set_hour, node_set_minute] =
         builder.items();
+
     builder
         .bridge(node_set_datetime, node_set_datetime_back)
         .unwrap();
@@ -113,20 +129,13 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
         )
         .unwrap();
 
-    let menu = builder.build().unwrap();
-    (
-        menu,
-        MenuItems {
-            back_to_main: node_back_to_main,
-            time_set: TimeSetMenuItems {
-                set_yy: node_set_yy,
-                set_mm: node_set_mm,
-                set_dd: node_set_dd,
-                set_hour: node_set_hour,
-                set_minute: node_set_minute,
-            },
-        },
-    )
+    TimeSetMenuItems {
+        set_yy: node_set_yy,
+        set_mm: node_set_mm,
+        set_dd: node_set_dd,
+        set_hour: node_set_hour,
+        set_minute: node_set_minute,
+    }
 }
 
 pub fn menu_text_style(selected: bool) -> MonoTextStyle<'static, BinaryColor> {
