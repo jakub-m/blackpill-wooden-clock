@@ -1,5 +1,3 @@
-use core::fmt::Write;
-
 use embedded_graphics::{
     mono_font::{ascii, MonoTextStyle},
     pixelcolor::BinaryColor,
@@ -9,7 +7,12 @@ use embedded_graphics::{
 };
 use jiff::civil::DateTime;
 
-use crate::navigable_menu::{ItemId, Menu, MenuBuilder};
+use crate::{
+    app_state::AppState,
+    buf::write_into,
+    displayable::DrawableMenuItem,
+    navigable_menu::{ItemId, Menu, MenuBuilder},
+};
 
 pub const MENU_SIZE: usize = 13;
 
@@ -180,32 +183,6 @@ pub struct DateTimeDrawableWithHighlight {
     pub style: Highlight,
 }
 
-struct FixedBuffer<'a> {
-    bytes: &'a mut [u8],
-    len: usize,
-}
-
-impl core::fmt::Write for FixedBuffer<'_> {
-    fn write_str(&mut self, text: &str) -> core::fmt::Result {
-        let end = self.len + text.len();
-        self.bytes
-            .get_mut(self.len..end)
-            .ok_or(core::fmt::Error)?
-            .copy_from_slice(text.as_bytes());
-        self.len = end;
-        Ok(())
-    }
-}
-
-fn write_into(buffer: &mut [u8], value: impl core::fmt::Display) -> usize {
-    let mut writer = FixedBuffer {
-        bytes: buffer,
-        len: 0,
-    };
-    write!(writer, "{}", value).expect("text fits the buffer");
-    writer.len
-}
-
 fn ymd_text(date_time: DateTime, buffer: &mut [u8; DATE_TIME_DRAWABLE_BUFFER_SIZE]) -> &str {
     let len = write_into(buffer, date_time.strftime("%Y-%m-%d"));
     core::str::from_utf8(&buffer[..len]).expect("date is ASCII")
@@ -344,6 +321,28 @@ impl Dimensions for MenuDrawable<'_> {
             MenuDrawable::Text(text) => text.bounding_box(),
             MenuDrawable::Time(time) => time.bounding_box(),
             MenuDrawable::Date(date) => date.bounding_box(),
+        }
+    }
+}
+
+impl DrawableMenuItem<AppState> for MenuItemType<'_> {
+    fn get_drawable<'a>(
+        &'a self,
+        selected: bool,
+        app_state: &'a AppState,
+    ) -> impl Drawable<Color = BinaryColor> + Dimensions {
+        match self {
+            MenuItemType::StaticText(text) => {
+                MenuDrawable::Text(Text::new(text, Point::zero(), menu_text_style(selected)))
+            }
+            MenuItemType::Time(highlight) => MenuDrawable::Time(TimeDrawableWithHighlight {
+                time: app_state.now,
+                style: *highlight,
+            }),
+            MenuItemType::Date(highlight) => MenuDrawable::Date(DateTimeDrawableWithHighlight {
+                date_time: app_state.now,
+                style: *highlight,
+            }),
         }
     }
 }

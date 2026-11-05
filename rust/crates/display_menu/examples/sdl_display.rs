@@ -16,71 +16,19 @@ use embedded_graphics_simulator::{
 };
 
 use jiff::{civil::DateTime, Span};
-use std::{
-    io::{Cursor, Write},
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use display::{
-    displayable::menu_view::{draw_menu, DrawableMenuItem},
-    menu::{
-        build_menu, menu_text_style, DateTimeDrawableWithHighlight, Highlight, MenuDrawable,
-        MenuItemType, TimeDrawableWithHighlight, MENU_SIZE,
-    },
-    navigable_menu::{Dir, ItemId, Menu},
+    app_state::{AppState, DisplayMode},
+    displayable::menu_view::draw_menu,
+    menu::{build_menu, DateTimeDrawableWithHighlight, Highlight},
+    navigable_menu::Dir,
 };
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
 
 type Disp = SimulatorDisplay<BinaryColor>;
-
-/// [AppState] holds all the state of the application. There should be no other
-/// state than the [AppState].
-///
-/// The buffers are needed to render current time and date and return a borrowed value.
-/// Those borrowed values are further needed to be passed to [embedded_graphics::text::Text].
-#[derive(Debug)]
-struct AppState {
-    /// Local wall-clock time, clock plus [AppState::offset].
-    now: DateTime,
-    /// Edited by the settings menu. Kept apart from the clock, because the clock
-    /// is read again on every frame and would undo the edit.
-    offset: Span,
-    display_mode: DisplayMode,
-    settings_menu: Menu<MenuItemType<'static>, MENU_SIZE>,
-    /// Item of [AppState::settings_menu] that the user currently points at.
-    settings_cursor: ItemId,
-    /// Buffer to render current time.
-    time_buffer: [u8; 8],
-}
-
-impl AppState {
-    fn set_now(&mut self, clock: DateTime) {
-        self.now = clock
-            .checked_add(self.offset)
-            .expect("date with offset is out of range");
-        write!(
-            Cursor::new(&mut self.time_buffer[..]),
-            "{}",
-            self.now.strftime("%H:%M:%S")
-        )
-        .expect("time fits the time buffer");
-    }
-
-    fn time_text(&self) -> &str {
-        core::str::from_utf8(&self.time_buffer).expect("time buffer is ASCII")
-    }
-}
-
-/// Main mode of display. Like, show main date-time, or show settings menu.
-#[derive(Debug, PartialEq, Eq)]
-enum DisplayMode {
-    /// Default view with the actual time.
-    Time,
-    /// Settings menu, navigable with the knob.
-    SettingsMenu,
-}
 
 fn display_time(app_state: &AppState, display: &mut Disp) {
     // FONT_10X20 is the largest mono font. Eight characters of time fit in the
@@ -110,28 +58,6 @@ fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
         app_state,
     )
     .unwrap();
-}
-
-impl DrawableMenuItem<AppState> for MenuItemType<'_> {
-    fn get_drawable<'a>(
-        &'a self,
-        selected: bool,
-        app_state: &'a AppState,
-    ) -> impl Drawable<Color = BinaryColor> + Dimensions {
-        match self {
-            MenuItemType::StaticText(text) => {
-                MenuDrawable::Text(Text::new(text, Point::zero(), menu_text_style(selected)))
-            }
-            MenuItemType::Time(highlight) => MenuDrawable::Time(TimeDrawableWithHighlight {
-                time: app_state.now,
-                style: *highlight,
-            }),
-            MenuItemType::Date(highlight) => MenuDrawable::Date(DateTimeDrawableWithHighlight {
-                date_time: app_state.now,
-                style: *highlight,
-            }),
-        }
-    }
 }
 
 /// Current time in UTC. jiff's system clock needs its `std` feature, which would
