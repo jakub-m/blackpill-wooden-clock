@@ -5,10 +5,8 @@
 // - show humidity, temperature, pressure
 // - show some pictures
 use embedded_graphics::{
-    mono_font::{ascii, MonoTextStyle},
     pixelcolor::{BinaryColor, Rgb888},
     prelude::*,
-    text::{Alignment, Text},
 };
 use embedded_graphics_simulator::{
     sdl2::Keycode, BinaryColorTheme, OutputSettingsBuilder, SimulatorDisplay, SimulatorEvent,
@@ -20,8 +18,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use display::{
     app_state::{AppState, DisplayMode},
+    display_time::display_time,
     displayable::menu_view::draw_menu,
-    menu::{build_menu, DateTimeDrawableWithHighlight, Highlight},
+    menu::build_menu,
     navigable_menu::Dir,
 };
 
@@ -29,26 +28,6 @@ const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
 const GREEN_BG: Rgb888 = Rgb888::new(12, 13, 19);
 
 type Disp = SimulatorDisplay<BinaryColor>;
-
-fn display_time(app_state: &AppState, display: &mut Disp) {
-    // FONT_10X20 is the largest mono font. Eight characters of time fit in the
-    // 128 px width, and the date (10 characters) fits too.
-    let style = MonoTextStyle::new(&ascii::FONT_10X20, BinaryColor::On);
-    Text::with_alignment(
-        app_state.time_text(),
-        Point::new(64, 24),
-        style,
-        Alignment::Center,
-    )
-    .draw(display)
-    .unwrap();
-    DateTimeDrawableWithHighlight {
-        date_time: app_state.now,
-        style: Highlight::Date,
-    }
-    .draw(&mut display.translated(Point::new(34, 40)))
-    .unwrap();
-}
 
 fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
     draw_menu(
