@@ -1,2 +1,2 @@
 clean:
-  rm -fv *.png letters.tsv
+  rm -fv *.png letters.tsv *.bmp

@@ -112,25 +112,33 @@ def render_letters(
 
 
 def main() -> None:
+    # -h is taken by --height, so turn off argparse's own -h/--help and add --help back.
     p = argparse.ArgumentParser(
+        add_help=False,
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "examples:\n"
-            '  %(prog)s font.ttf 16 -s 4                     full alphabet, 16 px, 4x zoom\n'
-            '  %(prog)s font.ttf 10 -t "12:34" -o clock.png  custom text, true pixel size\n'
-            '  %(prog)s font.ttf 10 -t "MON\\nTUE" -i 8       two lines, 8 degree italic\n'
-            '  %(prog)s font.ttf 12 -r "Hgy"                 12 px including descenders\n'
-            '  %(prog)s font.ttf 10 -t "0123456789:" -L -o digits/   one PNG per glyph'
+            '  %(prog)s -f font.ttf -h 16 -s 4                     full alphabet, 16 px, 4x zoom\n'
+            '  %(prog)s -f font.ttf -h 10 -t "12:34" -o clock.png  custom text, true pixel size\n'
+            '  %(prog)s -f font.ttf -h 10 -t "MON\\nTUE" -i 8       two lines, 8 degree italic\n'
+            '  %(prog)s -f font.ttf -h 12 -r "Hgy"                 12 px including descenders\n'
+            '  %(prog)s -f font.ttf -h 10 -t "0123456789:" -L -o digits/   one PNG per glyph'
         ),
     )
-    p.add_argument("font", help="path to the .ttf/.otf font file")
-    p.add_argument("height", type=int,
-                   help="target glyph height in pixels, measured on the --ref glyphs")
+    p.add_argument("--help", action="help", help="show this help message and exit")
+    p.add_argument("-f", "--font", required=True, metavar="FILE",
+                   help="path to the .ttf/.otf font file (required)")
+    p.add_argument("-h", "--height", type=int, required=True, metavar="PX",
+                   help="target glyph height in pixels, measured on the --ref glyphs (required)")
     p.add_argument("-t", "--text", metavar="TEXT",
                    help="text to render; use \\n for a new line (default: A-Z, a-z, digits, punctuation)")
     p.add_argument("-o", "--output", metavar="PATH",
-                   help="output PNG file; with -L, output directory (default: out.png, or . with -L)")
+                   help="output image file; with -L, output directory "
+                        "(default: out.png or out.bmp, or . with -L)")
+    p.add_argument("--bmp", action="store_true",
+                   help="save 1-bit BMP instead of PNG; with a FILE in -o, its extension is "
+                        "replaced by .bmp")
     p.add_argument("-L", "--letters", action="store_true",
                    help="write one PNG per unique non-space character instead of one image; "
                         "all share the same height and baseline. Names: a.png, A_upper.png, "
@@ -138,7 +146,7 @@ def main() -> None:
                         "baseline (row index of the baseline from the top of the PNG: the ink of "
                         "'H' ends on row baseline-1)")
     p.add_argument("-r", "--ref", default="H0", metavar="GLYPHS",
-                   help="glyphs whose ink must be exactly HEIGHT px tall; 'H0' = cap/digit height, "
+                   help="glyphs whose ink must be exactly --height px tall; 'H0' = cap/digit height, "
                         "add e.g. 'gy' to include descenders (default: H0)")
     p.add_argument("-s", "--scale", type=int, default=1, metavar="N",
                    help="enlarge output N times with square pixels, for viewing only (default: 1)")
@@ -154,13 +162,14 @@ def main() -> None:
     font = find_font_size(args.font, args.height, args.ref)
     print(f"font size {font.size}pt -> '{args.ref}' {args.height}px")
 
+    ext = ".bmp" if args.bmp else ".png"
     if args.letters:
         out_dir = Path(args.output or ".")
         out_dir.mkdir(parents=True, exist_ok=True)
         images, baseline = render_letters(font, text, args.padding, args.italic)
         rows = ["letter\tfile\tbaseline"]
         for ch, img in images.items():
-            file_name = f"{glyph_file_name(ch)}.png"
+            file_name = f"{glyph_file_name(ch)}{ext}"
             img = upscale(img, args.scale)
             img.save(out_dir / file_name)
             # Whitespace is skipped, so no tab or newline can break the TSV.
@@ -171,7 +180,7 @@ def main() -> None:
         print(f"saved {tsv_path}")
         return
 
-    output = args.output or "out.png"
+    output = Path(args.output or "out.png").with_suffix(ext)
     img = upscale(render(font, text, args.spacing, args.padding, args.italic), args.scale)
     img.save(output)
     print(f"saved {output} ({img.width}x{img.height})")
