@@ -1,2 +1,9 @@
 clean:
-  rm -fv *.png letters.tsv *.bmp
+  rm -rfv out *.png *.bmp
+
+monofont:
+  python3 pixelate_font.py \
+    --font "./Gothic 821 Condensed BT.ttf" \
+    --height 40 \
+    --monofont \
+    --output out/gothic_40
