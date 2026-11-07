@@ -4,6 +4,7 @@ clean:
 monofont:
   python3 pixelate_font.py \
     --font "./Gothic 821 Condensed BT.ttf" \
-    --height 40 \
+    --height 20 \
     --monofont \
-    --output out/gothic_40
+    --groups 4 \
+    --output out/gothic_20
