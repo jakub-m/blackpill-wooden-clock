@@ -1,11 +1,18 @@
 use embedded_graphics::{
-    mono_font::MonoTextStyle,
+    mono_font::{MonoFont, MonoTextStyle},
     pixelcolor::BinaryColor,
     prelude::*,
-    text::{Alignment, Text},
+    text::{Alignment, Baseline, Text, TextStyleBuilder},
 };
 
-use crate::{app_state::AppState, font::gothic_20::GOTHIC_20};
+use crate::{
+    app_state::AppState,
+    font::{
+        gothic_20::GOTHIC_20, gothic_20_w12::GOTHIC_20_W12, gothic_20_w18::GOTHIC_20_W18,
+        gothic_20_w26::GOTHIC_20_W26, gothic_20_w8::GOTHIC_20_W8,
+    },
+    multi_mono_text_style::MultiMonoTextStyle,
+};
 
 pub fn display_time<D>(app_state: &AppState, display: &mut D)
 where
@@ -21,4 +28,29 @@ where
     )
     .draw(display)
     .unwrap();
+}
+
+pub fn display_time_multi_style<D>(app_state: &AppState, display: &mut D)
+where
+    D: DrawTarget<Color = BinaryColor>,
+    D::Error: core::fmt::Debug,
+{
+    const FONTS: &[&MonoFont] = &[
+        &GOTHIC_20_W8,
+        &GOTHIC_20_W12,
+        &GOTHIC_20_W18,
+        &GOTHIC_20_W26,
+    ];
+    let style =
+        MultiMonoTextStyle::new(FONTS, BinaryColor::On).expect("GOTHIC_20 widths share one height");
+    let top_style = TextStyleBuilder::new()
+        .alignment(Alignment::Center)
+        .baseline(Baseline::Top)
+        .build();
+    Text::with_text_style(app_state.time_text(), Point::new(64, 0), style, top_style)
+        .draw(display)
+        .unwrap();
+    //Text::with_text_style("Nov 8 Sun", Point::new(64, 32), style, top_style)
+    //    .draw(display)
+    //    .unwrap();
 }

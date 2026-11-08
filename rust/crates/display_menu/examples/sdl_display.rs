@@ -18,7 +18,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use display::{
     app_state::{AppState, DisplayMode},
-    display_time::display_time,
+    display_time::{display_time, display_time_multi_style},
     displayable::menu_view::draw_menu,
     menu::build_menu,
     navigable_menu::Dir,
@@ -83,7 +83,7 @@ fn main() {
 
         display.clear(BinaryColor::Off).unwrap();
         match app_state.display_mode {
-            DisplayMode::Time => display_time(&app_state, &mut display),
+            DisplayMode::Time => display_time_multi_style(&app_state, &mut display),
             DisplayMode::SettingsMenu => display_settings_menu(&app_state, &mut display),
         }
         window.update(&display);

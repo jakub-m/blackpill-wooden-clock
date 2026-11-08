@@ -6,6 +6,7 @@ use embedded_graphics::{
     mono_font::{MonoFont, MonoTextStyle},
     pixelcolor::PixelColor,
     prelude::*,
+    primitives::Rectangle,
     text::{
         renderer::{TextMetrics, TextRenderer},
         Baseline,
@@ -33,6 +34,7 @@ use embedded_graphics::{
 /// first font that serves that glyph. The use case for [MultiMonoTextStyle] is
 /// that there is a font that is not mono-spaced, and is encoded in many
 /// [MonoFont]s.
+#[derive(Clone, Copy)]
 pub struct MultiMonoTextStyle<'a, C> {
     fonts: &'a [&'a MonoFont<'a>],
     text_color: C,
@@ -44,14 +46,18 @@ where
 {
     /// `new` can fail if the glyphs do not have equal height. They must have equal height.
     pub fn new(fonts: &'a [&'a MonoFont<'a>], text_color: C) -> Result<Self, ()> {
-        // TODO imlement returning reeulst
-        Self { fonts, text_color }
+        let Some(first) = fonts.first() else {
+            return Err(());
+        };
+        if fonts
+            .iter()
+            .any(|font| font.character_size.height != first.character_size.height)
+        {
+            return Err(());
+        }
+        Ok(Self { fonts, text_color })
     }
 
-    // A font serves a glyph when its mapping gives a different index than for an
-    // unknown character. Glyph mappings do not expose their contents, so this is
-    // the only membership test available. A glyph no font serves is drawn by the
-    // first font, which shows its own fallback glyph.
     fn font_for(&self, c: char) -> &'a MonoFont<'a> {
         const UNKNOWN_CHAR: char = '\u{10FFFF}';
         self.fonts
@@ -59,6 +65,35 @@ where
             .copied()
             .find(|font| font.glyph_mapping.index(c) != font.glyph_mapping.index(UNKNOWN_CHAR))
             .unwrap_or(self.fonts[0])
+    }
+
+    fn text_width(&self, text: &str) -> u32 {
+        let mut width = 0;
+        let mut chars = text.chars().peekable();
+        while let Some(c) = chars.next() {
+            let font = self.font_for(c);
+            width += font.character_size.width;
+            if chars.peek().is_some() {
+                width += font.character_spacing;
+            }
+        }
+        width
+    }
+
+    fn line_height_u32(&self) -> u32 {
+        self.fonts[0].character_size.height
+    }
+
+    // Mirrors MonoTextStyle, which takes the offset from the font's own metrics.
+    fn baseline_offset(&self, baseline: Baseline) -> i32 {
+        let font = self.fonts[0];
+        let height = font.character_size.height;
+        match baseline {
+            Baseline::Top => 0,
+            Baseline::Bottom => height.saturating_sub(1) as i32,
+            Baseline::Middle => (height.saturating_sub(1) / 2) as i32,
+            Baseline::Alphabetic => font.baseline as i32,
+        }
     }
 }
 
@@ -107,17 +142,21 @@ where
     where
         D: DrawTarget<Color = Self::Color>,
     {
-        // TODO implement
-        todo!()
+        MonoTextStyle::new(self.fonts[0], self.text_color)
+            .draw_whitespace(width, position, baseline, target)
     }
 
     fn measure_string(&self, text: &str, position: Point, baseline: Baseline) -> TextMetrics {
-        // TODO implement
-        todo!()
+        let bb_position = position - Point::new(0, self.baseline_offset(baseline));
+        let bb_size = Size::new(self.text_width(text), self.line_height_u32());
+
+        TextMetrics {
+            bounding_box: Rectangle::new(bb_position, bb_size),
+            next_position: position + bb_size.x_axis(),
+        }
     }
 
     fn line_height(&self) -> u32 {
-        // TODO implement
-        todo!()
+        self.line_height_u32()
     }
 }
