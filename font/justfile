@@ -4,7 +4,7 @@ clean:
 monofont:
   python3 pixelate_font.py \
     --font "./Gothic 821 Condensed BT.ttf" \
-    --text 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:-!.|?' \
+    --text 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:-!.?' \
     --height 20 \
     --monofont \
     --groups 4 \
