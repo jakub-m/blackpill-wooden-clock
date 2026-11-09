@@ -102,16 +102,15 @@ class MonoGroup:
     is_full_ascii: bool
 
 
-def render_glyphs(font: ImageFont.FreeTypeFont, italic_deg: float, ref: str) -> GlyphSet:
+def render_glyphs(font: ImageFont.FreeTypeFont, italic_deg: float, ref: str, chars: list[str]) -> GlyphSet:
     slant = math.tan(math.radians(italic_deg))
-    chars = [chr(c) for c in range(MONO_FIRST, MONO_LAST + 1)]
     # Fonts draw a "missing glyph" box for DEL, so keep its cell empty.
     glyphs = {ch: render_line(font, ch if ch.isprintable() else "", slant) for ch in chars}
     boxes = {ch: img.getbbox() for ch, img in glyphs.items()}
     for ch, box in boxes.items():
         if box is None and ch.isprintable() and not ch.isspace():
             print(f"warning: {ch!r} has no glyph in this font, its cell is empty")
-    # Height and baseline come from all of ASCII, even when the glyphs are split
+    # Height and baseline come from all chosen glyphs, even when they are split
     # into width groups. Then every group font has the same height and baseline,
     # and text drawn with different groups on one line lines up.
     top = min(box[1] for box in boxes.values() if box)
@@ -133,10 +132,10 @@ def render_glyphs(font: ImageFont.FreeTypeFont, italic_deg: float, ref: str) -> 
     )
 
 
-def split_by_width(gs: GlyphSet, n_groups: int) -> list[MonoGroup]:
+def split_by_width(gs: GlyphSet, n_groups: int, is_full_ascii: bool) -> list[MonoGroup]:
     if n_groups <= 1:
         width = max(img.width for img in gs.inks.values())
-        return [MonoGroup(chars=list(gs.inks), width=width, is_full_ascii=True)]
+        return [MonoGroup(chars=list(gs.inks), width=width, is_full_ascii=is_full_ascii)]
     widths = {ch: img.width for ch, img in gs.inks.items() if img.width > 0}
     distinct = sorted(set(widths.values()))
     count = [sum(1 for w in widths.values() if w == d) for d in distinct]
@@ -253,17 +252,17 @@ def main() -> None:
                    help="save 1-bit BMP instead of PNG; with a FILE in -o, its extension is "
                         "replaced by .bmp")
     p.add_argument("-M", "--monofont", action="store_true",
-                   help="build an embedded-graphics MonoFont from printable ASCII (0x20-0x7E; 0x7F "
-                        "is an empty cell). Glyphs sit on one grid, 16 per row, in cells of one "
+                   help="build an embedded-graphics MonoFont from the characters of --text, in "
+                        "that order, plus space; without --text, from printable ASCII (0x20-0x7E; "
+                        "0x7F is an empty cell). Glyphs sit on one grid, 16 per row, in cells of one "
                         "size: height and width come from the tallest and widest glyph. Writes "
                         "PATH.bmp (1-bit, white = ink), PATH.raw (ImageRaw data, 1 = ink) and "
-                        "PATH.rs (MonoFont const). Ignores --text, --bmp, --scale, --padding, "
-                        "--spacing")
+                        "PATH.rs (MonoFont const). Ignores --bmp, --scale, --padding, --spacing")
     p.add_argument("-g", "--groups", type=int, default=1, metavar="N",
                    help="with -M, split the glyphs into N fonts by ink width, so narrow glyphs get "
                         "narrow cells. Groups are picked to waste the least empty space. Each "
                         "group gets PATH_wW.{bmp,raw,rs}, W = cell width; all share height and "
-                        "baseline, and all include space (default: 1, one font with all ASCII)")
+                        "baseline, and all include space (default: 1, one font)")
     p.add_argument("-r", "--ref", default="H0", metavar="GLYPHS",
                    help="glyphs whose ink must be exactly --height px tall; 'H0' = cap/digit height, "
                         "add e.g. 'gy' to include descenders (default: H0)")
@@ -285,11 +284,17 @@ def main() -> None:
     if args.monofont:
         stem = Path(args.output or "font").with_suffix("")
         stem.parent.mkdir(parents=True, exist_ok=True)
-        gs = render_glyphs(font, args.italic, args.ref)
-        groups = split_by_width(gs, args.groups)
+        if args.text:
+            # Space first: it is the replacement glyph (index 0) for characters
+            # the font does not have, and text needs spaces anyway.
+            chars = list(dict.fromkeys(" " + "".join(ch for ch in text if not ch.isspace())))
+        else:
+            chars = [chr(c) for c in range(MONO_FIRST, MONO_LAST + 1)]
+        gs = render_glyphs(font, args.italic, args.ref, chars)
+        groups = split_by_width(gs, args.groups, is_full_ascii=not args.text)
         for group in groups:
             # Width in the name keeps group files apart and tells which is which.
-            path = stem if group.is_full_ascii else stem.with_name(f"{stem.name}_w{group.width}")
+            path = stem if len(groups) == 1 else stem.with_name(f"{stem.name}_w{group.width}")
             sheet = build_sheet(gs, group)
             # PIL packs mode "1" rows MSB first, padded to whole bytes, with set
             # pixel = 1. This is the layout ImageRaw<BinaryColor> reads, ink = On.

@@ -71,7 +71,6 @@ fn main() {
     let mut app_state = AppState {
         now: now_utc(),
         offset: Span::new(),
-        time_buffer: [b' '; 8],
         display_mode: DisplayMode::Time,
         settings_menu,
         settings_cursor,
