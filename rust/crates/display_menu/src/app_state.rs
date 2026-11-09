@@ -1,7 +1,7 @@
 use jiff::{civil::DateTime, Span};
 
 use crate::{
-    buf::write_into,
+    buf::{write_into, Buf},
     menu::{MenuItemType, MENU_SIZE},
     navigable_menu::{ItemId, Menu},
 };
@@ -22,8 +22,6 @@ pub struct AppState {
     pub settings_menu: Menu<MenuItemType<'static>, MENU_SIZE>,
     /// Item of [AppState::settings_menu] that the user currently points at.
     pub settings_cursor: ItemId,
-    /// Buffer to render current time.
-    pub time_buffer: [u8; 8],
 }
 
 impl AppState {
@@ -31,11 +29,12 @@ impl AppState {
         self.now = clock
             .checked_add(self.offset)
             .expect("date with offset is out of range");
-        write_into(&mut self.time_buffer, self.now.strftime("%H:%M:%S"));
     }
 
-    pub fn time_text(&self) -> &str {
-        core::str::from_utf8(&self.time_buffer).expect("time buffer is ASCII")
+    /// Writes the current time into `buf.STR_BUF`. The caller reads it from there,
+    /// because the text must outlive this call to be drawn.
+    pub fn time_text(&self, buf: &mut Buf) {
+        write_into(&mut buf.STR_BUF, self.now.strftime("%H:%M:%S"));
     }
 }
 

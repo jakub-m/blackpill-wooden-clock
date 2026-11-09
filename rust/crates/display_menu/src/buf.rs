@@ -1,5 +1,21 @@
 use core::fmt::Write;
 
+/// Scratch space for formatted text. The caller owns it, so text formatted into it
+/// can be borrowed for as long as the drawing needs it.
+#[allow(non_snake_case)]
+pub struct Buf {
+    /// Holds `HH:MM:SS`, which is 8 bytes.
+    pub STR_BUF: [u8; 8],
+}
+
+impl Buf {
+    pub const fn new() -> Self {
+        Self {
+            STR_BUF: [b' '; 8],
+        }
+    }
+}
+
 struct FixedBuffer<'a> {
     bytes: &'a mut [u8],
     len: usize,
