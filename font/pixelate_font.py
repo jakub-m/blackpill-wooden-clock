@@ -11,7 +11,7 @@ import string
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 DEFAULT_TEXT = "\n".join([
     string.ascii_uppercase,
@@ -35,16 +35,44 @@ def find_font_size(font_path: str, target_px: int, ref: str) -> ImageFont.FreeTy
     return best
 
 
-def render_line(font: ImageFont.FreeTypeFont, line: str, slant: float) -> Image.Image:
-    ascent, descent = font.getmetrics()
-    height = ascent + descent
-    width = max(1, font.getbbox(line, mode="1")[2] if line else 1)
+# "|" spans from above the capitals to below the descenders in most fonts; the
+# space keeps it from touching the first glyph of the line.
+LINE_PREFIX = "| "
+
+
+def _draw_text(font: ImageFont.FreeTypeFont, text: str, height: int, width: int = 0, x: float = 0) -> Image.Image:
+    width = max(width, 1, math.ceil(x) + font.getbbox(text, mode="1", anchor="la")[2] + 1)
     # Ink is 1 on 0 so getbbox() can later find the content for cropping.
     img = Image.new("1", (width, height), 0)
     draw = ImageDraw.Draw(img)
     # fontmode "1" disables antialiasing, so every pixel is on or off.
     draw.fontmode = "1"
-    draw.text((0, 0), line, font=font, fill=1, anchor="la")
+    draw.text((x, 0), text, font=font, fill=1, anchor="la")
+    return img
+
+
+def render_line(font: ImageFont.FreeTypeFont, line: str, slant: float) -> Image.Image:
+    ascent, descent = font.getmetrics()
+    height = ascent + descent
+    # Pillow places a text bitmap by rounding the string's outline box. For some
+    # single glyphs ("m" in Gothic 821) that rounding puts the glyph 1 px above
+    # the baseline, while the same glyph inside a longer string sits correctly.
+    # So draw a fixed tall prefix in front of every line, then remove it: every
+    # glyph is then placed the same way, as in normal text.
+    prefix = LINE_PREFIX
+    # Pillow draws at sub-pixel x positions, and a glyph drawn at x = 0.4 gets a
+    # different pixel pattern than at x = 0. Shift the prefix so the line starts
+    # on a whole pixel, as when the line is drawn alone.
+    pen_x = math.ceil(font.getlength(prefix))
+    shift = pen_x - font.getlength(prefix)
+    full = _draw_text(font, prefix + line, height, x=shift)
+    ink = ImageChops.logical_xor(full, _draw_text(font, prefix, height, full.width, x=shift))
+    # Cut at a fixed x, not at the ink edge, so lines keep their left bearing
+    # relative to each other. The 2 px margin keeps glyphs that start left of
+    # their pen position. Callers crop the empty columns.
+    x0 = max(0, pen_x - 2)
+    img = ink.crop((x0, 0, max(x0 + 1, ink.width), height))
+    width = img.width
     if slant == 0:
         return img
     # Shear the 1-bit bitmap instead of the outline: rows shift in whole pixels,
