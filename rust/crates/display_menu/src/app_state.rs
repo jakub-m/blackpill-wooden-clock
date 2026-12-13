@@ -29,9 +29,28 @@ impl AppState {
         self.now = (clock + self.offset).expect("date with offset is out of range");
     }
 
+}
+
+/// Source of the current local wall-clock time.
+pub trait GetNow {
+    fn get_now(&self) -> DateTime;
+}
+
+impl GetNow for AppState {
+    fn get_now(&self) -> DateTime {
+        self.now
+    }
+}
+
+/// Source of the text that shows the current time.
+pub trait TimeText {
     /// Writes the current time into `buf.STR_BUF`. The caller reads it from there,
     /// because the text must outlive this call to be drawn.
-    pub fn time_text(&self, buf: &mut Buf) {
+    fn time_text(&self, buf: &mut Buf);
+}
+
+impl TimeText for AppState {
+    fn time_text(&self, buf: &mut Buf) {
         let c = self.now.to_civil();
         write_into(
             &mut buf.STR_BUF,

@@ -6,7 +6,7 @@ use embedded_graphics::{
 };
 
 use crate::{
-    app_state::AppState,
+    app_state::TimeText,
     buf::Buf,
     font::{
         gothic_20::GOTHIC_20, gothic_20_w12::GOTHIC_20_W12, gothic_20_w18::GOTHIC_20_W18,
@@ -15,7 +15,7 @@ use crate::{
     multi_mono_text_style::MultiMonoTextStyle,
 };
 
-pub fn display_time<D>(app_state: &AppState, display: &mut D)
+pub fn display_time<D, T: TimeText>(app_state: &T, display: &mut D)
 where
     D: DrawTarget<Color = BinaryColor>,
     D::Error: core::fmt::Debug,
@@ -29,7 +29,7 @@ where
         .unwrap();
 }
 
-pub fn display_time_multi_style<D>(app_state: &AppState, display: &mut D)
+pub fn display_time_multi_style<D, T: TimeText>(app_state: &T, display: &mut D)
 where
     D: DrawTarget<Color = BinaryColor>,
     D::Error: core::fmt::Debug,

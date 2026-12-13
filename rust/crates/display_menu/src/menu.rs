@@ -8,7 +8,7 @@ use embedded_graphics::{
 use minimal_datetime::datetime::DateTime;
 
 use crate::{
-    app_state::AppState,
+    app_state::GetNow,
     buf::write_into,
     displayable::DrawableMenuItem,
     navigable_menu::{ItemId, Menu, MenuBuilder},
@@ -185,7 +185,10 @@ pub struct DateTimeDrawableWithHighlight {
 
 fn ymd_text(date_time: DateTime, buffer: &mut [u8; DATE_TIME_DRAWABLE_BUFFER_SIZE]) -> &str {
     let c = date_time.to_civil();
-    let len = write_into(buffer, format_args!("{:04}-{:02}-{:02}", c.year, c.month, c.day));
+    let len = write_into(
+        buffer,
+        format_args!("{:04}-{:02}-{:02}", c.year, c.month, c.day),
+    );
     core::str::from_utf8(&buffer[..len]).expect("date is ASCII")
 }
 
@@ -327,22 +330,22 @@ impl Dimensions for MenuDrawable<'_> {
     }
 }
 
-impl DrawableMenuItem<AppState> for MenuItemType<'_> {
+impl<S: GetNow> DrawableMenuItem<S> for MenuItemType<'_> {
     fn get_drawable<'a>(
         &'a self,
         selected: bool,
-        app_state: &'a AppState,
+        app_state: &'a S,
     ) -> impl Drawable<Color = BinaryColor> + Dimensions {
         match self {
             MenuItemType::StaticText(text) => {
                 MenuDrawable::Text(Text::new(text, Point::zero(), menu_text_style(selected)))
             }
             MenuItemType::Time(highlight) => MenuDrawable::Time(TimeDrawableWithHighlight {
-                time: app_state.now,
+                time: app_state.get_now(),
                 style: *highlight,
             }),
             MenuItemType::Date(highlight) => MenuDrawable::Date(DateTimeDrawableWithHighlight {
-                date_time: app_state.now,
+                date_time: app_state.get_now(),
                 style: *highlight,
             }),
         }
