@@ -9,6 +9,8 @@ path = "main.rs"
 
 [dependencies]
 app_state = { path = "../../crates/app_state" }
+display = { path = "../../crates/display_menu" }
+minimal-datetime = { path = "../../crates/minimal-datetime" }
 cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"
 defmt = "1.0"

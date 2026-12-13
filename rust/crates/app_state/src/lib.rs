@@ -222,7 +222,7 @@ impl TimeText for AppState<DateTime> {
         let c = self.get_time().to_civil();
         write_into(
             &mut buf.STR_BUF,
-            format_args!("{:02}:{:02}:{:02}", c.hour, c.minute, c.second),
+            format_args!("{:02}:{:02}", c.hour, c.minute),
         );
     }
 }

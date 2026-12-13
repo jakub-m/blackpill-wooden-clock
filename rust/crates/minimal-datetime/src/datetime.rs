@@ -43,6 +43,24 @@ impl DateTime {
         self.0
     }
 
+    pub fn from_civil(civil: Civil) -> Result<Self, OutOfBounds> {
+        let year = i64::from(civil.year) - i64::from(civil.month <= 2);
+        let era = year.div_euclid(400);
+        let yoe = year.rem_euclid(400);
+        let month = i64::from(civil.month);
+        let doy = (153 * if month > 2 { month - 3 } else { month + 9 } + 2) / 5
+            + i64::from(civil.day)
+            - 1;
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        let days = era * 146_097 + doe - 719_468;
+        Self::from_seconds(
+            days * 86_400
+                + i64::from(civil.hour) * 3_600
+                + i64::from(civil.minute) * 60
+                + i64::from(civil.second),
+        )
+    }
+
     pub fn to_civil(self) -> Civil {
         let secs = self.0 as i64;
         let days = secs.div_euclid(86_400);
@@ -99,6 +117,14 @@ mod tests {
         );
         let c = DateTime::from_seconds(951_782_400).unwrap().to_civil();
         assert_eq!((c.year, c.month, c.day), (2000, 2, 29));
+    }
+
+    #[test]
+    fn civil_round_trip() {
+        for seconds in [0, -1, 951_782_400 + 3_661, 1_700_000_000] {
+            let t = DateTime::from_seconds(seconds).unwrap();
+            assert_eq!(DateTime::from_civil(t.to_civil()), Ok(t));
+        }
     }
 
     #[test]

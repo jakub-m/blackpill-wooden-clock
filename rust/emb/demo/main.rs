@@ -47,6 +47,7 @@ use core::future::pending;
 
 use defmt::*;
 use defmt_rtt as _;
+use display::{display_environment::display_environment, display_time::display_time_multi_style};
 use embassy_executor::Spawner;
 use embassy_futures::join::join4;
 use embassy_futures::join::join5;
@@ -59,12 +60,7 @@ use embassy_stm32::interrupt::typelevel;
 use embassy_stm32::time::Hertz;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::mutex::Mutex;
-use embedded_graphics::{
-    mono_font::{ascii::FONT_6X10, MonoTextStyleBuilder},
-    pixelcolor::BinaryColor,
-    prelude::*,
-    text::{Baseline, Text},
-};
+use minimal_datetime::datetime::{Civil, DateTime as AppDateTime, Span};
 use panic_probe as _;
 use ssd1309::{prelude::*, Builder};
 
@@ -72,8 +68,6 @@ use defmt::debug;
 use embassy_stm32::gpio::{Level, Output, Speed};
 use embassy_stm32::Config;
 use embassy_time::{Delay, Timer};
-use heapless::String;
-use ufmt::{self, uwrite};
 
 mod oled_display;
 use oled_display::*;
@@ -99,7 +93,21 @@ bind_interrupts!(struct Irqs {
     EXTI9_5 => InterruptHandler<typelevel::EXTI9_5>;
 });
 
-type AppState = app_state::AppState<DateTime>;
+type AppState = app_state::AppState<AppDateTime>;
+
+/// The RTC keeps the year as an offset from 2000. The clock chip may hold a date
+/// that does not fit the app's date-time, then the app keeps its previous time.
+fn rtc_to_app_time(t: &DateTime) -> Option<AppDateTime> {
+    AppDateTime::from_civil(Civil {
+        year: 2000 + i16::from(t.year),
+        month: t.month,
+        day: t.day,
+        hour: t.hour,
+        minute: t.minute,
+        second: t.second,
+    })
+    .ok()
+}
 
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
@@ -137,11 +145,6 @@ async fn main(_spawner: Spawner) {
     display.display_on(true).unwrap();
     display.set_contrast(0xff).unwrap();
     debug!("display initialised");
-
-    let text_style = MonoTextStyleBuilder::new()
-        .font(&FONT_6X10)
-        .text_color(BinaryColor::On)
-        .build();
 
     display.flush().unwrap();
     debug!("entering blink loop");
@@ -225,8 +228,13 @@ async fn main(_spawner: Spawner) {
                 Either::Second(()) => {
                     system_state.set_dirty();
                     info!("count reset = {}", count.get());
-                    let alarm = system_state.get_time().add_seconds(count.get());
-                    info!("set alarm = {}", alarm);
+                    let alarm = (system_state.get_time() + Span::from_seconds(count.get()))
+                        .unwrap_or(system_state.get_time())
+                        .to_civil();
+                    info!(
+                        "set alarm = {=u8:02}:{=u8:02}:{=u8:02}",
+                        alarm.hour, alarm.minute, alarm.second
+                    );
                     count.set(0);
 
                     {
@@ -256,9 +264,10 @@ async fn main(_spawner: Spawner) {
             {
                 let mut bus = i2c.lock().await;
                 match ds3231_read_time(&mut bus) {
-                    Ok(d) => {
-                        system_state.set_time(&d);
-                    }
+                    Ok(d) => match rtc_to_app_time(&d) {
+                        Some(time) => system_state.set_time(&time),
+                        None => system_state.set_flag(FLAG_CLOCK_READ_FAILED),
+                    },
                     Err(_) => system_state.set_flag(FLAG_CLOCK_READ_FAILED),
                 }
             }
@@ -327,81 +336,9 @@ async fn main(_spawner: Spawner) {
                 continue;
             }
             // Tight loop when dirty.
-            let mut string_buf = String::<30>::new();
             display.clear();
-
-            {
-                let pressure_pa = system_state.get_pressure();
-                string_buf.clear();
-                if let Ok(_) = uwrite!(
-                    string_buf,
-                    "P= {} hPa",
-                    ufloat::Uf32(pressure_pa / 100.0, 1)
-                ) {
-                    Text::with_baseline(
-                        &string_buf,
-                        Point::new(0, 16 * 0),
-                        text_style,
-                        Baseline::Top,
-                    )
-                    .draw(&mut display)
-                    .unwrap();
-                }
-            }
-            {
-                let temp_c = system_state.get_temp_c();
-                let humidity_pct = system_state.get_humidity();
-                string_buf.clear();
-                if let Ok(_) = uwrite!(
-                    string_buf,
-                    "T= {} C H= {}%",
-                    ufloat::Uf32(temp_c, 1),
-                    ufloat::Uf32(humidity_pct, 1)
-                ) {
-                    Text::with_baseline(
-                        &string_buf,
-                        Point::new(0, 16 * 1),
-                        text_style,
-                        Baseline::Top,
-                    )
-                    .draw(&mut display)
-                    .unwrap();
-                }
-            }
-            {
-                string_buf.clear();
-                let time = system_state.get_time();
-                let alarm_str = match system_state.get_alarm_state() {
-                    AlarmState::Disarmed => "",
-                    AlarmState::Armed => "a",
-                    AlarmState::Fired => "AAA",
-                };
-                if let Ok(_) = uwrite!(string_buf, "{} {}", time, alarm_str) {
-                    Text::with_baseline(
-                        &string_buf,
-                        Point::new(0, 16 * 2),
-                        text_style,
-                        Baseline::Top,
-                    )
-                    .draw(&mut display)
-                    .unwrap();
-                }
-                //info!("P= {} Pa", pressure_pa);
-            }
-            {
-                string_buf.clear();
-                if let Ok(_) = uwrite!(string_buf, "count={}", count.get()) {
-                    Text::with_baseline(
-                        &string_buf,
-                        Point::new(0, 16 * 3),
-                        text_style,
-                        Baseline::Top,
-                    )
-                    .draw(&mut display)
-                    .unwrap();
-                }
-                //info!("P= {} Pa", pressure_pa);
-            }
+            display_time_multi_style(&system_state, &mut display);
+            display_environment(&system_state, &mut display);
             display.flush().unwrap();
         }
     };

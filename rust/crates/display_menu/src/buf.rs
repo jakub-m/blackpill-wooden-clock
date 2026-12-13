@@ -4,14 +4,14 @@ use core::fmt::Write;
 /// can be borrowed for as long as the drawing needs it.
 #[allow(non_snake_case)]
 pub struct Buf {
-    /// Holds `HH:MM:SS`, which is 8 bytes.
-    pub STR_BUF: [u8; 8],
+    /// Holds `HH:MM`, which is 5 bytes.
+    pub STR_BUF: [u8; 5],
 }
 
 impl Buf {
     pub const fn new() -> Self {
         Self {
-            STR_BUF: [b' '; 8],
+            STR_BUF: [b' '; 5],
         }
     }
 }
