@@ -16,8 +16,10 @@ use embedded_graphics_simulator::{
 use minimal_datetime::datetime::{DateTime, Span};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+mod app_state;
+use app_state::{AppState, DisplayMode};
+
 use display::{
-    app_state::{AppState, DisplayMode},
     display_time::{display_time, display_time_multi_style},
     displayable::menu_view::draw_menu,
     menu::build_menu,

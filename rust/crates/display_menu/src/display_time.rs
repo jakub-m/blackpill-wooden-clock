@@ -6,7 +6,7 @@ use embedded_graphics::{
 };
 
 use crate::{
-    app_state::TimeText,
+    traits::TimeText,
     buf::Buf,
     font::{
         gothic_20::GOTHIC_20, gothic_20_w12::GOTHIC_20_W12, gothic_20_w18::GOTHIC_20_W18,
@@ -22,7 +22,7 @@ where
 {
     let style = MonoTextStyle::new(&GOTHIC_20, BinaryColor::On);
     let mut buf = Buf::new();
-    app_state.time_text(&mut buf);
+    app_state.format_time_text_to(&mut buf);
     let time = core::str::from_utf8(&buf.STR_BUF).expect("time is ASCII");
     Text::with_alignment(time, Point::new(64, 38), style, Alignment::Center)
         .draw(display)
@@ -47,7 +47,7 @@ where
         .baseline(Baseline::Top)
         .build();
     let mut buf = Buf::new(); // todo figure if this is what i want.
-    app_state.time_text(&mut buf);
+    app_state.format_time_text_to(&mut buf);
     let time = core::str::from_utf8(&buf.STR_BUF).expect("time is ASCII");
     Text::with_text_style(time, Point::new(64, 0), style, top_style)
         .draw(display)

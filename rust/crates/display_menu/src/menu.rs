@@ -8,7 +8,7 @@ use embedded_graphics::{
 use minimal_datetime::datetime::DateTime;
 
 use crate::{
-    app_state::GetNow,
+    traits::GetNow,
     buf::write_into,
     displayable::DrawableMenuItem,
     navigable_menu::{ItemId, Menu, MenuBuilder},

@@ -33,7 +33,7 @@ impl core::fmt::Write for FixedBuffer<'_> {
     }
 }
 
-pub(crate) fn write_into(buffer: &mut [u8], value: impl core::fmt::Display) -> usize {
+pub fn write_into(buffer: &mut [u8], value: impl core::fmt::Display) -> usize {
     let mut writer = FixedBuffer {
         bytes: buffer,
         len: 0,
