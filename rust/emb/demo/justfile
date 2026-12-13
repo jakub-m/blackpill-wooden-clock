@@ -8,3 +8,7 @@ demo: fmt
 
 fmt:
   cargo fmt
+
+# Flash and RAM usage in kB, against the limits in ../memory.x (profile: release or dev).
+size profile="release":
+  ./script/size.sh {{profile}}
