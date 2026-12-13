@@ -100,13 +100,31 @@ type uflag = u32;
 const FLAG_CLOCK_READ_FAILED: uflag = 1 << 0;
 const FLAG_HUMIDITY_READ_FAILED: uflag = 1 << 1;
 const FLAG_PRESSURE_READ_FAILED: uflag = 1 << 2;
-struct SystemState {
+
+/// State of the whole application. This state is read and written by different
+/// tasks, concurrently. ALL the communication between the tasks goes though
+/// this shared application state.
+struct AppState {
+    /// Humidity percent.
     humidity_pct: Cell<f32>,
+
+    /// Pressure in pascals.
     pressure_pa: Cell<f32>,
+
+    /// Temperature in Celsius.
     temp_c: Cell<f32>,
+
+    /// Current time.
     time: Cell<DateTime>,
+
+    /// Extra binary flags.
     flags: Cell<uflag>,
+
+    /// Dirty means that something changed in the state and is a signal for the
+    /// task that refreshes the display to refresh it.
     dirty: Cell<bool>,
+
+    /// State of the alarm clock.
     alarm_state: Cell<AlarmState>,
 }
 
@@ -117,7 +135,7 @@ enum AlarmState {
     Fired,
 }
 
-impl Default for SystemState {
+impl Default for AppState {
     fn default() -> Self {
         Self {
             humidity_pct: Default::default(),
@@ -131,7 +149,7 @@ impl Default for SystemState {
     }
 }
 
-impl SystemState {
+impl AppState {
     fn set_dirty(&self) {
         self.dirty.set(true)
     }
@@ -305,7 +323,7 @@ async fn main(_spawner: Spawner) {
     });
 
     let count: Cell<i32> = Cell::new(0);
-    let system_state = SystemState::default();
+    let system_state = AppState::default();
     let encoder_loop = async {
         loop {
             match select(
