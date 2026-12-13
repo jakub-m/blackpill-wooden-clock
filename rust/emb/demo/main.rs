@@ -154,24 +154,27 @@ fn handle_knob(state: &AppState, clock: AppDateTime, knob: Knob) {
                 Knob::Click => 0,
             };
             let cursor = state.get_settings_cursor();
+
             let time_set = &state.menu_items.time_set;
             // The offset is only seconds, so a year and a month are approximated.
-            let step = if cursor == time_set.set_yy {
-                365 * 86_400
+            let time_set_step: Option<i32> = if cursor == time_set.set_yy {
+                Some(365 * 86_400)
             } else if cursor == time_set.set_mm {
-                30 * 86_400
+                Some(30 * 86_400)
             } else if cursor == time_set.set_dd {
-                86_400
+                Some(86_400)
             } else if cursor == time_set.set_hour {
-                3_600
+                Some(3_600)
             } else if cursor == time_set.set_minute {
-                60
+                Some(60)
             } else {
-                0
+                None
             };
-            if step != 0 && delta != 0 {
-                shift_offset(state, delta * step);
-                state.set_now(clock);
+            if let Some(step) = time_set_step {
+                if delta != 0 {
+                    shift_offset(state, delta * step);
+                    state.set_now(clock);
+                }
             }
 
             if cursor == state.menu_items.back_to_main && matches!(knob, Knob::Click) {
@@ -278,7 +281,7 @@ async fn main(_spawner: Spawner) {
         irqs: Irqs,
     });
 
-    let system_state = AppState::default();
+    let app_state = AppState::default();
     // Last time read from the RTC, before the user offset is added.
     let rtc_clock: Cell<AppDateTime> = Cell::new(AppDateTime::default());
 
@@ -302,7 +305,7 @@ async fn main(_spawner: Spawner) {
                 }
                 Either::Second(()) => Knob::Click,
             };
-            handle_knob(&system_state, rtc_clock.get(), knob);
+            handle_knob(&app_state, rtc_clock.get(), knob);
         }
     };
 
@@ -314,11 +317,11 @@ async fn main(_spawner: Spawner) {
                     Ok(d) => match rtc_to_app_time(&d) {
                         Some(time) => {
                             rtc_clock.set(time);
-                            system_state.set_now(time);
+                            app_state.set_now(time);
                         }
-                        None => system_state.set_flag(FLAG_CLOCK_READ_FAILED),
+                        None => app_state.set_flag(FLAG_CLOCK_READ_FAILED),
                     },
-                    Err(_) => system_state.set_flag(FLAG_CLOCK_READ_FAILED),
+                    Err(_) => app_state.set_flag(FLAG_CLOCK_READ_FAILED),
                 }
             }
             // drop mutex before sleep
@@ -339,21 +342,21 @@ async fn main(_spawner: Spawner) {
                 match aht20_read(&mut bus).await {
                     Ok((temp_c, humidity_pct)) => {
                         info!("T= {} C, H= {} %", temp_c, humidity_pct);
-                        system_state.set_temp_c(temp_c);
-                        system_state.set_humidity(humidity_pct);
+                        app_state.set_temp_c(temp_c);
+                        app_state.set_humidity(humidity_pct);
                     }
                     Err(e) => {
-                        system_state.set_flag(FLAG_HUMIDITY_READ_FAILED);
+                        app_state.set_flag(FLAG_HUMIDITY_READ_FAILED);
                         error!("aht20 read failed: {}", e);
                     }
                 }
 
                 if let Some(dev) = &bmp280 {
                     match bmp280_read(&mut bus, dev).await {
-                        Ok(pressure_pa) => system_state.set_pressure(pressure_pa),
+                        Ok(pressure_pa) => app_state.set_pressure(pressure_pa),
                         Err(e) => {
                             error!("bmp280 read failed: {}", e);
-                            system_state.set_flag(FLAG_PRESSURE_READ_FAILED);
+                            app_state.set_flag(FLAG_PRESSURE_READ_FAILED);
                         }
                     }
                 }
@@ -368,10 +371,10 @@ async fn main(_spawner: Spawner) {
     let mut int_pin = ExtiInput::new(p.PA1, p.EXTI1, Pull::Up, Irqs);
     let alarm_loop = async {
         loop {
-            if let AlarmState::Armed = system_state.get_alarm_state() {
+            if let AlarmState::Armed = app_state.get_alarm_state() {
                 int_pin.wait_for_low().await;
                 info!("alarm loop woken up!");
-                system_state.set_alarm_state(AlarmState::Fired);
+                app_state.set_alarm_state(AlarmState::Fired);
             } else {
                 Timer::after_millis(1000).await;
             }
@@ -380,23 +383,23 @@ async fn main(_spawner: Spawner) {
 
     let display_loop = async {
         loop {
-            let is_dirty = system_state.reset_dirty();
+            let is_dirty = app_state.reset_dirty();
             if !is_dirty {
                 Timer::after_millis(100).await; // refresh frequency
                 continue;
             }
             // Tight loop when dirty.
             display.clear();
-            match system_state.get_display_mode() {
+            match app_state.get_display_mode() {
                 DisplayMode::Time => {
-                    display_time_multi_style(&system_state, &mut display);
-                    display_environment(&system_state, &mut display);
+                    display_time_multi_style(&app_state, &mut display);
+                    display_environment(&app_state, &mut display);
                 }
                 DisplayMode::SettingsMenu => draw_menu(
                     &mut display,
-                    &system_state.settings_menu,
-                    system_state.get_settings_cursor(),
-                    &system_state,
+                    &app_state.settings_menu,
+                    app_state.get_settings_cursor(),
+                    &app_state,
                 )
                 .unwrap(),
             }
