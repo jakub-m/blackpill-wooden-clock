@@ -12,3 +12,10 @@ pub trait TimeText {
     /// because the text must outlive this call to be drawn.
     fn format_time_text_to(&self, buf: &mut Buf);
 }
+
+/// Source of the ambient measurements shown next to the time.
+pub trait Environment {
+    fn temp_c(&self) -> f32;
+    fn pressure_pa(&self) -> f32;
+    fn humidity_pct(&self) -> f32;
+}

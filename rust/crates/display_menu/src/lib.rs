@@ -1,5 +1,6 @@
 #![no_std]
 pub mod buf;
+pub mod display_environment;
 pub mod display_time;
 pub mod displayable;
 pub mod font;

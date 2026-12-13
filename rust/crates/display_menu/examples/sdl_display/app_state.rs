@@ -4,7 +4,7 @@ use display::{
     buf::{write_into, Buf},
     menu::{MenuItemType, MENU_SIZE},
     navigable_menu::{ItemId, Menu},
-    traits::{GetNow, TimeText},
+    traits::{Environment, GetNow, TimeText},
 };
 
 /// [AppState] holds all the state of the application. There should be no other
@@ -23,6 +23,10 @@ pub struct AppState {
     pub settings_menu: Menu<MenuItemType<'static>, MENU_SIZE>,
     /// Item of [AppState::settings_menu] that the user currently points at.
     pub settings_cursor: ItemId,
+
+    pub humidity_pct: f32,
+    pub pressure_pa: f32,
+    pub temp_c: f32,
 }
 
 impl AppState {
@@ -44,6 +48,20 @@ impl TimeText for AppState {
             &mut buf.STR_BUF,
             format_args!("{:02}:{:02}:{:02}", c.hour, c.minute, c.second),
         );
+    }
+}
+
+impl Environment for AppState {
+    fn temp_c(&self) -> f32 {
+        self.temp_c
+    }
+
+    fn pressure_pa(&self) -> f32 {
+        self.pressure_pa
+    }
+
+    fn humidity_pct(&self) -> f32 {
+        self.humidity_pct
     }
 }
 

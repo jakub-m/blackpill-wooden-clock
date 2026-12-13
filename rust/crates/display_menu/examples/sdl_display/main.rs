@@ -21,6 +21,7 @@ use app_state::{AppState, DisplayMode};
 
 use display::{
     display_time::{display_time, display_time_multi_style},
+    display_environment::display_environment,
     displayable::menu_view::draw_menu,
     menu::build_menu,
     navigable_menu::Dir,
@@ -75,6 +76,9 @@ fn main() {
         display_mode: DisplayMode::Time,
         settings_menu,
         settings_cursor,
+        humidity_pct: 23.0,
+        pressure_pa: 123_400.0,
+        temp_c: -31.6,
     };
     app_state.set_now(now_utc());
 
@@ -83,7 +87,10 @@ fn main() {
 
         display.clear(BinaryColor::Off).unwrap();
         match app_state.display_mode {
-            DisplayMode::Time => display_time_multi_style(&app_state, &mut display),
+            DisplayMode::Time => {
+                display_time_multi_style(&app_state, &mut display);
+                display_environment(&app_state, &mut display);
+            }
             DisplayMode::SettingsMenu => display_settings_menu(&app_state, &mut display),
         }
         window.update(&display);
