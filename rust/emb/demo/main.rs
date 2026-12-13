@@ -83,6 +83,7 @@ mod encoder;
 use encoder::*;
 mod rtc;
 use rtc::*;
+use app_state::{AlarmState, FLAG_CLOCK_READ_FAILED, FLAG_HUMIDITY_READ_FAILED, FLAG_PRESSURE_READ_FAILED};
 
 bind_interrupts!(struct Irqs {
     // This is needed for RTC.
@@ -96,129 +97,7 @@ bind_interrupts!(struct Irqs {
     EXTI9_5 => InterruptHandler<typelevel::EXTI9_5>;
 });
 
-type uflag = u32;
-const FLAG_CLOCK_READ_FAILED: uflag = 1 << 0;
-const FLAG_HUMIDITY_READ_FAILED: uflag = 1 << 1;
-const FLAG_PRESSURE_READ_FAILED: uflag = 1 << 2;
-
-/// State of the whole application. This state is read and written by different
-/// tasks, concurrently. ALL the communication between the tasks goes though
-/// this shared application state.
-struct AppState {
-    /// Humidity percent.
-    humidity_pct: Cell<f32>,
-
-    /// Pressure in pascals.
-    pressure_pa: Cell<f32>,
-
-    /// Temperature in Celsius.
-    temp_c: Cell<f32>,
-
-    /// Current time.
-    time: Cell<DateTime>,
-
-    /// Extra binary flags.
-    flags: Cell<uflag>,
-
-    /// Dirty means that something changed in the state and is a signal for the
-    /// task that refreshes the display to refresh it.
-    dirty: Cell<bool>,
-
-    /// State of the alarm clock.
-    alarm_state: Cell<AlarmState>,
-}
-
-#[derive(Clone, Copy)]
-enum AlarmState {
-    Disarmed,
-    Armed,
-    Fired,
-}
-
-impl Default for AppState {
-    fn default() -> Self {
-        Self {
-            humidity_pct: Default::default(),
-            pressure_pa: Default::default(),
-            temp_c: Default::default(),
-            time: Default::default(),
-            flags: Default::default(),
-            dirty: Cell::new(false),
-            alarm_state: Cell::new(AlarmState::Disarmed),
-        }
-    }
-}
-
-impl AppState {
-    fn set_dirty(&self) {
-        self.dirty.set(true)
-    }
-    /// Set dirty flag to false and return the value before the reset.
-    fn reset_dirty(&self) -> bool {
-        let prev_dirty = self.dirty.get();
-        self.dirty.set(false);
-        prev_dirty
-    }
-    fn set_temp_c(&self, v: f32) {
-        let c = self.temp_c.get();
-        if c != v {
-            self.temp_c.set(v);
-            self.set_dirty()
-        }
-    }
-    fn get_temp_c(&self) -> f32 {
-        self.temp_c.get()
-    }
-    fn set_time(&self, v: &DateTime) {
-        let c = self.time.get();
-        if c != *v {
-            self.time.set(*v);
-            self.set_dirty();
-        }
-    }
-    fn get_time(&self) -> DateTime {
-        self.time.get()
-    }
-    fn set_humidity(&self, v: f32) {
-        let c = self.humidity_pct.get();
-        if c != v {
-            self.humidity_pct.set(v);
-            self.set_dirty();
-        }
-    }
-    fn get_humidity(&self) -> f32 {
-        self.humidity_pct.get()
-    }
-    fn set_pressure(&self, v: f32) {
-        let c = self.pressure_pa.get();
-        if c != v {
-            self.pressure_pa.set(v);
-            self.set_dirty();
-        }
-    }
-    fn get_pressure(&self) -> f32 {
-        self.pressure_pa.get()
-    }
-    fn set_flag(&self, v: uflag) {
-        let c = self.flags.get();
-        let updated = c | v;
-        if updated != c {
-            self.flags.set(updated);
-            self.set_dirty();
-        }
-    }
-    fn check_flag(&self, v: uflag) -> bool {
-        let flags = self.flags.get();
-        flags & v > 0
-    }
-    fn set_alarm_state(&self, v: AlarmState) {
-        self.set_dirty();
-        self.alarm_state.set(v);
-    }
-    fn get_alarm_state(&self) -> AlarmState {
-        self.alarm_state.get()
-    }
-}
+type AppState = app_state::AppState<DateTime>;
 
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {

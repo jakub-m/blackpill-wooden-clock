@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "crates/app_state",
     "crates/display_menu",
     "crates/minimal-datetime",
 ]
