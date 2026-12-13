@@ -51,7 +51,10 @@ mod tests {
 
         fn write_str(&mut self, s: &str) -> Result<(), ()> {
             let end = self.len + s.len();
-            self.data.get_mut(self.len..end).ok_or(())?.copy_from_slice(s.as_bytes());
+            self.data
+                .get_mut(self.len..end)
+                .ok_or(())?
+                .copy_from_slice(s.as_bytes());
             self.len = end;
             Ok(())
         }
@@ -59,8 +62,16 @@ mod tests {
 
     #[test]
     fn iso() {
-        let mut buf = Buf { data: [0; 32], len: 0 };
-        ufmt::uwrite!(buf, "{}", ISO(DateTime::from_seconds(951_782_400 + 3_661).unwrap())).unwrap();
+        let mut buf = Buf {
+            data: [0; 32],
+            len: 0,
+        };
+        ufmt::uwrite!(
+            buf,
+            "{}",
+            ISO(DateTime::from_seconds(951_782_400 + 3_661).unwrap())
+        )
+        .unwrap();
         assert_eq!(&buf.data[..buf.len], b"2000-02-29T01:01:01");
     }
 }

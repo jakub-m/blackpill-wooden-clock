@@ -306,6 +306,8 @@ async fn main(_spawner: Spawner) {
                 Either::Second(()) => Knob::Click,
             };
             handle_knob(&app_state, rtc_clock.get(), knob);
+            // Debounce the encoder and button: ignore edges for 100 ms after each action.
+            Timer::after_millis(100).await;
         }
     };
 

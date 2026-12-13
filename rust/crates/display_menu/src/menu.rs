@@ -8,10 +8,10 @@ use embedded_graphics::{
 use minimal_datetime::datetime::DateTime;
 
 use crate::{
-    traits::GetNow,
     buf::write_into,
     displayable::DrawableMenuItem,
     navigable_menu::{ItemId, Menu, MenuBuilder},
+    traits::GetNow,
 };
 
 pub const MENU_SIZE: usize = 13;

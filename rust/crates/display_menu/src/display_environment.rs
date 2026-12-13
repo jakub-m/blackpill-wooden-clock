@@ -67,6 +67,18 @@ where
     let pressure = core::str::from_utf8(&pressure_buf[..len]).expect("pressure is ASCII");
 
     draw_line(display, temp, Point::new(0, 28), Alignment::Left).unwrap();
-    draw_line(display, humidity, Point::new(width - 1, 28), Alignment::Right).unwrap();
-    draw_line(display, pressure, Point::new(width / 2, 46), Alignment::Center).unwrap();
+    draw_line(
+        display,
+        humidity,
+        Point::new(width - 1, 28),
+        Alignment::Right,
+    )
+    .unwrap();
+    draw_line(
+        display,
+        pressure,
+        Point::new(width / 2, 46),
+        Alignment::Center,
+    )
+    .unwrap();
 }

@@ -10,9 +10,7 @@ pub struct Buf {
 
 impl Buf {
     pub const fn new() -> Self {
-        Self {
-            STR_BUF: [b' '; 5],
-        }
+        Self { STR_BUF: [b' '; 5] }
     }
 }
 

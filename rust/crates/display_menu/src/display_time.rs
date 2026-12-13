@@ -6,13 +6,13 @@ use embedded_graphics::{
 };
 
 use crate::{
-    traits::TimeText,
     buf::Buf,
     font::{
         gothic_20::GOTHIC_20, gothic_20_w12::GOTHIC_20_W12, gothic_20_w18::GOTHIC_20_W18,
         gothic_20_w26::GOTHIC_20_W26, gothic_20_w8::GOTHIC_20_W8,
     },
     multi_mono_text_style::MultiMonoTextStyle,
+    traits::TimeText,
 };
 
 pub fn display_time<D, T: TimeText>(app_state: &T, display: &mut D)

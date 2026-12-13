@@ -20,8 +20,8 @@ type AppState = app_state::AppState<DateTime>;
 use app_state::DisplayMode;
 
 use display::{
-    display_time::{display_time, display_time_multi_style},
     display_environment::display_environment,
+    display_time::{display_time, display_time_multi_style},
     displayable::menu_view::draw_menu,
     navigable_menu::Dir,
 };
@@ -137,13 +137,21 @@ fn main() {
 
                     if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_yy {
                         shift_offset(&app_state, delta * 365 * 86_400);
-                    } else if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_mm {
+                    } else if app_state.get_settings_cursor()
+                        == app_state.menu_items.time_set.set_mm
+                    {
                         shift_offset(&app_state, delta * 30 * 86_400);
-                    } else if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_dd {
+                    } else if app_state.get_settings_cursor()
+                        == app_state.menu_items.time_set.set_dd
+                    {
                         shift_offset(&app_state, delta * 86_400);
-                    } else if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_hour {
+                    } else if app_state.get_settings_cursor()
+                        == app_state.menu_items.time_set.set_hour
+                    {
                         shift_offset(&app_state, delta * 3_600);
-                    } else if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_minute {
+                    } else if app_state.get_settings_cursor()
+                        == app_state.menu_items.time_set.set_minute
+                    {
                         shift_offset(&app_state, delta * 60);
                     }
                 }
