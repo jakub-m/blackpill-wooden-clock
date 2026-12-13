@@ -16,14 +16,13 @@ use embedded_graphics_simulator::{
 use minimal_datetime::datetime::{DateTime, Span};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-mod app_state;
-use app_state::{AppState, DisplayMode};
+type AppState = app_state::AppState<DateTime>;
+use app_state::DisplayMode;
 
 use display::{
     display_time::{display_time, display_time_multi_style},
     display_environment::display_environment,
     displayable::menu_view::draw_menu,
-    menu::build_menu,
     navigable_menu::Dir,
 };
 
@@ -36,7 +35,7 @@ fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
     draw_menu(
         display,
         &app_state.settings_menu,
-        app_state.settings_cursor,
+        app_state.get_settings_cursor(),
         app_state,
     )
     .unwrap();
@@ -50,8 +49,11 @@ fn now_utc() -> DateTime {
     DateTime::from_seconds(since_epoch.as_secs() as i64).expect("time is out of range")
 }
 
-fn shift_offset(offset: &mut Span, seconds: i64) {
-    *offset = Span::from_seconds(offset.seconds().saturating_add(seconds as i32));
+fn shift_offset(app_state: &AppState, seconds: i64) {
+    let offset = app_state.get_offset();
+    app_state.set_offset(Span::from_seconds(
+        offset.seconds().saturating_add(seconds as i32),
+    ));
 }
 
 fn main() {
@@ -68,25 +70,17 @@ fn main() {
 
     let mut window = Window::new("SSD1309", &output_settings);
 
-    let (settings_menu, menu_items) = build_menu();
-    let settings_cursor = settings_menu.get_init_item_id();
-    let mut app_state = AppState {
-        now: now_utc(),
-        offset: Span::from_seconds(0),
-        display_mode: DisplayMode::Time,
-        settings_menu,
-        settings_cursor,
-        humidity_pct: 23.0,
-        pressure_pa: 123_400.0,
-        temp_c: -31.6,
-    };
+    let app_state = AppState::default();
+    app_state.set_temp_c(-31.6);
+    app_state.set_humidity(23.0);
+    app_state.set_pressure(123_400.0);
     app_state.set_now(now_utc());
 
     'running: loop {
         app_state.set_now(now_utc());
 
         display.clear(BinaryColor::Off).unwrap();
-        match app_state.display_mode {
+        match app_state.get_display_mode() {
             DisplayMode::Time => {
                 display_time_multi_style(&app_state, &mut display);
                 display_environment(&app_state, &mut display);
@@ -121,19 +115,13 @@ fn main() {
                 _ => continue,
             };
 
-            if app_state.display_mode == DisplayMode::SettingsMenu {
+            if app_state.get_display_mode() == DisplayMode::SettingsMenu {
                 // moved says if the cursor was moved. If the cursor was not moved,
                 // one might want to run other actions.
                 let moved = match knob {
-                    Knob::Up => app_state
-                        .settings_menu
-                        .navigate_mut(&mut app_state.settings_cursor, Dir::Backward),
-                    Knob::Down => app_state
-                        .settings_menu
-                        .navigate_mut(&mut app_state.settings_cursor, Dir::Foreward),
-                    Knob::Click => app_state
-                        .settings_menu
-                        .navigate_mut(&mut app_state.settings_cursor, Dir::Bridge),
+                    Knob::Up => app_state.navigate_settings(Dir::Backward),
+                    Knob::Down => app_state.navigate_settings(Dir::Foreward),
+                    Knob::Click => app_state.navigate_settings(Dir::Bridge),
                 };
 
                 if moved {
@@ -147,25 +135,25 @@ fn main() {
                         Knob::Click => 0,
                     };
 
-                    if app_state.settings_cursor == menu_items.time_set.set_yy {
-                        shift_offset(&mut app_state.offset, delta * 365 * 86_400);
-                    } else if app_state.settings_cursor == menu_items.time_set.set_mm {
-                        shift_offset(&mut app_state.offset, delta * 30 * 86_400);
-                    } else if app_state.settings_cursor == menu_items.time_set.set_dd {
-                        shift_offset(&mut app_state.offset, delta * 86_400);
-                    } else if app_state.settings_cursor == menu_items.time_set.set_hour {
-                        shift_offset(&mut app_state.offset, delta * 3_600);
-                    } else if app_state.settings_cursor == menu_items.time_set.set_minute {
-                        shift_offset(&mut app_state.offset, delta * 60);
+                    if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_yy {
+                        shift_offset(&app_state, delta * 365 * 86_400);
+                    } else if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_mm {
+                        shift_offset(&app_state, delta * 30 * 86_400);
+                    } else if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_dd {
+                        shift_offset(&app_state, delta * 86_400);
+                    } else if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_hour {
+                        shift_offset(&app_state, delta * 3_600);
+                    } else if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_minute {
+                        shift_offset(&app_state, delta * 60);
                     }
                 }
 
-                if app_state.settings_cursor == menu_items.back_to_main {
+                if app_state.get_settings_cursor() == app_state.menu_items.back_to_main {
                     if matches!(knob, Knob::Click) {
-                        app_state.display_mode = DisplayMode::Time
+                        app_state.set_display_mode(DisplayMode::Time);
                     }
                 }
-            } else if app_state.display_mode == DisplayMode::Time {
+            } else if app_state.get_display_mode() == DisplayMode::Time {
                 if matches!(
                     event,
                     SimulatorEvent::KeyDown {
@@ -173,7 +161,7 @@ fn main() {
                         ..
                     }
                 ) {
-                    app_state.display_mode = DisplayMode::SettingsMenu;
+                    app_state.set_display_mode(DisplayMode::SettingsMenu);
                 }
             }
         }

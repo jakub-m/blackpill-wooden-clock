@@ -6,6 +6,14 @@
 
 use core::cell::Cell;
 
+use display::{
+    buf::{write_into, Buf},
+    menu::{build_menu, MenuItemType, MenuItems, MENU_SIZE},
+    navigable_menu::{Dir, ItemId, Menu},
+    traits::{Environment, GetNow, TimeText},
+};
+use minimal_datetime::datetime::{DateTime, Span};
+
 #[allow(non_camel_case_types)]
 pub type uflag = u32;
 pub const FLAG_CLOCK_READ_FAILED: uflag = 1 << 0;
@@ -40,6 +48,30 @@ pub struct AppState<T: Copy + PartialEq> {
 
     /// State of the alarm clock.
     alarm_state: Cell<AlarmState>,
+
+    /// Offset added to the clock by the user. Kept apart from the time, because the
+    /// clock is read again on every update and would undo the edit.
+    offset: Cell<Span>,
+
+    /// What the display shows.
+    display_mode: Cell<DisplayMode>,
+
+    /// Item of [AppState::settings_menu] that the user currently points at.
+    settings_cursor: Cell<ItemId>,
+
+    pub settings_menu: Menu<MenuItemType<'static>, MENU_SIZE>,
+
+    /// Ids of the items of [AppState::settings_menu].
+    pub menu_items: MenuItems,
+}
+
+/// Main mode of display. Like, show main date-time, or show settings menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayMode {
+    /// Default view with the actual time.
+    Time,
+    /// Settings menu, navigable with the knob.
+    SettingsMenu,
 }
 
 #[derive(Clone, Copy)]
@@ -51,7 +83,13 @@ pub enum AlarmState {
 
 impl<T: Copy + PartialEq + Default> Default for AppState<T> {
     fn default() -> Self {
+        let (settings_menu, menu_items) = build_menu();
         Self {
+            settings_cursor: Cell::new(settings_menu.get_init_item_id()),
+            settings_menu,
+            menu_items,
+            offset: Cell::new(Span::from_seconds(0)),
+            display_mode: Cell::new(DisplayMode::Time),
             humidity_pct: Default::default(),
             pressure_pa: Default::default(),
             temp_c: Default::default(),
@@ -63,7 +101,46 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
     }
 }
 
+impl AppState<DateTime> {
+    /// Local wall-clock time is the clock plus the offset.
+    pub fn set_now(&self, clock: DateTime) {
+        let now = (clock + self.get_offset()).expect("date with offset is out of range");
+        self.set_time(&now);
+    }
+}
+
 impl<T: Copy + PartialEq> AppState<T> {
+    pub fn get_offset(&self) -> Span {
+        self.offset.get()
+    }
+    pub fn set_offset(&self, v: Span) {
+        if self.offset.get() != v {
+            self.offset.set(v);
+            self.set_dirty();
+        }
+    }
+    pub fn get_display_mode(&self) -> DisplayMode {
+        self.display_mode.get()
+    }
+    pub fn set_display_mode(&self, v: DisplayMode) {
+        if self.display_mode.get() != v {
+            self.display_mode.set(v);
+            self.set_dirty();
+        }
+    }
+    pub fn get_settings_cursor(&self) -> ItemId {
+        self.settings_cursor.get()
+    }
+    /// Moves the cursor in the settings menu. Returns whether it moved.
+    pub fn navigate_settings(&self, dir: Dir) -> bool {
+        let mut cursor = self.settings_cursor.get();
+        let moved = self.settings_menu.navigate_mut(&mut cursor, dir);
+        if moved {
+            self.settings_cursor.set(cursor);
+            self.set_dirty();
+        }
+        moved
+    }
     pub fn set_dirty(&self) {
         self.dirty.set(true)
     }
@@ -131,5 +208,35 @@ impl<T: Copy + PartialEq> AppState<T> {
     }
     pub fn get_alarm_state(&self) -> AlarmState {
         self.alarm_state.get()
+    }
+}
+
+impl GetNow for AppState<DateTime> {
+    fn get_now(&self) -> DateTime {
+        self.get_time()
+    }
+}
+
+impl TimeText for AppState<DateTime> {
+    fn format_time_text_to(&self, buf: &mut Buf) {
+        let c = self.get_time().to_civil();
+        write_into(
+            &mut buf.STR_BUF,
+            format_args!("{:02}:{:02}:{:02}", c.hour, c.minute, c.second),
+        );
+    }
+}
+
+impl<T: Copy + PartialEq> Environment for AppState<T> {
+    fn temp_c(&self) -> f32 {
+        self.get_temp_c()
+    }
+
+    fn pressure_pa(&self) -> f32 {
+        self.get_pressure()
+    }
+
+    fn humidity_pct(&self) -> f32 {
+        self.get_humidity()
     }
 }

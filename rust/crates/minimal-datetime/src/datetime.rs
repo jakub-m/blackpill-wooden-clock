@@ -2,7 +2,7 @@ use core::ops::Add;
 
 /// Minimal, limited date-time struct without time zone. Just epoch seconds and
 /// simple display. Limited epoch seconds.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct DateTime(i32);
 
 /// Limited time difference.

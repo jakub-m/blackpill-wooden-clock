@@ -11,3 +11,4 @@ minimal-datetime = { path = "../minimal-datetime" }
 [dev-dependencies]
 # Dev dependencies can use std, this is to display the example.
 embedded-graphics-simulator = "0.8"
+app_state = { path = "../app_state" }

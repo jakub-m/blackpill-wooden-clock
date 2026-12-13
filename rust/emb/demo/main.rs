@@ -82,8 +82,10 @@ use environ_sensor::*;
 mod encoder;
 use encoder::*;
 mod rtc;
+use app_state::{
+    AlarmState, FLAG_CLOCK_READ_FAILED, FLAG_HUMIDITY_READ_FAILED, FLAG_PRESSURE_READ_FAILED,
+};
 use rtc::*;
-use app_state::{AlarmState, FLAG_CLOCK_READ_FAILED, FLAG_HUMIDITY_READ_FAILED, FLAG_PRESSURE_READ_FAILED};
 
 bind_interrupts!(struct Irqs {
     // This is needed for RTC.

@@ -23,6 +23,10 @@ dependencies = [
 [[package]]
 name = "app_state"
 version = "0.1.0"
+dependencies = [
+ "display",
+ "minimal-datetime",
+]
 
 [[package]]
 name = "as-slice"
@@ -272,6 +276,14 @@ dependencies = [
  "ssd1309",
  "ufloat",
  "ufmt",
+]
+
+[[package]]
+name = "display"
+version = "0.1.0"
+dependencies = [
+ "embedded-graphics",
+ "minimal-datetime",
 ]
 
 [[package]]
@@ -788,6 +800,13 @@ name = "micromath"
 version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3c8dda44ff03a2f238717214da50f65d5a53b45cd213a7370424ffdb6fae815"
+
+[[package]]
+name = "minimal-datetime"
+version = "0.1.0"
+dependencies = [
+ "ufmt",
+]
 
 [[package]]
 name = "nb"
