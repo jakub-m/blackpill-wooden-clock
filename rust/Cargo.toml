@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/display_menu",
+    "crates/minimal-datetime",
 ]
 exclude = [
   "emb/demo",
