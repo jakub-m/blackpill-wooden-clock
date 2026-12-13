@@ -13,7 +13,7 @@ use embedded_graphics_simulator::{
     Window,
 };
 
-use jiff::{civil::DateTime, Span};
+use minimal_datetime::datetime::{DateTime, Span};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use display::{
@@ -39,17 +39,16 @@ fn display_settings_menu(app_state: &AppState, display: &mut Disp) {
     .unwrap();
 }
 
-/// Current time in UTC. jiff's system clock needs its `std` feature, which would
-/// break the no_std build of the library. This example runs on std, so it reads
-/// the clock itself.
+/// Current time in UTC. This example runs on std, so it reads the system clock itself.
 fn now_utc() -> DateTime {
     let since_epoch = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("system clock is before 1970");
-    jiff::Timestamp::from_second(since_epoch.as_secs() as i64)
-        .expect("timestamp out of range")
-        .to_zoned(jiff::tz::TimeZone::UTC)
-        .datetime()
+    DateTime::from_seconds(since_epoch.as_secs() as i64).expect("time is out of range")
+}
+
+fn shift_offset(offset: &mut Span, seconds: i64) {
+    *offset = Span::from_seconds(offset.seconds().saturating_add(seconds as i32));
 }
 
 fn main() {
@@ -70,7 +69,7 @@ fn main() {
     let settings_cursor = settings_menu.get_init_item_id();
     let mut app_state = AppState {
         now: now_utc(),
-        offset: Span::new(),
+        offset: Span::from_seconds(0),
         display_mode: DisplayMode::Time,
         settings_menu,
         settings_cursor,
@@ -140,20 +139,15 @@ fn main() {
                     };
 
                     if app_state.settings_cursor == menu_items.time_set.set_yy {
-                        let years = i64::from(app_state.offset.get_years()) + delta;
-                        app_state.offset = app_state.offset.years(years);
+                        shift_offset(&mut app_state.offset, delta * 365 * 86_400);
                     } else if app_state.settings_cursor == menu_items.time_set.set_mm {
-                        let months = i64::from(app_state.offset.get_months()) + delta;
-                        app_state.offset = app_state.offset.months(months);
+                        shift_offset(&mut app_state.offset, delta * 30 * 86_400);
                     } else if app_state.settings_cursor == menu_items.time_set.set_dd {
-                        let days = i64::from(app_state.offset.get_days()) + delta;
-                        app_state.offset = app_state.offset.days(days);
+                        shift_offset(&mut app_state.offset, delta * 86_400);
                     } else if app_state.settings_cursor == menu_items.time_set.set_hour {
-                        let hours = i64::from(app_state.offset.get_hours()) + delta;
-                        app_state.offset = app_state.offset.hours(hours);
+                        shift_offset(&mut app_state.offset, delta * 3_600);
                     } else if app_state.settings_cursor == menu_items.time_set.set_minute {
-                        let minutes = i64::from(app_state.offset.get_minutes()) + delta;
-                        app_state.offset = app_state.offset.minutes(minutes);
+                        shift_offset(&mut app_state.offset, delta * 60);
                     }
                 }
 

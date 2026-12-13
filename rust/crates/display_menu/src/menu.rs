@@ -5,7 +5,7 @@ use embedded_graphics::{
     primitives::Rectangle,
     text::Text,
 };
-use jiff::civil::DateTime;
+use minimal_datetime::datetime::DateTime;
 
 use crate::{
     app_state::AppState,
@@ -184,7 +184,8 @@ pub struct DateTimeDrawableWithHighlight {
 }
 
 fn ymd_text(date_time: DateTime, buffer: &mut [u8; DATE_TIME_DRAWABLE_BUFFER_SIZE]) -> &str {
-    let len = write_into(buffer, date_time.strftime("%Y-%m-%d"));
+    let c = date_time.to_civil();
+    let len = write_into(buffer, format_args!("{:04}-{:02}-{:02}", c.year, c.month, c.day));
     core::str::from_utf8(&buffer[..len]).expect("date is ASCII")
 }
 
@@ -269,7 +270,8 @@ pub struct TimeDrawableWithHighlight {
 }
 
 fn hh_mm_text(time: DateTime, buffer: &mut [u8; TIME_DRAWABLE_BUFFER_SIZE]) -> &str {
-    let len = write_into(buffer, time.strftime("%H:%M"));
+    let c = time.to_civil();
+    let len = write_into(buffer, format_args!("{:02}:{:02}", c.hour, c.minute));
     core::str::from_utf8(&buffer[..len]).expect("HH:MM is ASCII")
 }
 

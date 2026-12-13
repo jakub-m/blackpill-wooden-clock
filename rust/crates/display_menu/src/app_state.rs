@@ -1,4 +1,4 @@
-use jiff::{civil::DateTime, Span};
+use minimal_datetime::datetime::{DateTime, Span};
 
 use crate::{
     buf::{write_into, Buf},
@@ -26,15 +26,17 @@ pub struct AppState {
 
 impl AppState {
     pub fn set_now(&mut self, clock: DateTime) {
-        self.now = clock
-            .checked_add(self.offset)
-            .expect("date with offset is out of range");
+        self.now = (clock + self.offset).expect("date with offset is out of range");
     }
 
     /// Writes the current time into `buf.STR_BUF`. The caller reads it from there,
     /// because the text must outlive this call to be drawn.
     pub fn time_text(&self, buf: &mut Buf) {
-        write_into(&mut buf.STR_BUF, self.now.strftime("%H:%M:%S"));
+        let c = self.now.to_civil();
+        write_into(
+            &mut buf.STR_BUF,
+            format_args!("{:02}:{:02}:{:02}", c.hour, c.minute, c.second),
+        );
     }
 }
 
