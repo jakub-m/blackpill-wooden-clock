@@ -45,9 +45,13 @@
 use core::cell::Cell;
 use core::future::pending;
 
+use app_state::DisplayMode;
 use defmt::*;
 use defmt_rtt as _;
-use display::{display_environment::display_environment, display_time::display_time_multi_style};
+use display::{
+    display_environment::display_environment, display_time::display_time_multi_style,
+    displayable::menu_view::draw_menu, navigable_menu::Dir,
+};
 use embassy_executor::Spawner;
 use embassy_futures::join::join4;
 use embassy_futures::join::join5;
@@ -107,6 +111,74 @@ fn rtc_to_app_time(t: &DateTime) -> Option<AppDateTime> {
         second: t.second,
     })
     .ok()
+}
+
+enum Knob {
+    /// Rotation that moves up in the menu or decreases the edited value.
+    Up,
+    /// Rotation that moves down in the menu or increases the edited value.
+    Down,
+    Click,
+}
+
+fn shift_offset(state: &AppState, seconds: i32) {
+    let offset = state.get_offset();
+    state.set_offset(Span::from_seconds(offset.seconds().saturating_add(seconds)));
+}
+
+/// Translates one knob action to the change of the menu and of the app state.
+/// `clock` is the last time read from the RTC, without the user offset. The offset
+/// is applied right away, so the edit is visible without waiting for the next
+/// RTC read.
+fn handle_knob(state: &AppState, clock: AppDateTime, knob: Knob) {
+    match state.get_display_mode() {
+        DisplayMode::Time => {
+            if matches!(knob, Knob::Click) {
+                state.set_display_mode(DisplayMode::SettingsMenu);
+            }
+        }
+        DisplayMode::SettingsMenu => {
+            let moved = match knob {
+                Knob::Up => state.navigate_settings(Dir::Backward),
+                Knob::Down => state.navigate_settings(Dir::Foreward),
+                Knob::Click => state.navigate_settings(Dir::Bridge),
+            };
+            // If the cursor moved, the action is consumed.
+            if moved {
+                return;
+            }
+
+            let delta = match knob {
+                Knob::Up => -1,
+                Knob::Down => 1,
+                Knob::Click => 0,
+            };
+            let cursor = state.get_settings_cursor();
+            let time_set = &state.menu_items.time_set;
+            // The offset is only seconds, so a year and a month are approximated.
+            let step = if cursor == time_set.set_yy {
+                365 * 86_400
+            } else if cursor == time_set.set_mm {
+                30 * 86_400
+            } else if cursor == time_set.set_dd {
+                86_400
+            } else if cursor == time_set.set_hour {
+                3_600
+            } else if cursor == time_set.set_minute {
+                60
+            } else {
+                0
+            };
+            if step != 0 && delta != 0 {
+                shift_offset(state, delta * step);
+                state.set_now(clock);
+            }
+
+            if cursor == state.menu_items.back_to_main && matches!(knob, Knob::Click) {
+                state.set_display_mode(DisplayMode::Time);
+            }
+        }
+    }
 }
 
 #[embassy_executor::main]
@@ -206,56 +278,31 @@ async fn main(_spawner: Spawner) {
         irqs: Irqs,
     });
 
-    let count: Cell<i32> = Cell::new(0);
     let system_state = AppState::default();
+    // Last time read from the RTC, before the user offset is added.
+    let rtc_clock: Cell<AppDateTime> = Cell::new(AppDateTime::default());
+
+    // The encoder loop reacts on the user rotating encoder knob or pushing the
+    // button. All the encoder actions translate to the changes in the app state
+    // and menu state.
     let encoder_loop = async {
         loop {
-            match select(
+            let knob = match select(
                 encoder.clk_pin.wait_for_falling_edge(),
                 encoder.butt_pin.wait_for_falling_edge(),
             )
             .await
             {
                 Either::First(()) => {
-                    system_state.set_dirty();
                     if encoder.dt_pin.is_high() {
-                        count.set(count.get() + 1);
+                        Knob::Down
                     } else {
-                        count.set(count.get() - 1);
-                    }
-                    info!("count = {}", count.get());
-                }
-                Either::Second(()) => {
-                    system_state.set_dirty();
-                    info!("count reset = {}", count.get());
-                    let alarm = (system_state.get_time() + Span::from_seconds(count.get()))
-                        .unwrap_or(system_state.get_time())
-                        .to_civil();
-                    info!(
-                        "set alarm = {=u8:02}:{=u8:02}:{=u8:02}",
-                        alarm.hour, alarm.minute, alarm.second
-                    );
-                    count.set(0);
-
-                    {
-                        let mut bus = i2c.lock().await;
-                        if let Err(e) =
-                            ds3231_set_alarm1_hms(&mut bus, alarm.hour, alarm.minute, alarm.second)
-                        {
-                            system_state.set_alarm_state(AlarmState::Disarmed);
-                            error!("Failed to set alarm: {:?}", e);
-                        } else {
-                            if let Err(e) = ds3231_enable_alarm1(&mut bus) {
-                                system_state.set_alarm_state(AlarmState::Disarmed);
-                                error!("Failed to enable alarm: {:?}", e);
-                            } else {
-                                system_state.set_alarm_state(AlarmState::Armed);
-                                info!("Alarm set and enabled")
-                            }
-                        }
+                        Knob::Up
                     }
                 }
-            }
+                Either::Second(()) => Knob::Click,
+            };
+            handle_knob(&system_state, rtc_clock.get(), knob);
         }
     };
 
@@ -265,7 +312,10 @@ async fn main(_spawner: Spawner) {
                 let mut bus = i2c.lock().await;
                 match ds3231_read_time(&mut bus) {
                     Ok(d) => match rtc_to_app_time(&d) {
-                        Some(time) => system_state.set_time(&time),
+                        Some(time) => {
+                            rtc_clock.set(time);
+                            system_state.set_now(time);
+                        }
                         None => system_state.set_flag(FLAG_CLOCK_READ_FAILED),
                     },
                     Err(_) => system_state.set_flag(FLAG_CLOCK_READ_FAILED),
@@ -337,8 +387,19 @@ async fn main(_spawner: Spawner) {
             }
             // Tight loop when dirty.
             display.clear();
-            display_time_multi_style(&system_state, &mut display);
-            display_environment(&system_state, &mut display);
+            match system_state.get_display_mode() {
+                DisplayMode::Time => {
+                    display_time_multi_style(&system_state, &mut display);
+                    display_environment(&system_state, &mut display);
+                }
+                DisplayMode::SettingsMenu => draw_menu(
+                    &mut display,
+                    &system_state.settings_menu,
+                    system_state.get_settings_cursor(),
+                    &system_state,
+                )
+                .unwrap(),
+            }
             display.flush().unwrap();
         }
     };
