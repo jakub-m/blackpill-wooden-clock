@@ -10,10 +10,19 @@ Flask budget:
 - display full date (show hide)
 - add icons for environment sensors
 - add some graphics
+- display full screen hour hollow style
+- switch display style left/right?
+
+## system
+
+- On exit from the settings, save the time to RTC clock (only if the time was changed).
 
 ## alert
 
--
+- Set alert in menu
+- Toggle alert on and off
+- Show on the main screen that the alert is armed
+- Play the sound on alert
 
 ## hardware
 

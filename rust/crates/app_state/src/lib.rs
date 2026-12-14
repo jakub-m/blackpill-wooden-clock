@@ -19,9 +19,10 @@ pub mod flags {
     #[allow(non_camel_case_types)]
     pub type uflag = u32;
 
-    pub const CLOCK_READ_FAILED: uflag = 1 << 0;
+    pub const CLOCK_FAILED: uflag = 1 << 0;
     /// Initialization of humidity OK.
-    pub const HUMIDITY_INIT_OK: uflag = 1 << 1;
+    // TODO rename HUMIDITIY_INIT_OK
+    pub const ENV_SENSOR_INIT_OK: uflag = 1 << 1;
     /// Humidity initialization or read failed.
     pub const HUMIDITY_FAILED: uflag = 1 << 2;
     /// Pressure initialization OK.

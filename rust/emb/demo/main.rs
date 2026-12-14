@@ -81,7 +81,7 @@ mod encoder;
 use encoder::*;
 mod rtc;
 use app_state::{
-    flags::{CLOCK_READ_FAILED, HUMIDITY_FAILED, PRESSURE_FAILED},
+    flags::{CLOCK_FAILED, HUMIDITY_FAILED, PRESSURE_FAILED},
     AlarmState,
 };
 use rtc::*;
@@ -241,10 +241,12 @@ async fn main(_spawner: Spawner) {
         env_sensor_init_succeeded = false;
     } else {
         debug!("ht20 init succeeded");
+        //TODO set ENV_SENSOR_INIT_OK to true
         env_sensor_init_succeeded = true;
     }
 
     let bmp280 = match bmp280_init(&mut i2c) {
+        // TODO set flag PRESSURE_SENSOR_INIT_OK to true
         Ok(dev) => {
             debug!("bmp280 init succeeded at addr {:#x}", dev.addr());
             Some(dev)
@@ -268,6 +270,7 @@ async fn main(_spawner: Spawner) {
     };
     match ds3231_set_time(&mut i2c, &initial) {
         Ok(()) => info!("Time set"),
+        // set CLOCK_FAILED to true
         Err(e) => error!("Failed to set time: {:?}", e),
     }
 
@@ -322,9 +325,9 @@ async fn main(_spawner: Spawner) {
                             rtc_clock.set(time);
                             app_state.set_now(time);
                         }
-                        None => app_state.set_flag(CLOCK_READ_FAILED),
+                        None => app_state.set_flag(CLOCK_FAILED),
                     },
-                    Err(_) => app_state.set_flag(CLOCK_READ_FAILED),
+                    Err(_) => app_state.set_flag(CLOCK_FAILED),
                 }
             }
             // drop mutex before sleep

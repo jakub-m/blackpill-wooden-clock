@@ -325,7 +325,7 @@ mod tests {
         let mut builder = Menu::<(), 2>::builder();
         let item1 = builder.item()?;
         let item2 = builder.item()?;
-        builder.arrange_within_level(item1, item2)?;
+        builder.arrange_within_level(&[item1, item2])?;
         let menu = builder.build()?;
         let mut current_item = menu.get_init_item_id();
         menu.navigate_mut(&mut current_item, Dir::Backward);
@@ -369,7 +369,7 @@ mod tests {
         let mut builder = Menu::<(), 4>::builder();
         let items: [ItemId; 4] = array::from_fn(|_| builder.item().unwrap());
         for i in 0..(items.len() - 1) {
-            builder.arrange_within_level(items[i], items[i + 1])?;
+            builder.arrange_within_level(&[items[i], items[i + 1]])?;
         }
         let menu = builder.build()?;
         let mut actual_items: Vec<ItemId> = Vec::new();
@@ -384,7 +384,7 @@ mod tests {
         let mut builder = Menu::<(), 4>::builder();
         let items: [ItemId; 4] = array::from_fn(|_| builder.item().unwrap());
         for i in 0..(items.len() - 1) {
-            builder.arrange_within_level(items[i], items[i + 1])?;
+            builder.arrange_within_level(&[items[i], items[i + 1]])?;
         }
         let menu = builder.build()?;
         let mut actual_items: Vec<ItemId> = Vec::new();
