@@ -20,10 +20,8 @@ type AppState = app_state::AppState<DateTime>;
 use app_state::DisplayMode;
 
 use display::{
-    display_environment::display_environment,
-    display_time::{display_time, display_time_multi_style},
-    displayable::menu_view::draw_menu,
-    navigable_menu::Dir,
+    display_environment::display_environment, display_time::display_time_multi_style,
+    displayable::menu_view::draw_menu, navigable_menu::Dir,
 };
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);

@@ -12,13 +12,23 @@ use display::{
     navigable_menu::{Dir, ItemId, Menu},
     traits::{Environment, GetNow, TimeText},
 };
+use flags::uflag;
 use minimal_datetime::datetime::{DateTime, Span};
 
-#[allow(non_camel_case_types)]
-pub type uflag = u32;
-pub const FLAG_CLOCK_READ_FAILED: uflag = 1 << 0;
-pub const FLAG_HUMIDITY_READ_FAILED: uflag = 1 << 1;
-pub const FLAG_PRESSURE_READ_FAILED: uflag = 1 << 2;
+pub mod flags {
+    #[allow(non_camel_case_types)]
+    pub type uflag = u32;
+
+    pub const CLOCK_READ_FAILED: uflag = 1 << 0;
+    /// Initialization of humidity OK.
+    pub const HUMIDITY_INIT_OK: uflag = 1 << 1;
+    /// Humidity initialization or read failed.
+    pub const HUMIDITY_FAILED: uflag = 1 << 2;
+    /// Pressure initialization OK.
+    pub const PRESSURE_INIT_OK: uflag = 1 << 3;
+    /// Pressure initializatin or read failed.
+    pub const PRESSURE_FAILED: uflag = 1 << 4;
+}
 
 /// State of the whole application. This state is read and written by different
 /// tasks, concurrently. ALL the communication between the tasks goes though

@@ -81,7 +81,8 @@ mod encoder;
 use encoder::*;
 mod rtc;
 use app_state::{
-    AlarmState, FLAG_CLOCK_READ_FAILED, FLAG_HUMIDITY_READ_FAILED, FLAG_PRESSURE_READ_FAILED,
+    flags::{CLOCK_READ_FAILED, HUMIDITY_FAILED, PRESSURE_FAILED},
+    AlarmState,
 };
 use rtc::*;
 
@@ -321,9 +322,9 @@ async fn main(_spawner: Spawner) {
                             rtc_clock.set(time);
                             app_state.set_now(time);
                         }
-                        None => app_state.set_flag(FLAG_CLOCK_READ_FAILED),
+                        None => app_state.set_flag(CLOCK_READ_FAILED),
                     },
-                    Err(_) => app_state.set_flag(FLAG_CLOCK_READ_FAILED),
+                    Err(_) => app_state.set_flag(CLOCK_READ_FAILED),
                 }
             }
             // drop mutex before sleep
@@ -348,7 +349,7 @@ async fn main(_spawner: Spawner) {
                         app_state.set_humidity(humidity_pct);
                     }
                     Err(e) => {
-                        app_state.set_flag(FLAG_HUMIDITY_READ_FAILED);
+                        app_state.set_flag(HUMIDITY_FAILED);
                         error!("aht20 read failed: {}", e);
                     }
                 }
@@ -358,7 +359,7 @@ async fn main(_spawner: Spawner) {
                         Ok(pressure_pa) => app_state.set_pressure(pressure_pa),
                         Err(e) => {
                             error!("bmp280 read failed: {}", e);
-                            app_state.set_flag(FLAG_PRESSURE_READ_FAILED);
+                            app_state.set_flag(PRESSURE_FAILED);
                         }
                     }
                 }
