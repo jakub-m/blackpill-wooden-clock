@@ -10,7 +10,7 @@ use display::{
     buf::{write_into, Buf},
     menu::{build_menu, MenuItemType, MenuItems, MENU_SIZE},
     navigable_menu::{Dir, ItemId, Menu},
-    traits::{Diagnostics, Environment, GetNow, TimeText},
+    traits::{Diagnostics, Environment, GetNow, GetTimeStyle, TimeStyle, TimeText},
 };
 use flags::{
     uflag, CLOCK_FAILED, ENV_SENSOR_INIT_OK, HUMIDITY_FAILED, PRESSURE_FAILED, PRESSURE_INIT_OK,
@@ -59,6 +59,9 @@ pub struct AppState<T: Copy + PartialEq> {
     /// task that refreshes the display to refresh it.
     dirty: Cell<bool>,
 
+    /// Look of the time on the main screen.
+    time_style: Cell<TimeStyle>,
+
     /// State of the alarm clock.
     alarm_state: Cell<AlarmState>,
 
@@ -103,6 +106,7 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
             menu_items,
             offset: Cell::new(Span::from_seconds(0)),
             display_mode: Cell::new(DisplayMode::Time),
+            time_style: Default::default(),
             humidity_pct: Default::default(),
             pressure_pa: Default::default(),
             temp_c: Default::default(),
@@ -129,6 +133,12 @@ impl<T: Copy + PartialEq> AppState<T> {
     pub fn set_offset(&self, v: Span) {
         if self.offset.get() != v {
             self.offset.set(v);
+            self.set_dirty();
+        }
+    }
+    pub fn set_time_style(&self, v: TimeStyle) {
+        if self.time_style.get() != v {
+            self.time_style.set(v);
             self.set_dirty();
         }
     }
@@ -272,5 +282,11 @@ impl<T: Copy + PartialEq> Diagnostics for AppState<T> {
         [CLOCK_FAILED, HUMIDITY_FAILED, PRESSURE_FAILED]
             .into_iter()
             .any(|flag| self.check_flag(flag))
+    }
+}
+
+impl<T: Copy + PartialEq> GetTimeStyle for AppState<T> {
+    fn get_time_style(&self) -> TimeStyle {
+        self.time_style.get()
     }
 }

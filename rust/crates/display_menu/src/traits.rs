@@ -29,3 +29,32 @@ pub trait Diagnostics {
     /// True if any of the "failed" flags is set.
     fn any_failed(&self) -> bool;
 }
+
+/// Look of the time on the main screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TimeStyle {
+    #[default]
+    Hollow,
+    Full,
+}
+
+impl TimeStyle {
+    pub fn name(self) -> &'static str {
+        match self {
+            TimeStyle::Hollow => "hollow",
+            TimeStyle::Full => "full",
+        }
+    }
+
+    pub fn toggled(self) -> Self {
+        match self {
+            TimeStyle::Hollow => TimeStyle::Full,
+            TimeStyle::Full => TimeStyle::Hollow,
+        }
+    }
+}
+
+/// Source of the look of the time.
+pub trait GetTimeStyle {
+    fn get_time_style(&self) -> TimeStyle;
+}

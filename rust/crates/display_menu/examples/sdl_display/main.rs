@@ -24,7 +24,8 @@ use app_state::{
 
 use display::{
     display_environment::display_environment, display_failure::display_failure,
-    display_time::display_time_multi_style, displayable::menu_view::draw_menu, navigable_menu::Dir,
+    display_time::display_time_styled, displayable::menu_view::draw_menu, navigable_menu::Dir,
+    traits::GetTimeStyle,
 };
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
@@ -85,7 +86,7 @@ fn main() {
         display.clear(BinaryColor::Off).unwrap();
         match app_state.get_display_mode() {
             DisplayMode::Time => {
-                display_time_multi_style(&app_state, &mut display);
+                display_time_styled(&app_state, &mut display);
                 display_environment(&app_state, &mut display);
                 display_failure(&app_state, &mut display);
             }
@@ -158,6 +159,12 @@ fn main() {
                     {
                         shift_offset(&app_state, delta * 60);
                     }
+                }
+
+                if app_state.get_settings_cursor() == app_state.menu_items.display.time_style
+                    && !matches!(knob, Knob::Click)
+                {
+                    app_state.set_time_style(app_state.get_time_style().toggled());
                 }
 
                 if app_state.get_settings_cursor() == app_state.menu_items.back_to_main {

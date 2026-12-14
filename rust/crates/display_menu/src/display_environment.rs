@@ -1,11 +1,16 @@
 use embedded_graphics::{
-    mono_font::{iso_8859_1::FONT_8X13, MonoTextStyle},
+    mono_font::{iso_8859_1::FONT_6X10, MonoTextStyle},
     pixelcolor::BinaryColor,
     prelude::*,
     text::{Alignment, Baseline, Text, TextStyleBuilder},
 };
 
 use crate::{buf::write_into, traits::Environment};
+
+/// The row sits under the large time, at the bottom of the 64 px display, 10 px tall.
+const ENV_Y: i32 = 54;
+/// Leaves the bottom left corner to the failure indicator.
+const ENV_LEFT_X: i32 = 8;
 
 // `as` saturates and `f32::round` is not in core, so round half away from zero by hand.
 fn round_to_i32(value: f32) -> i32 {
@@ -25,7 +30,7 @@ fn draw_line<D>(
 where
     D: DrawTarget<Color = BinaryColor>,
 {
-    let style = MonoTextStyle::new(&FONT_8X13, BinaryColor::On);
+    let style = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
     let text_style = TextStyleBuilder::new()
         .alignment(alignment)
         .baseline(Baseline::Top)
@@ -35,8 +40,8 @@ where
         .map(|_| ())
 }
 
-/// Draws temperature and humidity on one row and pressure under them, below the
-/// time drawn by [crate::display_time::display_time_multi_style].
+/// Draws temperature, pressure and humidity on one row, below the time drawn by
+/// [crate::display_time::display_time_hollow].
 pub fn display_environment<D, E: Environment>(environment: &E, display: &mut D)
 where
     D: DrawTarget<Color = BinaryColor>,
@@ -66,18 +71,24 @@ where
     );
     let pressure = core::str::from_utf8(&pressure_buf[..len]).expect("pressure is ASCII");
 
-    draw_line(display, temp, Point::new(0, 28), Alignment::Left).unwrap();
+    draw_line(
+        display,
+        temp,
+        Point::new(ENV_LEFT_X, ENV_Y),
+        Alignment::Left,
+    )
+    .unwrap();
     draw_line(
         display,
         humidity,
-        Point::new(width - 1, 28),
+        Point::new(width - 1, ENV_Y),
         Alignment::Right,
     )
     .unwrap();
     draw_line(
         display,
         pressure,
-        Point::new(width / 2, 46),
+        Point::new(width / 2, ENV_Y),
         Alignment::Center,
     )
     .unwrap();

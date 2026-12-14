@@ -10,9 +10,10 @@ use crate::{
     font::{
         gothic_20::GOTHIC_20, gothic_20_w12::GOTHIC_20_W12, gothic_20_w18::GOTHIC_20_W18,
         gothic_20_w26::GOTHIC_20_W26, gothic_20_w8::GOTHIC_20_W8,
+        gothic_40_num_hollow::GOTHIC_40_NUM_HOLLOW,
     },
     multi_mono_text_style::MultiMonoTextStyle,
-    traits::TimeText,
+    traits::{GetTimeStyle, TimeStyle, TimeText},
 };
 
 pub fn display_time<D, T: TimeText>(app_state: &T, display: &mut D)
@@ -55,4 +56,36 @@ where
     //Text::with_text_style("Nov 8 Sun", Point::new(64, 32), style, top_style)
     //    .draw(display)
     //    .unwrap();
+}
+
+/// Draws the time centered at the top of the display, in the large hollow font.
+pub fn display_time_hollow<D, T: TimeText>(app_state: &T, display: &mut D)
+where
+    D: DrawTarget<Color = BinaryColor>,
+    D::Error: core::fmt::Debug,
+{
+    let style = MonoTextStyle::new(&GOTHIC_40_NUM_HOLLOW, BinaryColor::On);
+    let top_style = TextStyleBuilder::new()
+        .alignment(Alignment::Center)
+        .baseline(Baseline::Top)
+        .build();
+    let mut buf = Buf::new();
+    app_state.format_time_text_to(&mut buf);
+    let time = core::str::from_utf8(&buf.STR_BUF).expect("time is ASCII");
+    let center_x = display.bounding_box().size.width as i32 / 2;
+    Text::with_text_style(time, Point::new(center_x, 0), style, top_style)
+        .draw(display)
+        .unwrap();
+}
+
+/// Draws the time in the style chosen in the settings.
+pub fn display_time_styled<D, T: TimeText + GetTimeStyle>(app_state: &T, display: &mut D)
+where
+    D: DrawTarget<Color = BinaryColor>,
+    D::Error: core::fmt::Debug,
+{
+    match app_state.get_time_style() {
+        TimeStyle::Hollow => display_time_hollow(app_state, display),
+        TimeStyle::Full => display_time_multi_style(app_state, display),
+    }
 }

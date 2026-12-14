@@ -11,10 +11,10 @@ use crate::{
     buf::write_into,
     displayable::DrawableMenuItem,
     navigable_menu::{ItemId, Menu, MenuBuilder},
-    traits::{Diagnostics, GetNow},
+    traits::{Diagnostics, GetNow, GetTimeStyle},
 };
 
-pub const MENU_SIZE: usize = 15;
+pub const MENU_SIZE: usize = 19;
 
 /// Concrete types of menu items. Like, text, particular icon, etc.
 #[derive(Debug)]
@@ -27,12 +27,20 @@ pub enum MenuItemType<'a> {
     Date(Highlight),
     // Diagnostic flags that fill the whole screen, instead of the menu.
     Diagnostics,
+    // Name of the current style of the time, edited with the knob.
+    TimeStyle,
 }
 
 /// Specific items in the menu that require extra handling later.
 pub struct MenuItems {
     pub back_to_main: ItemId,
     pub time_set: TimeSetMenuItems,
+    pub display: DisplayMenuItems,
+}
+
+/// Items of the display menu that the knob edits.
+pub struct DisplayMenuItems {
+    pub time_style: ItemId,
 }
 
 /// Items of the set time menu that the knob edits.
@@ -48,9 +56,14 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
     let mut builder = Menu::<MenuItemType<'static>, MENU_SIZE>::builder();
 
     // main menu
-    let [node_back_to_main, node_set_datetime, node_system] = builder.items();
+    let [node_back_to_main, node_set_datetime, node_display, node_system] = builder.items();
     builder
-        .arrange_within_level(&[node_back_to_main, node_set_datetime, node_system])
+        .arrange_within_level(&[
+            node_back_to_main,
+            node_set_datetime,
+            node_display,
+            node_system,
+        ])
         .unwrap();
     builder
         .set_value(node_back_to_main, MenuItemType::StaticText("back"))
@@ -60,7 +73,26 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
         .unwrap();
 
     builder
+        .set_value(node_display, MenuItemType::StaticText("display"))
+        .unwrap();
+    builder
         .set_value(node_system, MenuItemType::StaticText("system"))
+        .unwrap();
+
+    let [node_display_back, node_style, node_style_select] = builder.items();
+    builder.bridge(node_display, node_display_back).unwrap();
+    builder
+        .arrange_within_level(&[node_display_back, node_style])
+        .unwrap();
+    builder
+        .set_value(node_display_back, MenuItemType::StaticText("back"))
+        .unwrap();
+    builder
+        .set_value(node_style, MenuItemType::StaticText("style"))
+        .unwrap();
+    builder.bridge(node_style, node_style_select).unwrap();
+    builder
+        .set_value(node_style_select, MenuItemType::TimeStyle)
         .unwrap();
 
     let time_set = build_time_set_menu_items(&mut builder, node_set_datetime);
@@ -77,6 +109,9 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
         MenuItems {
             back_to_main: node_back_to_main,
             time_set,
+            display: DisplayMenuItems {
+                time_style: node_style_select,
+            },
         },
     )
 }
@@ -390,7 +425,7 @@ impl Dimensions for MenuDrawable<'_> {
     }
 }
 
-impl<S: GetNow + Diagnostics> DrawableMenuItem<S> for MenuItemType<'_> {
+impl<S: GetNow + Diagnostics + GetTimeStyle> DrawableMenuItem<S> for MenuItemType<'_> {
     fn get_drawable<'a>(
         &'a self,
         selected: bool,
@@ -408,6 +443,11 @@ impl<S: GetNow + Diagnostics> DrawableMenuItem<S> for MenuItemType<'_> {
                 date_time: app_state.get_now(),
                 style: *highlight,
             }),
+            MenuItemType::TimeStyle => MenuDrawable::Text(Text::new(
+                app_state.get_time_style().name(),
+                Point::zero(),
+                menu_text_style(true),
+            )),
             MenuItemType::Diagnostics => {
                 MenuDrawable::Diagnostics(DiagnosticsDrawable { source: app_state })
             }
@@ -416,5 +456,32 @@ impl<S: GetNow + Diagnostics> DrawableMenuItem<S> for MenuItemType<'_> {
 
     fn is_full_screen(&self) -> bool {
         matches!(self, MenuItemType::Diagnostics)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::navigable_menu::Dir;
+
+    #[test]
+    fn display_style_is_reachable_from_main_menu() {
+        let (menu, items) = build_menu();
+        let mut cursor = menu.get_init_item_id();
+        for dir in [
+            Dir::Foreward,
+            Dir::Foreward,
+            Dir::Bridge,
+            Dir::Foreward,
+            Dir::Bridge,
+        ] {
+            assert!(menu.navigate_mut(&mut cursor, dir));
+        }
+        assert_eq!(cursor, items.display.time_style);
+        assert!(menu.navigate_mut(&mut cursor, Dir::Bridge));
+        assert!(matches!(
+            menu.get_item_value(cursor),
+            Some(MenuItemType::StaticText("style"))
+        ));
     }
 }

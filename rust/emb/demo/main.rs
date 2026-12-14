@@ -50,7 +50,8 @@ use defmt::*;
 use defmt_rtt as _;
 use display::{
     display_environment::display_environment, display_failure::display_failure,
-    display_time::display_time_multi_style, displayable::menu_view::draw_menu, navigable_menu::Dir,
+    display_time::display_time_styled, displayable::menu_view::draw_menu, navigable_menu::Dir,
+    traits::GetTimeStyle,
 };
 use embassy_executor::Spawner;
 use embassy_futures::join::join4;
@@ -176,6 +177,10 @@ fn handle_knob(state: &AppState, clock: AppDateTime, knob: Knob) {
                     shift_offset(state, delta * step);
                     state.set_now(clock);
                 }
+            }
+
+            if cursor == state.menu_items.display.time_style && delta != 0 {
+                state.set_time_style(state.get_time_style().toggled());
             }
 
             if cursor == state.menu_items.back_to_main && matches!(knob, Knob::Click) {
@@ -402,7 +407,7 @@ async fn main(_spawner: Spawner) {
             display.clear();
             match app_state.get_display_mode() {
                 DisplayMode::Time => {
-                    display_time_multi_style(&app_state, &mut display);
+                    display_time_styled(&app_state, &mut display);
                     display_environment(&app_state, &mut display);
                     display_failure(&app_state, &mut display);
                 }
