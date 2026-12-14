@@ -19,3 +19,13 @@ pub trait Environment {
     fn pressure_pa(&self) -> f32;
     fn humidity_pct(&self) -> f32;
 }
+
+/// Source of the diagnostic flags shown on the system screen. Object safe, so the
+/// drawable of the menu item does not need to be generic over the state.
+pub trait Diagnostics {
+    /// Calls `visit` once per flag, with the name of the flag and its value.
+    fn for_each_flag(&self, visit: &mut dyn FnMut(&str, bool));
+
+    /// True if any of the "failed" flags is set.
+    fn any_failed(&self) -> bool;
+}

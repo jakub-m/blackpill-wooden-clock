@@ -49,8 +49,8 @@ use app_state::DisplayMode;
 use defmt::*;
 use defmt_rtt as _;
 use display::{
-    display_environment::display_environment, display_time::display_time_multi_style,
-    displayable::menu_view::draw_menu, navigable_menu::Dir,
+    display_environment::display_environment, display_failure::display_failure,
+    display_time::display_time_multi_style, displayable::menu_view::draw_menu, navigable_menu::Dir,
 };
 use embassy_executor::Spawner;
 use embassy_futures::join::join4;
@@ -81,7 +81,7 @@ mod encoder;
 use encoder::*;
 mod rtc;
 use app_state::{
-    flags::{CLOCK_FAILED, HUMIDITY_FAILED, PRESSURE_FAILED},
+    flags::{CLOCK_FAILED, ENV_SENSOR_INIT_OK, HUMIDITY_FAILED, PRESSURE_FAILED, PRESSURE_INIT_OK},
     AlarmState,
 };
 use rtc::*;
@@ -241,12 +241,10 @@ async fn main(_spawner: Spawner) {
         env_sensor_init_succeeded = false;
     } else {
         debug!("ht20 init succeeded");
-        //TODO set ENV_SENSOR_INIT_OK to true
         env_sensor_init_succeeded = true;
     }
 
     let bmp280 = match bmp280_init(&mut i2c) {
-        // TODO set flag PRESSURE_SENSOR_INIT_OK to true
         Ok(dev) => {
             debug!("bmp280 init succeeded at addr {:#x}", dev.addr());
             Some(dev)
@@ -286,6 +284,12 @@ async fn main(_spawner: Spawner) {
     });
 
     let app_state = AppState::default();
+    if env_sensor_init_succeeded {
+        app_state.set_flag(ENV_SENSOR_INIT_OK);
+    }
+    if bmp280.is_some() {
+        app_state.set_flag(PRESSURE_INIT_OK);
+    }
     // Last time read from the RTC, before the user offset is added.
     let rtc_clock: Cell<AppDateTime> = Cell::new(AppDateTime::default());
 
@@ -400,6 +404,7 @@ async fn main(_spawner: Spawner) {
                 DisplayMode::Time => {
                     display_time_multi_style(&app_state, &mut display);
                     display_environment(&app_state, &mut display);
+                    display_failure(&app_state, &mut display);
                 }
                 DisplayMode::SettingsMenu => draw_menu(
                     &mut display,

@@ -17,6 +17,12 @@ pub trait DrawableMenuItem<S> {
         selected: bool,
         app_state: &'a S,
     ) -> impl Drawable<Color = BinaryColor> + Dimensions;
+
+    /// A full screen item is drawn alone, in place of the whole menu, when it is
+    /// the current item.
+    fn is_full_screen(&self) -> bool {
+        false
+    }
 }
 
 pub fn draw_menu<D, T, S, const N: usize>(
@@ -29,6 +35,12 @@ where
     D: DrawTarget<Color = BinaryColor> + Dimensions,
     T: DrawableMenuItem<S>,
 {
+    if let Some(item) = menu.get_item_value(current) {
+        if item.is_full_screen() {
+            return item.get_drawable(true, app_state).draw(display).map(|_| ());
+        }
+    }
+
     let mut left: [Slot<_>; N] = core::array::from_fn(|_| Slot::Empty);
     let mut count = 0;
     let mut selected = None;

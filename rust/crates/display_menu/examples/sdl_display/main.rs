@@ -17,11 +17,14 @@ use minimal_datetime::datetime::{DateTime, Span};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 type AppState = app_state::AppState<DateTime>;
-use app_state::DisplayMode;
+use app_state::{
+    flags::{CLOCK_FAILED, ENV_SENSOR_INIT_OK},
+    DisplayMode,
+};
 
 use display::{
-    display_environment::display_environment, display_time::display_time_multi_style,
-    displayable::menu_view::draw_menu, navigable_menu::Dir,
+    display_environment::display_environment, display_failure::display_failure,
+    display_time::display_time_multi_style, displayable::menu_view::draw_menu, navigable_menu::Dir,
 };
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
@@ -72,6 +75,8 @@ fn main() {
     app_state.set_temp_c(-31.6);
     app_state.set_humidity(23.0);
     app_state.set_pressure(123_400.0);
+    app_state.set_flag(ENV_SENSOR_INIT_OK);
+    app_state.set_flag(CLOCK_FAILED);
     app_state.set_now(now_utc());
 
     'running: loop {
@@ -82,6 +87,7 @@ fn main() {
             DisplayMode::Time => {
                 display_time_multi_style(&app_state, &mut display);
                 display_environment(&app_state, &mut display);
+                display_failure(&app_state, &mut display);
             }
             DisplayMode::SettingsMenu => display_settings_menu(&app_state, &mut display),
         }

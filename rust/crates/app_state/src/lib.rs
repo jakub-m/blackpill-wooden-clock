@@ -10,9 +10,11 @@ use display::{
     buf::{write_into, Buf},
     menu::{build_menu, MenuItemType, MenuItems, MENU_SIZE},
     navigable_menu::{Dir, ItemId, Menu},
-    traits::{Environment, GetNow, TimeText},
+    traits::{Diagnostics, Environment, GetNow, TimeText},
 };
-use flags::uflag;
+use flags::{
+    uflag, CLOCK_FAILED, ENV_SENSOR_INIT_OK, HUMIDITY_FAILED, PRESSURE_FAILED, PRESSURE_INIT_OK,
+};
 use minimal_datetime::datetime::{DateTime, Span};
 
 pub mod flags {
@@ -249,5 +251,26 @@ impl<T: Copy + PartialEq> Environment for AppState<T> {
 
     fn humidity_pct(&self) -> f32 {
         self.get_humidity()
+    }
+}
+
+impl<T: Copy + PartialEq> Diagnostics for AppState<T> {
+    fn for_each_flag(&self, visit: &mut dyn FnMut(&str, bool)) {
+        const FLAG_NAMES: [(uflag, &str); 5] = [
+            (CLOCK_FAILED, "clock failed"),
+            (ENV_SENSOR_INIT_OK, "env sensor init ok"),
+            (HUMIDITY_FAILED, "humidity failed"),
+            (PRESSURE_INIT_OK, "pressure init ok"),
+            (PRESSURE_FAILED, "pressure failed"),
+        ];
+        for (flag, name) in FLAG_NAMES {
+            visit(name, self.check_flag(flag));
+        }
+    }
+
+    fn any_failed(&self) -> bool {
+        [CLOCK_FAILED, HUMIDITY_FAILED, PRESSURE_FAILED]
+            .into_iter()
+            .any(|flag| self.check_flag(flag))
     }
 }

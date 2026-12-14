@@ -3,7 +3,7 @@ use embedded_graphics::{
     pixelcolor::BinaryColor,
     prelude::*,
     primitives::Rectangle,
-    text::Text,
+    text::{Baseline, Text},
 };
 use minimal_datetime::datetime::DateTime;
 
@@ -11,10 +11,10 @@ use crate::{
     buf::write_into,
     displayable::DrawableMenuItem,
     navigable_menu::{ItemId, Menu, MenuBuilder},
-    traits::GetNow,
+    traits::{Diagnostics, GetNow},
 };
 
-pub const MENU_SIZE: usize = 13;
+pub const MENU_SIZE: usize = 15;
 
 /// Concrete types of menu items. Like, text, particular icon, etc.
 #[derive(Debug)]
@@ -25,6 +25,8 @@ pub enum MenuItemType<'a> {
     Time(TimeHighlight),
     // Displays date in the settings menu.
     Date(Highlight),
+    // Diagnostic flags that fill the whole screen, instead of the menu.
+    Diagnostics,
 }
 
 /// Specific items in the menu that require extra handling later.
@@ -46,9 +48,9 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
     let mut builder = Menu::<MenuItemType<'static>, MENU_SIZE>::builder();
 
     // main menu
-    let [node_back_to_main, node_set_datetime] = builder.items();
+    let [node_back_to_main, node_set_datetime, node_system] = builder.items();
     builder
-        .arrange_within_level(&[node_back_to_main, node_set_datetime])
+        .arrange_within_level(&[node_back_to_main, node_set_datetime, node_system])
         .unwrap();
     builder
         .set_value(node_back_to_main, MenuItemType::StaticText("back"))
@@ -57,7 +59,17 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
         .set_value(node_set_datetime, MenuItemType::StaticText("set time"))
         .unwrap();
 
+    builder
+        .set_value(node_system, MenuItemType::StaticText("system"))
+        .unwrap();
+
     let time_set = build_time_set_menu_items(&mut builder, node_set_datetime);
+
+    let node_diagnostics = builder.item().unwrap();
+    builder.bridge(node_system, node_diagnostics).unwrap();
+    builder
+        .set_value(node_diagnostics, MenuItemType::Diagnostics)
+        .unwrap();
 
     let menu = builder.build().unwrap();
     (
@@ -298,10 +310,56 @@ impl Dimensions for TimeDrawableWithHighlight {
     }
 }
 
+pub struct DiagnosticsDrawable<'a> {
+    source: &'a dyn Diagnostics,
+}
+
+const DIAGNOSTICS_LINE_HEIGHT: i32 = 8;
+const DIAGNOSTICS_LINE_BUFFER_SIZE: usize = 32;
+
+impl Drawable for DiagnosticsDrawable<'_> {
+    type Color = BinaryColor;
+    type Output = ();
+
+    fn draw<D>(&self, target: &mut D) -> Result<Self::Output, D::Error>
+    where
+        D: DrawTarget<Color = Self::Color>,
+    {
+        let style = MonoTextStyle::new(&ascii::FONT_5X8, BinaryColor::On);
+        let mut result = Ok(());
+        let mut line = 0;
+        self.source.for_each_flag(&mut |name, value| {
+            if !value || result.is_err() {
+                return;
+            }
+            let mut buffer = [0u8; DIAGNOSTICS_LINE_BUFFER_SIZE];
+            let len = write_into(&mut buffer, format_args!("{}", name));
+            let text = core::str::from_utf8(&buffer[..len]).expect("flag line is ASCII");
+            result = Text::with_baseline(
+                text,
+                Point::new(0, line * DIAGNOSTICS_LINE_HEIGHT),
+                style,
+                Baseline::Top,
+            )
+            .draw(target)
+            .map(|_| ());
+            line += 1;
+        });
+        result
+    }
+}
+
+impl Dimensions for DiagnosticsDrawable<'_> {
+    fn bounding_box(&self) -> Rectangle {
+        Rectangle::new(Point::zero(), Size::new(128, 64))
+    }
+}
+
 pub enum MenuDrawable<'a> {
     Text(Text<'a, MonoTextStyle<'static, BinaryColor>>),
     Time(TimeDrawableWithHighlight),
     Date(DateTimeDrawableWithHighlight),
+    Diagnostics(DiagnosticsDrawable<'a>),
 }
 
 impl Drawable for MenuDrawable<'_> {
@@ -316,6 +374,7 @@ impl Drawable for MenuDrawable<'_> {
             MenuDrawable::Text(text) => text.draw(target).map(|_| ()),
             MenuDrawable::Time(time) => time.draw(target),
             MenuDrawable::Date(date) => date.draw(target),
+            MenuDrawable::Diagnostics(diagnostics) => diagnostics.draw(target),
         }
     }
 }
@@ -326,11 +385,12 @@ impl Dimensions for MenuDrawable<'_> {
             MenuDrawable::Text(text) => text.bounding_box(),
             MenuDrawable::Time(time) => time.bounding_box(),
             MenuDrawable::Date(date) => date.bounding_box(),
+            MenuDrawable::Diagnostics(diagnostics) => diagnostics.bounding_box(),
         }
     }
 }
 
-impl<S: GetNow> DrawableMenuItem<S> for MenuItemType<'_> {
+impl<S: GetNow + Diagnostics> DrawableMenuItem<S> for MenuItemType<'_> {
     fn get_drawable<'a>(
         &'a self,
         selected: bool,
@@ -348,6 +408,13 @@ impl<S: GetNow> DrawableMenuItem<S> for MenuItemType<'_> {
                 date_time: app_state.get_now(),
                 style: *highlight,
             }),
+            MenuItemType::Diagnostics => {
+                MenuDrawable::Diagnostics(DiagnosticsDrawable { source: app_state })
+            }
         }
+    }
+
+    fn is_full_screen(&self) -> bool {
+        matches!(self, MenuItemType::Diagnostics)
     }
 }
