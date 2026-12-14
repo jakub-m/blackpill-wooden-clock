@@ -51,7 +51,26 @@ def _draw_text(font: ImageFont.FreeTypeFont, text: str, height: int, width: int 
     return img
 
 
-def render_line(font: ImageFont.FreeTypeFont, line: str, slant: float) -> Image.Image:
+def hollow(img: Image.Image) -> Image.Image:
+    """Keep only the border of the ink: pixels with a background pixel (or the
+    image edge) as a left/right/up/down neighbour. 4-neighbour erosion leaves
+    an 8-connected outline 1 px thick, so diagonal strokes stay unbroken."""
+    w, h = img.size
+    padded = Image.new("1", (w + 2, h + 2), 0)
+    padded.paste(img, (1, 1))
+    inside = padded
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        # offset() wraps around, which is harmless: the 1 px padding is empty.
+        inside = ImageChops.logical_and(inside, ImageChops.offset(padded, dx, dy))
+    return ImageChops.logical_and(padded, ImageChops.invert(inside)).crop((1, 1, w + 1, h + 1))
+
+
+def render_line(font: ImageFont.FreeTypeFont, line: str, slant: float, style: str = "solid") -> Image.Image:
+    img = _render_line_solid(font, line, slant)
+    return hollow(img) if style == "hollow" else img
+
+
+def _render_line_solid(font: ImageFont.FreeTypeFont, line: str, slant: float) -> Image.Image:
     ascent, descent = font.getmetrics()
     height = ascent + descent
     # Pillow places a text bitmap by rounding the string's outline box. For some
@@ -89,11 +108,12 @@ def render_line(font: ImageFont.FreeTypeFont, line: str, slant: float) -> Image.
     )
 
 
-def render(font: ImageFont.FreeTypeFont, text: str, spacing: int, padding: int, italic_deg: float) -> Image.Image:
+def render(font: ImageFont.FreeTypeFont, text: str, spacing: int, padding: int, italic_deg: float,
+           style: str = "solid") -> Image.Image:
     slant = math.tan(math.radians(italic_deg))
     # Render line by line so every line is sheared around its own baseline;
     # shearing the whole block would shift each line sideways by a different amount.
-    lines = [render_line(font, line, slant) for line in text.split("\n")]
+    lines = [render_line(font, line, slant, style) for line in text.split("\n")]
     pitch = lines[0].height + spacing
     sheet = Image.new("1", (max(l.width for l in lines), pitch * len(lines)), 0)
     for i, line_img in enumerate(lines):
@@ -130,10 +150,11 @@ class MonoGroup:
     is_full_ascii: bool
 
 
-def render_glyphs(font: ImageFont.FreeTypeFont, italic_deg: float, ref: str, chars: list[str]) -> GlyphSet:
+def render_glyphs(font: ImageFont.FreeTypeFont, italic_deg: float, ref: str, chars: list[str],
+                  style: str = "solid") -> GlyphSet:
     slant = math.tan(math.radians(italic_deg))
     # Fonts draw a "missing glyph" box for DEL, so keep its cell empty.
-    glyphs = {ch: render_line(font, ch if ch.isprintable() else "", slant) for ch in chars}
+    glyphs = {ch: render_line(font, ch if ch.isprintable() else "", slant, style) for ch in chars}
     boxes = {ch: img.getbbox() for ch, img in glyphs.items()}
     for ch, box in boxes.items():
         if box is None and ch.isprintable() and not ch.isspace():
@@ -263,7 +284,8 @@ def main() -> None:
             '  %(prog)s -f font.ttf -h 10 -t "12:34" -o clock.png  custom text, true pixel size\n'
             '  %(prog)s -f font.ttf -h 10 -t "MON\\nTUE" -i 8       two lines, 8 degree italic\n'
             '  %(prog)s -f font.ttf -h 12 -r "Hgy"                 12 px including descenders\n'
-            '  %(prog)s -f font.ttf -h 10 -M -o clock_font         embedded-graphics MonoFont'
+            '  %(prog)s -f font.ttf -h 10 -M -o clock_font         embedded-graphics MonoFont\n'
+            '  %(prog)s -f font.ttf -h 16 --style hollow -s 4      outline-only glyphs'
         ),
     )
     p.add_argument("--help", action="help", help="show this help message and exit")
@@ -302,6 +324,9 @@ def main() -> None:
                    help="white border around the text in pixels, before --scale (default: 2)")
     p.add_argument("-i", "--italic", type=float, nargs="?", const=12.0, default=0.0, metavar="DEG",
                    help="slant glyphs right by DEG degrees; '-i' alone uses 12 (default: off)")
+    p.add_argument("--style", choices=("solid", "hollow"), default="solid",
+                   help="'hollow' keeps only a 1 px border of every glyph and clears its inside "
+                        "(default: solid)")
     args = p.parse_args()
 
     text = args.text.replace("\\n", "\n") if args.text else DEFAULT_TEXT
@@ -318,7 +343,7 @@ def main() -> None:
             chars = list(dict.fromkeys(" " + "".join(ch for ch in text if not ch.isspace())))
         else:
             chars = [chr(c) for c in range(MONO_FIRST, MONO_LAST + 1)]
-        gs = render_glyphs(font, args.italic, args.ref, chars)
+        gs = render_glyphs(font, args.italic, args.ref, chars, args.style)
         groups = split_by_width(gs, args.groups, is_full_ascii=not args.text)
         for group in groups:
             # Width in the name keeps group files apart and tells which is which.
@@ -339,7 +364,7 @@ def main() -> None:
         return
 
     output = Path(args.output or "out.png").with_suffix(ext)
-    img = upscale(render(font, text, args.spacing, args.padding, args.italic), args.scale)
+    img = upscale(render(font, text, args.spacing, args.padding, args.italic, args.style), args.scale)
     img.save(output)
     print(f"saved {output} ({img.width}x{img.height})")
 

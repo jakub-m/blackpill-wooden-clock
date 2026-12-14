@@ -9,3 +9,13 @@ monofont:
     --monofont \
     --groups 4 \
     --output out/gothic_20
+
+monofont-hollow:
+  python3 pixelate_font.py \
+    --font "./Gothic 821 Condensed BT.ttf" \
+    --text '0123456789:' \
+    --height 40 \
+    --monofont \
+    --groups 1 \
+    --style hollow \
+    --output out/gothic_40_num_hollow
