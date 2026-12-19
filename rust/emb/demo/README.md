@@ -11,10 +11,6 @@ Flask budget:
 - add icons for environment sensors
 - add some graphics
 
-## system
-
-- On exit from the settings, save the time to RTC clock (only if the time was changed).
-
 ## alert
 
 - Set alert in menu

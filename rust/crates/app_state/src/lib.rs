@@ -64,9 +64,8 @@ pub struct AppState<T: Copy + PartialEq> {
     /// State of the alarm clock.
     alarm_state: Cell<AlarmState>,
 
-    /// Offset added to the clock by the user. Kept apart from the time, because the
-    /// clock is read again on every update and would undo the edit.
-    offset: Cell<Span>,
+    /// Offset of the clock, used when the user changes the date time settings.
+    clock_offset: Cell<Span>,
 
     /// What the display shows.
     display_mode: Cell<DisplayMode>,
@@ -103,7 +102,7 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
             settings_cursor: Cell::new(settings_menu.get_init_item_id()),
             settings_menu,
             menu_items,
-            offset: Cell::new(Span::from_seconds(0)),
+            clock_offset: Cell::new(Span::from_seconds(0)),
             display_mode: Cell::new(DisplayMode::Time),
             time_style: Default::default(),
             humidity_pct: Default::default(),
@@ -118,20 +117,21 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
 }
 
 impl AppState<DateTime> {
-    /// Local wall-clock time is the clock plus the offset.
+    /// Local wall-clock time is the clock plus the clock offset.
     pub fn set_now(&self, clock: DateTime) {
-        let now = (clock + self.get_offset()).expect("date with offset is out of range");
+        let now =
+            (clock + self.get_clock_offset()).expect("date with clock offset is out of range");
         self.set_time(&now);
     }
 }
 
 impl<T: Copy + PartialEq> AppState<T> {
-    pub fn get_offset(&self) -> Span {
-        self.offset.get()
+    pub fn get_clock_offset(&self) -> Span {
+        self.clock_offset.get()
     }
-    pub fn set_offset(&self, v: Span) {
-        if self.offset.get() != v {
-            self.offset.set(v);
+    pub fn set_clock_offset(&self, v: Span) {
+        if self.clock_offset.get() != v {
+            self.clock_offset.set(v);
             self.set_dirty();
         }
     }

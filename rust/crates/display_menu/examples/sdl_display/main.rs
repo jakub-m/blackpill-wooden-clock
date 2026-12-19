@@ -51,10 +51,10 @@ fn now_utc() -> DateTime {
     DateTime::from_seconds(since_epoch.as_secs() as i64).expect("time is out of range")
 }
 
-fn shift_offset(app_state: &AppState, seconds: i64) {
-    let offset = app_state.get_offset();
-    app_state.set_offset(Span::from_seconds(
-        offset.seconds().saturating_add(seconds as i32),
+fn shift_clock_offset(app_state: &AppState, seconds: i64) {
+    let clock_offset = app_state.get_clock_offset();
+    app_state.set_clock_offset(Span::from_seconds(
+        clock_offset.seconds().saturating_add(seconds as i32),
     ));
 }
 
@@ -141,23 +141,23 @@ fn main() {
                     };
 
                     if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_yy {
-                        shift_offset(&app_state, delta * 365 * 86_400);
+                        shift_clock_offset(&app_state, delta * 365 * 86_400);
                     } else if app_state.get_settings_cursor()
                         == app_state.menu_items.time_set.set_mm
                     {
-                        shift_offset(&app_state, delta * 30 * 86_400);
+                        shift_clock_offset(&app_state, delta * 30 * 86_400);
                     } else if app_state.get_settings_cursor()
                         == app_state.menu_items.time_set.set_dd
                     {
-                        shift_offset(&app_state, delta * 86_400);
+                        shift_clock_offset(&app_state, delta * 86_400);
                     } else if app_state.get_settings_cursor()
                         == app_state.menu_items.time_set.set_hour
                     {
-                        shift_offset(&app_state, delta * 3_600);
+                        shift_clock_offset(&app_state, delta * 3_600);
                     } else if app_state.get_settings_cursor()
                         == app_state.menu_items.time_set.set_minute
                     {
-                        shift_offset(&app_state, delta * 60);
+                        shift_clock_offset(&app_state, delta * 60);
                     }
                 }
 

@@ -59,8 +59,9 @@ use embassy_futures::select::{select, Either};
 use embassy_stm32::bind_interrupts;
 use embassy_stm32::exti::{ExtiInput, InterruptHandler};
 use embassy_stm32::gpio::Pull;
-use embassy_stm32::i2c::{Config as I2cConfig, I2c};
+use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::interrupt::typelevel;
+use embassy_stm32::mode::Blocking;
 use embassy_stm32::time::Hertz;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::mutex::Mutex;
@@ -114,6 +115,21 @@ fn rtc_to_app_time(t: &DateTime) -> Option<AppDateTime> {
     .ok()
 }
 
+fn app_to_rtc_time(t: AppDateTime) -> Option<DateTime> {
+    let civil = t.to_civil();
+    Some(DateTime {
+        year: u8::try_from(civil.year.checked_sub(2000)?)
+            .ok()
+            .filter(|y| *y <= 99)?,
+        month: civil.month,
+        day: civil.day,
+        weekday: 1,
+        hour: civil.hour,
+        minute: civil.minute,
+        second: civil.second,
+    })
+}
+
 enum Knob {
     /// Rotation that moves up in the menu or decreases the edited value.
     Up,
@@ -122,13 +138,15 @@ enum Knob {
     Click,
 }
 
-fn shift_offset(state: &AppState, seconds: i32) {
-    let offset = state.get_offset();
-    state.set_offset(Span::from_seconds(offset.seconds().saturating_add(seconds)));
+fn shift_clock_offset(state: &AppState, seconds: i32) {
+    let clock_offset = state.get_clock_offset();
+    state.set_clock_offset(Span::from_seconds(
+        clock_offset.seconds().saturating_add(seconds),
+    ));
 }
 
 /// Translates one knob action to the change of the menu and of the app state.
-/// `clock` is the last time read from the RTC, without the user offset. The offset
+/// `clock` is the last time read from the RTC, without the user clock offset. The clock offset
 /// is applied right away, so the edit is visible without waiting for the next
 /// RTC read.
 fn handle_knob(state: &AppState, clock: AppDateTime, knob: Knob) {
@@ -157,7 +175,7 @@ fn handle_knob(state: &AppState, clock: AppDateTime, knob: Knob) {
             let cursor = state.get_settings_cursor();
 
             let time_set = &state.menu_items.time_set;
-            // The offset is only seconds, so a year and a month are approximated.
+            // The clock offset is only seconds, so a year and a month are approximated.
             let time_set_step: Option<i32> = if cursor == time_set.set_yy {
                 Some(365 * 86_400)
             } else if cursor == time_set.set_mm {
@@ -173,7 +191,7 @@ fn handle_knob(state: &AppState, clock: AppDateTime, knob: Knob) {
             };
             if let Some(step) = time_set_step {
                 if delta != 0 {
-                    shift_offset(state, delta * step);
+                    shift_clock_offset(state, delta * step);
                     state.set_now(clock);
                 }
             }
@@ -294,7 +312,7 @@ async fn main(_spawner: Spawner) {
     if bmp280.is_some() {
         app_state.set_flag(PRESSURE_INIT_OK);
     }
-    // Last time read from the RTC, before the user offset is added.
+    // Last time read from the RTC, before the user clock offset is added.
     let rtc_clock: Cell<AppDateTime> = Cell::new(AppDateTime::default());
 
     // The encoder loop reacts on the user rotating encoder knob or pushing the
@@ -317,7 +335,18 @@ async fn main(_spawner: Spawner) {
                 }
                 Either::Second(()) => Knob::Click,
             };
+            let was_in_settings = matches!(app_state.get_display_mode(), DisplayMode::SettingsMenu);
             handle_knob(&app_state, rtc_clock.get(), knob);
+            let is_in_settings = matches!(app_state.get_display_mode(), DisplayMode::SettingsMenu);
+
+            if !was_in_settings && is_in_settings {
+                app_state.set_clock_offset(Span::from_seconds(0));
+            } else if was_in_settings && !is_in_settings {
+                let clock_offset = app_state.get_clock_offset();
+                if clock_offset.seconds() != 0 {
+                    update_rtc_clock(&app_state, &rtc_clock, &i2c, clock_offset).await;
+                }
+            }
             // Debounce the encoder and button: ignore edges for 100 ms after each action.
             Timer::after_millis(100).await;
         }
@@ -435,4 +464,35 @@ async fn main(_spawner: Spawner) {
     //    Timer::after_millis(500).await;
     //    led.toggle();
     //}
+}
+
+async fn update_rtc_clock(
+    state: &AppState,
+    rtc_clock: &Cell<AppDateTime>,
+    i2c: &Mutex<NoopRawMutex, I2c<'static, Blocking, Master>>,
+    clock_offset: Span,
+) {
+    let Ok(new_time) = rtc_clock.get() + clock_offset else {
+        error!("Edited time does not fit the RTC");
+        state.set_flag(CLOCK_FAILED);
+        return;
+    };
+
+    let mut bus = i2c.lock().await;
+    match app_to_rtc_time(new_time).map(|t| ds3231_set_time(&mut bus, &t)) {
+        Some(Ok(())) => {
+            info!("Time saved to RTC");
+            rtc_clock.set(new_time);
+            state.set_now(new_time);
+            state.set_clock_offset(Span::from_seconds(0));
+        }
+        Some(Err(e)) => {
+            error!("Failed to save time to RTC: {:?}", e);
+            state.set_flag(CLOCK_FAILED);
+        }
+        None => {
+            error!("Edited time does not fit the RTC");
+            state.set_flag(CLOCK_FAILED);
+        }
+    }
 }
