@@ -83,7 +83,7 @@ use encoder::*;
 mod rtc;
 use app_state::{
     flags::{CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED, PRESSURE_INIT_OK},
-    AlarmState,
+    ThrowawayAlarmState,
 };
 use rtc::*;
 
@@ -414,10 +414,10 @@ async fn main(_spawner: Spawner) {
     let mut int_pin = ExtiInput::new(p.PA1, p.EXTI1, Pull::Up, Irqs);
     let alarm_loop = async {
         loop {
-            if let AlarmState::Armed = app_state.get_alarm_state() {
+            if let ThrowawayAlarmState::Armed = app_state.get_alarm_state() {
                 int_pin.wait_for_low().await;
                 info!("alarm loop woken up!");
-                app_state.set_alarm_state(AlarmState::Fired);
+                app_state.set_alarm_state(ThrowawayAlarmState::Fired);
             } else {
                 Timer::after_millis(1000).await;
             }

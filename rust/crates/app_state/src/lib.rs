@@ -62,7 +62,18 @@ pub struct AppState<T: Copy + PartialEq> {
     time_style: Cell<TimeStyle>,
 
     /// State of the alarm clock.
-    alarm_state: Cell<AlarmState>,
+    /// REMOE THIS ONE EVENTUALLY
+    throwaway_alarm_state: Cell<ThrowawayAlarmState>,
+
+    /// The alerts are set in hardware. This variable, when set, should
+    /// (eventually) reflect the state of the alert in the hardware (that is,
+    /// should be set). Avoid situation when the alert in hardware is different
+    /// than this value, because it will be very hard to figure why alert is
+    /// firing.
+    desired_alert_time_state: AlertTimeState,
+
+    /// Tells if the alert is ringing _now_.
+    alert_ring_state: AlertRingState,
 
     /// Offset of the clock, used when the user changes the date time settings.
     clock_offset: Cell<Span>,
@@ -88,11 +99,28 @@ pub enum DisplayMode {
     SettingsMenu,
 }
 
+// REMOVE EVENTUALLY
 #[derive(Clone, Copy)]
-pub enum AlarmState {
+pub enum ThrowawayAlarmState {
     Disarmed,
     Armed,
     Fired,
+}
+
+/// Tells if the alert was set and if is enabled (armed). Does NOT say if the alert is ringing or is snoozed.
+pub enum AlertTimeState {
+    /// The alert is `Unset` when it is just not set. There is no value associated with the alert.
+    Unset,
+    /// The value us `Unarmed` when it is set to some hour but not enabled (it will not ring).
+    Unarmed(DateTime),
+    /// The alert is `Armed` when it is set to some time and enabled (that is, it will ring).
+    Armed(DateTime),
+}
+
+/// Tells if the alert is ringing or not. This, in turn, triggers the blinking or music.
+pub enum AlertRingState {
+    Silent,
+    Ringing,
 }
 
 impl<T: Copy + PartialEq + Default> Default for AppState<T> {
@@ -111,7 +139,9 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
             current_time: Default::default(),
             flags: Default::default(),
             dirty: Cell::new(false),
-            alarm_state: Cell::new(AlarmState::Disarmed),
+            throwaway_alarm_state: Cell::new(ThrowawayAlarmState::Disarmed),
+            desired_alert_time_state: AlertTimeState::Unset,
+            alert_ring_state: AlertRingState::Silent,
         }
     }
 }
@@ -224,12 +254,12 @@ impl<T: Copy + PartialEq> AppState<T> {
         let flags = self.flags.get();
         flags & v > 0
     }
-    pub fn set_alarm_state(&self, v: AlarmState) {
+    pub fn set_alarm_state(&self, v: ThrowawayAlarmState) {
         self.set_dirty();
-        self.alarm_state.set(v);
+        self.throwaway_alarm_state.set(v);
     }
-    pub fn get_alarm_state(&self) -> AlarmState {
-        self.alarm_state.get()
+    pub fn get_alarm_state(&self) -> ThrowawayAlarmState {
+        self.throwaway_alarm_state.get()
     }
 }
 
