@@ -49,7 +49,7 @@ pub struct AppState<T: Copy + PartialEq> {
     temp_c: Cell<f32>,
 
     /// Current time.
-    time: Cell<T>,
+    current_time: Cell<T>,
 
     /// Extra binary flags.
     flags: Cell<uflag>,
@@ -108,7 +108,7 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
             humidity_pct: Default::default(),
             pressure_pa: Default::default(),
             temp_c: Default::default(),
-            time: Default::default(),
+            current_time: Default::default(),
             flags: Default::default(),
             dirty: Cell::new(false),
             alarm_state: Cell::new(AlarmState::Disarmed),
@@ -183,14 +183,14 @@ impl<T: Copy + PartialEq> AppState<T> {
         self.temp_c.get()
     }
     pub fn set_time(&self, v: &T) {
-        let c = self.time.get();
+        let c = self.current_time.get();
         if c != *v {
-            self.time.set(*v);
+            self.current_time.set(*v);
             self.set_dirty();
         }
     }
     pub fn get_time(&self) -> T {
-        self.time.get()
+        self.current_time.get()
     }
     pub fn set_humidity(&self, v: f32) {
         let c = self.humidity_pct.get();
