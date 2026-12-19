@@ -1,17 +1,8 @@
 //! Most of this RTC low-level handling was vibe-coded.
 
-use core::ops;
-
-use cortex_m::peripheral::SCB;
 use defmt::*;
-use embassy_executor::Spawner;
-use embassy_stm32::bind_interrupts;
-use embassy_stm32::exti::{ExtiInput, InterruptHandler};
-use embassy_stm32::gpio::{Level, Output, Pull, Speed};
-use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
+use embassy_stm32::i2c::{I2c, Master};
 use embassy_stm32::mode::Blocking;
-use embassy_stm32::pac;
-use embassy_stm32::time::Hertz;
 use ufmt::uDisplay;
 use {defmt_rtt as _, panic_probe as _};
 
@@ -79,21 +70,6 @@ where
 {
     f.write_char((b'0' + v / 10 % 10) as char)?;
     f.write_char((b'0' + v % 10) as char)
-}
-
-impl DateTime {
-    pub fn add_seconds(self, seconds: i32) -> Self {
-        const DAY_S: i32 = 24 * 60 * 60;
-        let tot_s: i32 = self.second as i32 + 60 * self.minute as i32 + 60 * 60 * self.hour as i32;
-        let tot_s = tot_s.saturating_add(seconds).rem_euclid(DAY_S);
-
-        DateTime {
-            hour: (tot_s / 3600) as u8,
-            minute: (tot_s / 60 % 60) as u8,
-            second: (tot_s % 60) as u8,
-            ..self
-        }
-    }
 }
 
 // DS3231 stores time as BCD: high nibble = tens, low nibble = units.

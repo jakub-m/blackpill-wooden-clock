@@ -54,13 +54,12 @@ use display::{
     traits::GetTimeStyle,
 };
 use embassy_executor::Spawner;
-use embassy_futures::join::join4;
 use embassy_futures::join::join5;
 use embassy_futures::select::{select, Either};
 use embassy_stm32::bind_interrupts;
 use embassy_stm32::exti::{ExtiInput, InterruptHandler};
 use embassy_stm32::gpio::Pull;
-use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
+use embassy_stm32::i2c::{Config as I2cConfig, I2c};
 use embassy_stm32::interrupt::typelevel;
 use embassy_stm32::time::Hertz;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
