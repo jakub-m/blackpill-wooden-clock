@@ -13,7 +13,7 @@ use display::{
     traits::{Diagnostics, Environment, GetNow, GetTimeStyle, TimeStyle, TimeText},
 };
 use flags::{
-    uflag, CLOCK_FAILED, ENV_SENSOR_INIT_OK, HUMIDITY_FAILED, PRESSURE_FAILED, PRESSURE_INIT_OK,
+    uflag, CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED, PRESSURE_INIT_OK,
 };
 use minimal_datetime::datetime::{DateTime, Span};
 
@@ -23,8 +23,7 @@ pub mod flags {
 
     pub const CLOCK_FAILED: uflag = 1 << 0;
     /// Initialization of humidity OK.
-    // TODO rename HUMIDITIY_INIT_OK
-    pub const ENV_SENSOR_INIT_OK: uflag = 1 << 1;
+    pub const HUMIDITY_INIT_OK: uflag = 1 << 1;
     /// Humidity initialization or read failed.
     pub const HUMIDITY_FAILED: uflag = 1 << 2;
     /// Pressure initialization OK.
@@ -268,7 +267,7 @@ impl<T: Copy + PartialEq> Diagnostics for AppState<T> {
     fn for_each_flag(&self, visit: &mut dyn FnMut(&str, bool)) {
         const FLAG_NAMES: [(uflag, &str); 5] = [
             (CLOCK_FAILED, "clock failed"),
-            (ENV_SENSOR_INIT_OK, "env sensor init ok"),
+            (HUMIDITY_INIT_OK, "env sensor init ok"),
             (HUMIDITY_FAILED, "humidity failed"),
             (PRESSURE_INIT_OK, "pressure init ok"),
             (PRESSURE_FAILED, "pressure failed"),

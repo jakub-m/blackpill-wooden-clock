@@ -18,7 +18,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 type AppState = app_state::AppState<DateTime>;
 use app_state::{
-    flags::{CLOCK_FAILED, ENV_SENSOR_INIT_OK},
+    flags::{CLOCK_FAILED, HUMIDITY_INIT_OK},
     DisplayMode,
 };
 
@@ -76,7 +76,7 @@ fn main() {
     app_state.set_temp_c(-31.6);
     app_state.set_humidity(23.0);
     app_state.set_pressure(123_400.0);
-    app_state.set_flag(ENV_SENSOR_INIT_OK);
+    app_state.set_flag(HUMIDITY_INIT_OK);
     app_state.set_flag(CLOCK_FAILED);
     app_state.set_now(now_utc());
 

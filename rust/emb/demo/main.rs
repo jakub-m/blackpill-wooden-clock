@@ -81,7 +81,7 @@ mod encoder;
 use encoder::*;
 mod rtc;
 use app_state::{
-    flags::{CLOCK_FAILED, ENV_SENSOR_INIT_OK, HUMIDITY_FAILED, PRESSURE_FAILED, PRESSURE_INIT_OK},
+    flags::{CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED, PRESSURE_INIT_OK},
     AlarmState,
 };
 use rtc::*;
@@ -289,7 +289,7 @@ async fn main(_spawner: Spawner) {
 
     let app_state = AppState::default();
     if env_sensor_init_succeeded {
-        app_state.set_flag(ENV_SENSOR_INIT_OK);
+        app_state.set_flag(HUMIDITY_INIT_OK);
     }
     if bmp280.is_some() {
         app_state.set_flag(PRESSURE_INIT_OK);
