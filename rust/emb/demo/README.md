@@ -10,8 +10,6 @@ Flask budget:
 - display full date (show hide)
 - add icons for environment sensors
 - add some graphics
-- display full screen hour hollow style
-- switch display style left/right?
 
 ## system
 
@@ -28,10 +26,13 @@ Flask budget:
 
 - add cable to encoder
 
-
 ## design v1 case , 3d print
 
 - allow programming, leave space for cables
 - allow retracting the board , and locking
 - allow plugging the power cord
 - tilt the display
+
+# Caveats
+
+- To cut mem, remove. one font style?
