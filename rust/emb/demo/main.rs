@@ -54,13 +54,11 @@ use display::{
     traits::GetTimeStyle,
 };
 use embassy_executor::Spawner;
-use embassy_futures::join::join4;
-// use embassy_futures::join::join5;
+use embassy_futures::join::join5;
 use embassy_futures::select::{select, Either};
 use embassy_stm32::bind_interrupts;
-use embassy_stm32::exti::InterruptHandler;
-// use embassy_stm32::exti::ExtiInput;
-// use embassy_stm32::gpio::Pull;
+use embassy_stm32::exti::{ExtiInput, InterruptHandler};
+use embassy_stm32::gpio::Pull;
 use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::interrupt::typelevel;
 use embassy_stm32::mode::Blocking;
@@ -88,16 +86,15 @@ use app_state::{
         ALERT_FAILED, CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED,
         PRESSURE_INIT_OK,
     },
-    AlertTimeState,
-    // ThrowawayAlarmState
+    AlertRingState, AlertTimeState,
 };
 use rtc::*;
 
 bind_interrupts!(struct Irqs {
     // This is needed for RTC.
     EXTI0 => InterruptHandler<typelevel::EXTI0>;
-    // // This is needed for the alert.
-    // EXTI1 => InterruptHandler<typelevel::EXTI1>;
+    // This is needed for the alert.
+    EXTI1 => InterruptHandler<typelevel::EXTI1>;
     // This is needed for encoder.
     // CLK is on PB7 (EXTI line 7) and the reset button on PB5 (EXTI line 5). On
     // STM32F1 lines 5..=9 are multiplexed onto the single EXTI9_5 NVIC vector, so
@@ -306,6 +303,7 @@ async fn main(_spawner: Spawner) {
                 }
                 Either::Second(()) => Knob::Click,
             };
+            app_state.set_alert_ring_state(AlertRingState::Silent);
             let was_in_settings = matches!(app_state.get_display_mode(), DisplayMode::SettingsMenu);
             handle_knob(&app_state, rtc_clock.get(), knob);
             let is_in_settings = matches!(app_state.get_display_mode(), DisplayMode::SettingsMenu);
@@ -381,20 +379,21 @@ async fn main(_spawner: Spawner) {
         }
     };
 
-    // // DS3231 INT/SQW is open-drain — pull-up keeps the line high until the
-    // // alarm asserts it low. Use EXTI so the falling edge can wake STOP mode.
-    // let mut int_pin = ExtiInput::new(p.PA1, p.EXTI1, Pull::Up, Irqs);
-    // let alarm_loop = async {
-    //     loop {
-    //         if let ThrowawayAlarmState::Armed = app_state.get_alarm_state() {
-    //             int_pin.wait_for_low().await;
-    //             info!("alarm loop woken up!");
-    //             app_state.set_alarm_state(ThrowawayAlarmState::Fired);
-    //         } else {
-    //             Timer::after_millis(1000).await;
-    //         }
-    //     }
-    // };
+    // DS3231 INT/SQW is open-drain — pull-up keeps the line high until the
+    // alarm asserts it low. Use EXTI so the falling edge can wake STOP mode.
+    let mut int_pin = ExtiInput::new(p.PA1, p.EXTI1, Pull::Up, Irqs);
+    let alert_loop = async {
+        loop {
+            int_pin.wait_for_low().await;
+            info!("alert loop woken up!");
+            app_state.set_alert_ring_state(AlertRingState::Ringing);
+            if let Err(e) = clear_alert_flag(&i2c).await {
+                error!("Failed to clear alert flag in RTC: {:?}", e);
+                app_state.set_flag(ALERT_FAILED);
+                Timer::after_millis(100).await;
+            }
+        }
+    };
 
     let display_loop = async {
         loop {
@@ -423,15 +422,14 @@ async fn main(_spawner: Spawner) {
         }
     };
 
-    // join5(
-    //     sensor_loop,
-    //     encoder_loop,
-    //     clock_loop,
-    //     alarm_loop,
-    //     display_loop,
-    // )
-    // .await;
-    join4(sensor_loop, encoder_loop, clock_loop, display_loop).await;
+    join5(
+        sensor_loop,
+        encoder_loop,
+        clock_loop,
+        alert_loop,
+        display_loop,
+    )
+    .await;
     //let mut led = Output::new(p.PC13, Level::High, Speed::Low);
     //loop {
     //    Timer::after_millis(500).await;
@@ -464,6 +462,13 @@ async fn update_rtc_clock(
             state.set_flag(CLOCK_FAILED);
         }
     }
+}
+
+async fn clear_alert_flag(
+    i2c: &Mutex<NoopRawMutex, I2c<'static, Blocking, Master>>,
+) -> Result<(), embassy_stm32::i2c::Error> {
+    let mut bus = i2c.lock().await;
+    ds3231_clear_alarm1_flag(&mut bus)
 }
 
 async fn update_rtc_alert(

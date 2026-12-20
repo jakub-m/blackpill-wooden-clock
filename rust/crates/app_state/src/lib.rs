@@ -77,7 +77,7 @@ pub struct AppState<T: Copy + PartialEq> {
     desired_alert_time_state: Cell<AlertTimeState>,
 
     /// Tells if the alert is ringing _now_.
-    alert_ring_state: AlertRingState,
+    alert_ring_state: Cell<AlertRingState>,
 
     /// Offset of the clock, used when the user changes the date time settings.
     clock_offset: Cell<Span>,
@@ -104,6 +104,7 @@ pub enum DisplayMode {
 }
 
 /// Tells if the alert is ringing or not. This, in turn, triggers the blinking or music.
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AlertRingState {
     Silent,
     Ringing,
@@ -127,7 +128,7 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
             dirty: Cell::new(false),
             alert_needs_rtc_update: Cell::new(false),
             desired_alert_time_state: Cell::new(AlertTimeState::Unset),
-            alert_ring_state: AlertRingState::Silent,
+            alert_ring_state: Cell::new(AlertRingState::Silent),
         }
     }
 }
@@ -300,6 +301,15 @@ impl<T: Copy + PartialEq> AppState<T> {
     pub fn set_desired_alert_time_state(&self, v: AlertTimeState) {
         if self.desired_alert_time_state.get() != v {
             self.desired_alert_time_state.set(v);
+            self.set_dirty();
+        }
+    }
+    pub fn get_alert_ring_state(&self) -> AlertRingState {
+        self.alert_ring_state.get()
+    }
+    pub fn set_alert_ring_state(&self, v: AlertRingState) {
+        if self.alert_ring_state.get() != v {
+            self.alert_ring_state.set(v);
             self.set_dirty();
         }
     }

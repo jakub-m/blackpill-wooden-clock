@@ -86,78 +86,11 @@ pub fn ds3231_disable_alarm1(
     i2c.blocking_write(DS3231_ADDR, &[0x0F, 0x00])
 }
 
-//#[embassy_executor::main]
-//async fn main(_spawner: Spawner) {
-//    let p = embassy_stm32::init(Default::default());
-//    info!("DS3231 RTC example starting");
-//
-//    let mut i2c_config = I2cConfig::default();
-//    i2c_config.frequency = Hertz(100_000);
-//    let mut i2c = I2c::new_blocking(p.I2C1, p.PB6, p.PB7, i2c_config);
-//
-//    let initial = DateTime {
-//        year: 26,
-//        month: 5,
-//        day: 23,
-//        weekday: 6,
-//        hour: 12,
-//        minute: 0,
-//        second: 0,
-//    };
-//
-//    match ds3231_set_time(&mut i2c, &initial) {
-//        Ok(()) => info!("Time set"),
-//        Err(e) => error!("Failed to set time: {:?}", e),
-//    }
-//
-//    // Alarm at start + 3s. Wrap seconds modulo 60; carry into minute/hour kept
-//    // simple here because the initial time is fixed and well away from rollover.
-//    let alarm_second = (initial.second + 3) % 60;
-//    let alarm_minute = initial.minute + (initial.second + 3) / 60;
-//    let alarm_hour = initial.hour + alarm_minute / 60;
-//    let alarm_minute = alarm_minute % 60;
-//    let alarm_hour = alarm_hour % 24;
-//    match ds3231_set_alarm1_hms(&mut i2c, alarm_hour, alarm_minute, alarm_second) {
-//        Ok(()) => info!(
-//            "Alarm set to {=u8:02}:{=u8:02}:{=u8:02}",
-//            alarm_hour, alarm_minute, alarm_second
-//        ),
-//        Err(e) => error!("Failed to set alarm: {:?}", e),
-//    }
-//    if let Err(e) = ds3231_enable_alarm1(&mut i2c) {
-//        error!("Failed to enable alarm: {:?}", e);
-//    }
-//
-//    // Blue Pill onboard LED on PC13 is active-low: drive LOW to light it.
-//    let mut led = Output::new(p.PC13, Level::High, Speed::Low);
-//
-//    // DS3231 INT/SQW is open-drain — pull-up keeps the line high until the
-//    // alarm asserts it low. Use EXTI so the falling edge can wake STOP mode.
-//    let mut int_pin = ExtiInput::new(p.PB0, p.EXTI0, Pull::Up, Irqs);
-//
-//    // Configure STOP mode entry:
-//    // - RCC: enable PWR clock so PWR_CR is writable.
-//    // - PWR_CR: PDDS=0 (STOP, not Standby), LPDS=0 (main regulator on, faster
-//    //   wake-up at the cost of more current — sufficient for this demo).
-//    // - SCB SCR.SLEEPDEEP=1: deep sleep selects STOP/Standby instead of plain
-//    //   Sleep when the core executes WFE/WFI.
-//    // The embassy executor calls WFE while no task is ready, so the await on
-//    // EXTI below is what actually parks the core in STOP.
-//    pac::RCC.apb1enr().modify(|w| w.set_pwren(true));
-//    pac::PWR.cr().modify(|w| {
-//        w.set_pdds(pac::pwr::vals::Pdds::STOP_MODE);
-//        w.set_lpds(false);
-//    });
-//    unsafe { (*SCB::PTR).scr.modify(|v| v | (1 << 2)) };
-//
-//    info!("Entering STOP mode, waiting for PB0 low...");
-//    // wait_for_low returns immediately if PB0 is already low, so we don't
-//    // miss the wake-up if the alarm fired before we armed EXTI.
-//    int_pin.wait_for_low().await;
-//    info!("Woken by PB0 low — lighting LED");
-//    led.set_low();
-//
-//    loop {
-//        cortex_m::asm::wfe();
-//    }
-//}
+/// Clears the A1F flag. The DS3231 sets A1F by itself when the time matches Alarm 1. While A1F is
+/// set and the Alarm 1 interrupt is enabled (A1IE), the chip holds INT/SQW low, so the flag has to
+/// be cleared to release the pin and to be able to detect the next alarm.
+pub fn ds3231_clear_alarm1_flag(
+    i2c: &mut I2c<'static, Blocking, Master>,
+) -> Result<(), embassy_stm32::i2c::Error> {
+    i2c.blocking_write(DS3231_ADDR, &[0x0F, 0x00])
+}
