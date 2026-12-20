@@ -5,3 +5,7 @@ edition = "2021"
 
 [dependencies]
 ufmt = "0.2.0"
+defmt = { version = "1.0", optional = true }
+
+[features]
+defmt = ["dep:defmt"]

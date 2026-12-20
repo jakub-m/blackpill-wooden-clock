@@ -1,76 +1,11 @@
 //! Most of this RTC low-level handling was vibe-coded.
 
-use defmt::*;
 use embassy_stm32::i2c::{I2c, Master};
 use embassy_stm32::mode::Blocking;
-use ufmt::uDisplay;
+use minimal_datetime::datetime::DateTime;
 use {defmt_rtt as _, panic_probe as _};
 
 const DS3231_ADDR: u8 = 0x68;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub struct DateTime {
-    /// Offset from 2000
-    pub year: u8, // 0..99 (offset from 2000)
-    pub month: u8,   // 1..12
-    pub day: u8,     // 1..31
-    pub weekday: u8, // 1..7, user-defined start
-    pub hour: u8,    // 0..23
-    pub minute: u8,  // 0..59
-    pub second: u8,  // 0..59
-}
-
-impl Default for DateTime {
-    fn default() -> Self {
-        DateTime {
-            year: 0,
-            month: 1,
-            day: 1,
-            weekday: 1,
-            hour: 0,
-            minute: 0,
-            second: 0,
-        }
-    }
-}
-
-impl Format for DateTime {
-    fn format(&self, fmt: Formatter) {
-        // Full path because the `defmt::*` glob import makes `write!` ambiguous with core's.
-        defmt::write!(
-            fmt,
-            "20{=u8:02}-{=u8:02}-{=u8:02} {=u8:02}:{=u8:02}:{=u8:02}",
-            self.year,
-            self.month,
-            self.day,
-            self.hour,
-            self.minute,
-            self.second
-        )
-    }
-}
-
-impl uDisplay for DateTime {
-    fn fmt<W>(&self, f: &mut ufmt::Formatter<'_, W>) -> Result<(), W::Error>
-    where
-        W: ufmt::uWrite + ?Sized,
-    {
-        write_2_digits(f, self.hour)?;
-        f.write_char(':')?;
-        write_2_digits(f, self.minute)?;
-        f.write_char(':')?;
-        write_2_digits(f, self.second)
-    }
-}
-
-// ufmt has no width/padding specifiers like `{:02}`, so pad by hand.
-fn write_2_digits<W>(f: &mut ufmt::Formatter<'_, W>, v: u8) -> Result<(), W::Error>
-where
-    W: ufmt::uWrite + ?Sized,
-{
-    f.write_char((b'0' + v / 10 % 10) as char)?;
-    f.write_char((b'0' + v % 10) as char)
-}
 
 // DS3231 stores time as BCD: high nibble = tens, low nibble = units.
 fn bcd_to_dec(b: u8) -> u8 {

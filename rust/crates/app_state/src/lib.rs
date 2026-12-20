@@ -14,8 +14,7 @@ use display::{
     traits::{Diagnostics, Environment, GetAlert, GetNow, GetTimeStyle, TimeStyle, TimeText},
 };
 use flags::{
-    uflag, CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED,
-    PRESSURE_INIT_OK,
+    uflag, CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED, PRESSURE_INIT_OK,
 };
 use minimal_datetime::datetime::{DateTime, Span};
 
@@ -114,7 +113,7 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
             settings_cursor: Cell::new(settings_menu.get_init_item_id()),
             settings_menu,
             menu_items,
-            clock_offset: Cell::new(Span::from_seconds(0)),
+            clock_offset: Cell::new(Span::ZERO),
             display_mode: Cell::new(DisplayMode::Time),
             time_style: Default::default(),
             humidity_pct: Default::default(),
@@ -138,8 +137,8 @@ impl AppState<DateTime> {
         self.set_time(&now);
     }
 
-    pub fn shift_alert_time(&self, seconds: i32) {
-        let shift = |t: DateTime| t + Span::from_seconds(seconds);
+    pub fn shift_alert_time(&self, span: Span) {
+        let shift = |t: DateTime| t + span;
         let shifted = match self.get_desired_alert_time_state() {
             AlertTimeState::Unset => shift(self.get_time()).map(AlertTimeState::Disabled),
             AlertTimeState::Disabled(t) => shift(t).map(AlertTimeState::Disabled),
@@ -302,7 +301,7 @@ impl GetNow for AppState<DateTime> {
 
 impl TimeText for AppState<DateTime> {
     fn format_time_text_to(&self, buf: &mut Buf) {
-        let c = self.get_time().to_civil();
+        let c = self.get_time();
         write_into(
             &mut buf.STR_BUF,
             format_args!("{:02}:{:02}", c.hour, c.minute),

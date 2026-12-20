@@ -67,7 +67,7 @@ use embassy_stm32::mode::Blocking;
 use embassy_stm32::time::Hertz;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::mutex::Mutex;
-use minimal_datetime::datetime::{Civil, DateTime as AppDateTime, Span};
+use minimal_datetime::datetime::{DateTime, Span};
 use panic_probe as _;
 use ssd1309::{prelude::*, Builder};
 
@@ -102,21 +102,7 @@ bind_interrupts!(struct Irqs {
     EXTI9_5 => InterruptHandler<typelevel::EXTI9_5>;
 });
 
-type AppState = app_state::AppState<AppDateTime>;
-
-/// The RTC keeps the year as an offset from 2000. The clock chip may hold a date
-/// that does not fit the app's date-time, then the app keeps its previous time.
-fn rtc_to_app_time(t: &DateTime) -> Option<AppDateTime> {
-    AppDateTime::from_civil(Civil {
-        year: 2000 + i16::from(t.year),
-        month: t.month,
-        day: t.day,
-        hour: t.hour,
-        minute: t.minute,
-        second: t.second,
-    })
-    .ok()
-}
+type AppState = app_state::AppState<DateTime>;
 
 enum Knob {
     /// Rotation that moves up in the menu or decreases the edited value.
@@ -126,18 +112,16 @@ enum Knob {
     Click,
 }
 
-fn shift_clock_offset(state: &AppState, seconds: i32) {
+fn shift_clock_offset(state: &AppState, span: Span) {
     let clock_offset = state.get_clock_offset();
-    state.set_clock_offset(Span::from_seconds(
-        clock_offset.seconds().saturating_add(seconds),
-    ));
+    state.set_clock_offset(clock_offset + span);
 }
 
 /// Translates one knob action to the change of the menu and of the app state.
 /// `clock` is the last time read from the RTC, without the user clock offset. The clock offset
 /// is applied right away, so the edit is visible without waiting for the next
 /// RTC read.
-fn handle_knob(state: &AppState, clock: AppDateTime, knob: Knob) {
+fn handle_knob(state: &AppState, clock: DateTime, knob: Knob) {
     match state.get_display_mode() {
         DisplayMode::Time => {
             if matches!(knob, Knob::Click) {
@@ -169,14 +153,14 @@ fn handle_knob(state: &AppState, clock: AppDateTime, knob: Knob) {
 
             if let Some(step) = state.menu_items.time_set.step(cursor) {
                 if delta != 0 {
-                    shift_clock_offset(state, delta * step);
+                    shift_clock_offset(state, if delta < 0 { -step } else { step });
                     state.set_now(clock);
                 }
             }
 
             if let Some(step) = state.menu_items.alert_set.step(cursor) {
                 if delta != 0 {
-                    state.shift_alert_time(delta * step);
+                    state.shift_alert_time(if delta < 0 { -step } else { step });
                 }
             }
 
@@ -263,7 +247,7 @@ async fn main(_spawner: Spawner) {
 
     // RTC part
 
-    let initial = rtc::DateTime {
+    let initial = DateTime {
         year: 0,
         month: 1,
         day: 1,
@@ -297,7 +281,7 @@ async fn main(_spawner: Spawner) {
         app_state.set_flag(PRESSURE_INIT_OK);
     }
     // Last time read from the RTC, before the user clock offset is added.
-    let rtc_clock: Cell<AppDateTime> = Cell::new(AppDateTime::default());
+    let rtc_clock: Cell<DateTime> = Cell::new(DateTime::default());
 
     // The encoder loop reacts on the user rotating encoder knob or pushing the
     // button. All the encoder actions translate to the changes in the app state
@@ -324,10 +308,10 @@ async fn main(_spawner: Spawner) {
             let is_in_settings = matches!(app_state.get_display_mode(), DisplayMode::SettingsMenu);
 
             if !was_in_settings && is_in_settings {
-                app_state.set_clock_offset(Span::from_seconds(0));
+                app_state.set_clock_offset(Span::ZERO);
             } else if was_in_settings && !is_in_settings {
                 let clock_offset = app_state.get_clock_offset();
-                if clock_offset.seconds() != 0 {
+                if clock_offset != Span::ZERO {
                     update_rtc_clock(&app_state, &rtc_clock, &i2c, clock_offset).await;
                 }
                 if app_state.get_alert_needs_rtc_update() {
@@ -344,13 +328,11 @@ async fn main(_spawner: Spawner) {
             {
                 let mut bus = i2c.lock().await;
                 match ds3231_read_time(&mut bus) {
-                    Ok(d) => match rtc_to_app_time(&d) {
-                        Some(time) => {
-                            rtc_clock.set(time);
-                            app_state.set_now(time);
-                        }
-                        None => app_state.set_flag(CLOCK_FAILED),
-                    },
+                    Ok(d) if d.is_valid() => {
+                        rtc_clock.set(d);
+                        app_state.set_now(d);
+                    }
+                    Ok(_) => app_state.set_flag(CLOCK_FAILED),
                     Err(_) => app_state.set_flag(CLOCK_FAILED),
                 }
             }
@@ -456,7 +438,7 @@ async fn main(_spawner: Spawner) {
 
 async fn update_rtc_clock(
     state: &AppState,
-    rtc_clock: &Cell<AppDateTime>,
+    rtc_clock: &Cell<DateTime>,
     i2c: &Mutex<NoopRawMutex, I2c<'static, Blocking, Master>>,
     clock_offset: Span,
 ) {
@@ -467,37 +449,18 @@ async fn update_rtc_clock(
     };
 
     let mut bus = i2c.lock().await;
-    match app_to_rtc_time(new_time).map(|t| ds3231_set_time(&mut bus, &t)) {
-        Some(Ok(())) => {
+    match ds3231_set_time(&mut bus, &new_time) {
+        Ok(()) => {
             info!("Time saved to RTC");
             rtc_clock.set(new_time);
             state.set_now(new_time);
-            state.set_clock_offset(Span::from_seconds(0));
+            state.set_clock_offset(Span::ZERO);
         }
-        Some(Err(e)) => {
+        Err(e) => {
             error!("Failed to save time to RTC: {:?}", e);
             state.set_flag(CLOCK_FAILED);
         }
-        None => {
-            error!("Edited time does not fit the RTC");
-            state.set_flag(CLOCK_FAILED);
-        }
     }
-}
-
-fn app_to_rtc_time(t: AppDateTime) -> Option<DateTime> {
-    let civil = t.to_civil();
-    Some(DateTime {
-        year: u8::try_from(civil.year.checked_sub(2000)?)
-            .ok()
-            .filter(|y| *y <= 99)?,
-        month: civil.month,
-        day: civil.day,
-        weekday: 1,
-        hour: civil.hour,
-        minute: civil.minute,
-        second: civil.second,
-    })
 }
 
 async fn update_rtc_alert(
@@ -521,7 +484,7 @@ fn write_alert_to_rtc(
 ) -> Result<(), embassy_stm32::i2c::Error> {
     let time = match alert {
         AlertTimeState::Unset => None,
-        AlertTimeState::Disabled(t) | AlertTimeState::Enabled(t) => Some(t.to_civil()),
+        AlertTimeState::Disabled(t) | AlertTimeState::Enabled(t) => Some(t),
     };
     if let Some(t) = time {
         ds3231_set_alarm1_hms(bus, t.hour, t.minute, t.second)?;

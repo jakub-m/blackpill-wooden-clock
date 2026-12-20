@@ -22,8 +22,8 @@ impl uDisplay for ISO {
     where
         W: ufmt::uWrite + ?Sized,
     {
-        let c = self.0.to_civil();
-        write_padded(f, c.year as u32, 4)?;
+        let c = &self.0;
+        write_padded(f, 2000 + u32::from(c.year), 4)?;
         f.write_char('-')?;
         write_padded(f, c.month as u32, 2)?;
         f.write_char('-')?;
@@ -69,7 +69,15 @@ mod tests {
         ufmt::uwrite!(
             buf,
             "{}",
-            ISO(DateTime::from_seconds(951_782_400 + 3_661).unwrap())
+            ISO(DateTime {
+                year: 0,
+                month: 2,
+                day: 29,
+                weekday: 2,
+                hour: 1,
+                minute: 1,
+                second: 1,
+            })
         )
         .unwrap();
         assert_eq!(&buf.data[..buf.len], b"2000-02-29T01:01:01");

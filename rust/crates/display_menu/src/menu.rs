@@ -5,7 +5,7 @@ use embedded_graphics::{
     primitives::Rectangle,
     text::{Baseline, Text},
 };
-use minimal_datetime::datetime::DateTime;
+use minimal_datetime::datetime::{DateTime, Span};
 
 use crate::{
     buf::write_into,
@@ -57,7 +57,7 @@ pub struct TimeSetMenuItems {
 }
 
 impl TimeSetMenuItems {
-    pub fn step(&self, cursor: ItemId) -> Option<i32> {
+    pub fn step(&self, cursor: ItemId) -> Option<Span> {
         field_step(
             cursor,
             [
@@ -84,7 +84,7 @@ pub struct AlertSetMenuItems {
 }
 
 impl AlertSetMenuItems {
-    pub fn step(&self, cursor: ItemId) -> Option<i32> {
+    pub fn step(&self, cursor: ItemId) -> Option<Span> {
         field_step(
             cursor,
             [
@@ -98,21 +98,17 @@ impl AlertSetMenuItems {
     }
 }
 
-/// The clock offset is only seconds, so a year and a month are approximated.
-///
-/// Known bug: since the year and month is approximated, moving month or year affects day, which is
-/// kind of embarrasing.
-fn field_step(cursor: ItemId, [yy, mm, dd, hour, minute]: [ItemId; 5]) -> Option<i32> {
+fn field_step(cursor: ItemId, [yy, mm, dd, hour, minute]: [ItemId; 5]) -> Option<Span> {
     if cursor == yy {
-        Some(365 * 86_400)
+        Some(Span::years(1))
     } else if cursor == mm {
-        Some(30 * 86_400)
+        Some(Span::months(1))
     } else if cursor == dd {
-        Some(86_400)
+        Some(Span::days(1))
     } else if cursor == hour {
-        Some(3_600)
+        Some(Span::hours(1))
     } else if cursor == minute {
-        Some(60)
+        Some(Span::minutes(1))
     } else {
         None
     }
@@ -399,10 +395,15 @@ pub struct DateTimeDrawableWithHighlight {
 }
 
 fn ymd_text(date_time: DateTime, buffer: &mut [u8; DATE_TIME_DRAWABLE_BUFFER_SIZE]) -> &str {
-    let c = date_time.to_civil();
+    let c = date_time;
     let len = write_into(
         buffer,
-        format_args!("{:04}-{:02}-{:02}", c.year, c.month, c.day),
+        format_args!(
+            "{:04}-{:02}-{:02}",
+            2000 + u16::from(c.year),
+            c.month,
+            c.day
+        ),
     );
     core::str::from_utf8(&buffer[..len]).expect("date is ASCII")
 }
@@ -488,7 +489,7 @@ pub struct TimeDrawableWithHighlight {
 }
 
 fn hh_mm_text(time: DateTime, buffer: &mut [u8; TIME_DRAWABLE_BUFFER_SIZE]) -> &str {
-    let c = time.to_civil();
+    let c = time;
     let len = write_into(buffer, format_args!("{:02}:{:02}", c.hour, c.minute));
     core::str::from_utf8(&buffer[..len]).expect("HH:MM is ASCII")
 }

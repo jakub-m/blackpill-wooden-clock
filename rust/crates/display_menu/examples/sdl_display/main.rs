@@ -48,14 +48,15 @@ fn now_utc() -> DateTime {
     let since_epoch = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("system clock is before 1970");
-    DateTime::from_seconds(since_epoch.as_secs() as i64).expect("time is out of range")
+    let seconds_since_2000 = since_epoch.as_secs() as i64 - 946_684_800;
+    let span = Span::days((seconds_since_2000 / 86_400) as i32)
+        + Span::seconds((seconds_since_2000 % 86_400) as i32);
+    (DateTime::default() + span).expect("time is out of range")
 }
 
-fn shift_clock_offset(app_state: &AppState, seconds: i32) {
+fn shift_clock_offset(app_state: &AppState, span: Span) {
     let clock_offset = app_state.get_clock_offset();
-    app_state.set_clock_offset(Span::from_seconds(
-        clock_offset.seconds().saturating_add(seconds),
-    ));
+    app_state.set_clock_offset(clock_offset + span);
 }
 
 fn main() {
@@ -148,11 +149,13 @@ fn main() {
 
                     let cursor = app_state.get_settings_cursor();
                     if let Some(step) = app_state.menu_items.time_set.step(cursor) {
-                        shift_clock_offset(&app_state, delta * step);
+                        if delta != 0 {
+                            shift_clock_offset(&app_state, if delta < 0 { -step } else { step });
+                        }
                     }
                     if let Some(step) = app_state.menu_items.alert_set.step(cursor) {
                         if delta != 0 {
-                            app_state.shift_alert_time(delta * step);
+                            app_state.shift_alert_time(if delta < 0 { -step } else { step });
                         }
                     }
                 }
