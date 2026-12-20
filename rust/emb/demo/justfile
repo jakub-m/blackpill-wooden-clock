@@ -12,3 +12,8 @@ fmt:
 # Flash and RAM usage in kB, against the limits in ../memory.x (profile: release or dev).
 size profile="release":
   ./script/size.sh {{profile}}
+
+# Flash breakdown by crate and by font (+ top N symbols), on top of `size`.
+bloat profile="release" top="15":
+  ./script/size.sh {{profile}}
+  ./script/bloat.py target/size/thumbv7m-none-eabi/{{ if profile == "release" { "release" } else { "debug" } }}/demo {{top}}
