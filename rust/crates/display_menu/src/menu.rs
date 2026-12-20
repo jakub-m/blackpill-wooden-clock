@@ -11,10 +11,10 @@ use crate::{
     buf::write_into,
     displayable::DrawableMenuItem,
     navigable_menu::{ItemId, Menu, MenuBuilder},
-    traits::{Diagnostics, GetNow, GetTimeStyle},
+    traits::{Diagnostics, GetAlert, GetNow, GetTimeStyle},
 };
 
-pub const MENU_SIZE: usize = 19;
+pub const MENU_SIZE: usize = 35;
 
 /// Concrete types of menu items. Like, text, particular icon, etc.
 #[derive(Debug)]
@@ -29,12 +29,16 @@ pub enum MenuItemType<'a> {
     Diagnostics,
     // Name of the current style of the time, edited with the knob.
     TimeStyle,
+    AlertDate(Highlight),
+    AlertTime(TimeHighlight),
+    AlertState,
 }
 
 /// Specific items in the menu that require extra handling later.
 pub struct MenuItems {
     pub back_to_main: ItemId,
     pub time_set: TimeSetMenuItems,
+    pub alert_set: AlertSetMenuItems,
     pub display: DisplayMenuItems,
 }
 
@@ -52,15 +56,79 @@ pub struct TimeSetMenuItems {
     pub set_minute: ItemId,
 }
 
+impl TimeSetMenuItems {
+    pub fn step(&self, cursor: ItemId) -> Option<i32> {
+        field_step(
+            cursor,
+            [
+                self.set_yy,
+                self.set_mm,
+                self.set_dd,
+                self.set_hour,
+                self.set_minute,
+            ],
+        )
+    }
+}
+
+pub struct AlertSetMenuItems {
+    pub state: ItemId,
+    pub choose_unset: ItemId,
+    pub choose_disabled: ItemId,
+    pub choose_enabled: ItemId,
+    pub set_yy: ItemId,
+    pub set_mm: ItemId,
+    pub set_dd: ItemId,
+    pub set_hour: ItemId,
+    pub set_minute: ItemId,
+}
+
+impl AlertSetMenuItems {
+    pub fn step(&self, cursor: ItemId) -> Option<i32> {
+        field_step(
+            cursor,
+            [
+                self.set_yy,
+                self.set_mm,
+                self.set_dd,
+                self.set_hour,
+                self.set_minute,
+            ],
+        )
+    }
+}
+
+/// The clock offset is only seconds, so a year and a month are approximated.
+///
+/// Known bug: since the year and month is approximated, moving month or year affects day, which is
+/// kind of embarrasing.
+fn field_step(cursor: ItemId, [yy, mm, dd, hour, minute]: [ItemId; 5]) -> Option<i32> {
+    if cursor == yy {
+        Some(365 * 86_400)
+    } else if cursor == mm {
+        Some(30 * 86_400)
+    } else if cursor == dd {
+        Some(86_400)
+    } else if cursor == hour {
+        Some(3_600)
+    } else if cursor == minute {
+        Some(60)
+    } else {
+        None
+    }
+}
+
 pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
     let mut builder = Menu::<MenuItemType<'static>, MENU_SIZE>::builder();
 
     // main menu
-    let [node_back_to_main, node_set_datetime, node_display, node_system] = builder.items();
+    let [node_back_to_main, node_set_datetime, node_set_alert, node_display, node_system] =
+        builder.items();
     builder
         .arrange_within_level(&[
             node_back_to_main,
             node_set_datetime,
+            node_set_alert,
             node_display,
             node_system,
         ])
@@ -69,7 +137,10 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
         .set_value(node_back_to_main, MenuItemType::StaticText("back"))
         .unwrap();
     builder
-        .set_value(node_set_datetime, MenuItemType::StaticText("set time"))
+        .set_value(node_set_datetime, MenuItemType::StaticText("time"))
+        .unwrap();
+    builder
+        .set_value(node_set_alert, MenuItemType::StaticText("alert"))
         .unwrap();
 
     builder
@@ -97,6 +168,8 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
 
     let time_set = build_time_set_menu_items(&mut builder, node_set_datetime);
 
+    let alert_set = build_alert_set_menu_items(&mut builder, node_set_alert);
+
     let node_diagnostics = builder.item().unwrap();
     builder.bridge(node_system, node_diagnostics).unwrap();
     builder
@@ -109,6 +182,7 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
         MenuItems {
             back_to_main: node_back_to_main,
             time_set,
+            alert_set,
             display: DisplayMenuItems {
                 time_style: node_style_select,
             },
@@ -180,6 +254,100 @@ fn build_time_set_menu_items(
         .unwrap();
 
     TimeSetMenuItems {
+        set_yy: node_set_yy,
+        set_mm: node_set_mm,
+        set_dd: node_set_dd,
+        set_hour: node_set_hour,
+        set_minute: node_set_minute,
+    }
+}
+
+fn build_alert_set_menu_items(
+    builder: &mut MenuBuilder<MenuItemType<'static>, MENU_SIZE>,
+    node_set_alert: ItemId,
+) -> AlertSetMenuItems {
+    let [node_alert_back, node_state, node_year, node_month, node_day, node_hour, node_minute, node_choose_unset, node_choose_disabled, node_choose_enabled, node_set_yy, node_set_mm, node_set_dd, node_set_hour, node_set_minute] =
+        builder.items();
+
+    builder.bridge(node_set_alert, node_alert_back).unwrap();
+    builder
+        .arrange_within_level(&[
+            node_alert_back,
+            node_state,
+            node_year,
+            node_month,
+            node_day,
+            node_hour,
+            node_minute,
+        ])
+        .unwrap();
+    builder
+        .set_value(node_alert_back, MenuItemType::StaticText("back"))
+        .unwrap();
+    builder
+        .set_value(node_state, MenuItemType::AlertState)
+        .unwrap();
+    builder
+        .set_value(node_year, MenuItemType::StaticText("year"))
+        .unwrap();
+    builder
+        .set_value(node_month, MenuItemType::StaticText("month"))
+        .unwrap();
+    builder
+        .set_value(node_day, MenuItemType::StaticText("day"))
+        .unwrap();
+    builder
+        .set_value(node_hour, MenuItemType::StaticText("hour"))
+        .unwrap();
+    builder
+        .set_value(node_minute, MenuItemType::StaticText("minute"))
+        .unwrap();
+
+    builder.bridge(node_state, node_choose_unset).unwrap();
+    builder
+        .arrange_within_level(&[node_choose_unset, node_choose_disabled, node_choose_enabled])
+        .unwrap();
+    builder
+        .set_value(node_choose_unset, MenuItemType::StaticText("unset"))
+        .unwrap();
+    builder
+        .set_value(node_choose_disabled, MenuItemType::StaticText("disabled"))
+        .unwrap();
+    builder
+        .set_value(node_choose_enabled, MenuItemType::StaticText("enabled"))
+        .unwrap();
+    builder.bridge(node_year, node_set_yy).unwrap();
+    builder
+        .set_value(node_set_yy, MenuItemType::AlertDate(Highlight::DateHiYear))
+        .unwrap();
+    builder.bridge(node_month, node_set_mm).unwrap();
+    builder
+        .set_value(node_set_mm, MenuItemType::AlertDate(Highlight::DateHiMonth))
+        .unwrap();
+    builder.bridge(node_day, node_set_dd).unwrap();
+    builder
+        .set_value(node_set_dd, MenuItemType::AlertDate(Highlight::DateHiDay))
+        .unwrap();
+    builder.bridge(node_hour, node_set_hour).unwrap();
+    builder
+        .set_value(
+            node_set_hour,
+            MenuItemType::AlertTime(TimeHighlight::TimeHiHour),
+        )
+        .unwrap();
+    builder.bridge(node_minute, node_set_minute).unwrap();
+    builder
+        .set_value(
+            node_set_minute,
+            MenuItemType::AlertTime(TimeHighlight::TimeHiMinute),
+        )
+        .unwrap();
+
+    AlertSetMenuItems {
+        state: node_state,
+        choose_unset: node_choose_unset,
+        choose_disabled: node_choose_disabled,
+        choose_enabled: node_choose_enabled,
         set_yy: node_set_yy,
         set_mm: node_set_mm,
         set_dd: node_set_dd,
@@ -425,7 +593,7 @@ impl Dimensions for MenuDrawable<'_> {
     }
 }
 
-impl<S: GetNow + Diagnostics + GetTimeStyle> DrawableMenuItem<S> for MenuItemType<'_> {
+impl<S: GetNow + Diagnostics + GetTimeStyle + GetAlert> DrawableMenuItem<S> for MenuItemType<'_> {
     fn get_drawable<'a>(
         &'a self,
         selected: bool,
@@ -448,6 +616,27 @@ impl<S: GetNow + Diagnostics + GetTimeStyle> DrawableMenuItem<S> for MenuItemTyp
                 Point::zero(),
                 menu_text_style(true),
             )),
+            MenuItemType::AlertDate(highlight) => {
+                MenuDrawable::Date(DateTimeDrawableWithHighlight {
+                    date_time: app_state
+                        .get_desired_alert_time_state()
+                        .time()
+                        .unwrap_or_else(|| app_state.get_now()),
+                    style: *highlight,
+                })
+            }
+            MenuItemType::AlertTime(highlight) => MenuDrawable::Time(TimeDrawableWithHighlight {
+                time: app_state
+                    .get_desired_alert_time_state()
+                    .time()
+                    .unwrap_or_else(|| app_state.get_now()),
+                style: *highlight,
+            }),
+            MenuItemType::AlertState => MenuDrawable::Text(Text::new(
+                app_state.get_desired_alert_time_state().name(),
+                Point::zero(),
+                menu_text_style(selected),
+            )),
             MenuItemType::Diagnostics => {
                 MenuDrawable::Diagnostics(DiagnosticsDrawable { source: app_state })
             }
@@ -469,6 +658,7 @@ mod tests {
         let (menu, items) = build_menu();
         let mut cursor = menu.get_init_item_id();
         for dir in [
+            Dir::Foreward,
             Dir::Foreward,
             Dir::Foreward,
             Dir::Bridge,

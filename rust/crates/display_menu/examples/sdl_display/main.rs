@@ -51,10 +51,10 @@ fn now_utc() -> DateTime {
     DateTime::from_seconds(since_epoch.as_secs() as i64).expect("time is out of range")
 }
 
-fn shift_clock_offset(app_state: &AppState, seconds: i64) {
+fn shift_clock_offset(app_state: &AppState, seconds: i32) {
     let clock_offset = app_state.get_clock_offset();
     app_state.set_clock_offset(Span::from_seconds(
-        clock_offset.seconds().saturating_add(seconds as i32),
+        clock_offset.seconds().saturating_add(seconds),
     ));
 }
 
@@ -121,6 +121,12 @@ fn main() {
             };
 
             if app_state.get_display_mode() == DisplayMode::SettingsMenu {
+                if matches!(knob, Knob::Click)
+                    && app_state.choose_alert_state(app_state.get_settings_cursor())
+                {
+                    continue;
+                }
+
                 // moved says if the cursor was moved. If the cursor was not moved,
                 // one might want to run other actions.
                 let moved = match knob {
@@ -140,24 +146,14 @@ fn main() {
                         Knob::Click => 0,
                     };
 
-                    if app_state.get_settings_cursor() == app_state.menu_items.time_set.set_yy {
-                        shift_clock_offset(&app_state, delta * 365 * 86_400);
-                    } else if app_state.get_settings_cursor()
-                        == app_state.menu_items.time_set.set_mm
-                    {
-                        shift_clock_offset(&app_state, delta * 30 * 86_400);
-                    } else if app_state.get_settings_cursor()
-                        == app_state.menu_items.time_set.set_dd
-                    {
-                        shift_clock_offset(&app_state, delta * 86_400);
-                    } else if app_state.get_settings_cursor()
-                        == app_state.menu_items.time_set.set_hour
-                    {
-                        shift_clock_offset(&app_state, delta * 3_600);
-                    } else if app_state.get_settings_cursor()
-                        == app_state.menu_items.time_set.set_minute
-                    {
-                        shift_clock_offset(&app_state, delta * 60);
+                    let cursor = app_state.get_settings_cursor();
+                    if let Some(step) = app_state.menu_items.time_set.step(cursor) {
+                        shift_clock_offset(&app_state, delta * step);
+                    }
+                    if let Some(step) = app_state.menu_items.alert_set.step(cursor) {
+                        if delta != 0 {
+                            app_state.shift_alert_time(delta * step);
+                        }
                     }
                 }
 

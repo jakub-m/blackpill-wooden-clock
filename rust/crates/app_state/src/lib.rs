@@ -6,14 +6,16 @@
 
 use core::cell::Cell;
 
+pub use display::traits::AlertTimeState;
 use display::{
     buf::{write_into, Buf},
     menu::{build_menu, MenuItemType, MenuItems, MENU_SIZE},
     navigable_menu::{Dir, ItemId, Menu},
-    traits::{Diagnostics, Environment, GetNow, GetTimeStyle, TimeStyle, TimeText},
+    traits::{Diagnostics, Environment, GetAlert, GetNow, GetTimeStyle, TimeStyle, TimeText},
 };
 use flags::{
-    uflag, CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED, PRESSURE_INIT_OK,
+    uflag, CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED,
+    PRESSURE_INIT_OK,
 };
 use minimal_datetime::datetime::{DateTime, Span};
 
@@ -58,19 +60,19 @@ pub struct AppState<T: Copy + PartialEq> {
     /// task that refreshes the display to refresh it.
     dirty: Cell<bool>,
 
+    /// `alert_needs_rtc_update` says if the alert satte was changed (e.g. in the settings). If it was, the
+    /// alert state will be applied to RTC.
+    alert_needs_rtc_update: Cell<bool>,
+
     /// Look of the time on the main screen.
     time_style: Cell<TimeStyle>,
-
-    /// State of the alarm clock.
-    /// REMOE THIS ONE EVENTUALLY
-    throwaway_alarm_state: Cell<ThrowawayAlarmState>,
 
     /// The alerts are set in hardware. This variable, when set, should
     /// (eventually) reflect the state of the alert in the hardware (that is,
     /// should be set). Avoid situation when the alert in hardware is different
     /// than this value, because it will be very hard to figure why alert is
     /// firing.
-    desired_alert_time_state: AlertTimeState,
+    desired_alert_time_state: Cell<AlertTimeState>,
 
     /// Tells if the alert is ringing _now_.
     alert_ring_state: AlertRingState,
@@ -99,24 +101,6 @@ pub enum DisplayMode {
     SettingsMenu,
 }
 
-// REMOVE EVENTUALLY
-#[derive(Clone, Copy)]
-pub enum ThrowawayAlarmState {
-    Disarmed,
-    Armed,
-    Fired,
-}
-
-/// Tells if the alert was set and if is enabled (armed). Does NOT say if the alert is ringing or is snoozed.
-pub enum AlertTimeState {
-    /// The alert is `Unset` when it is just not set. There is no value associated with the alert.
-    Unset,
-    /// The value us `Unarmed` when it is set to some hour but not enabled (it will not ring).
-    Unarmed(DateTime),
-    /// The alert is `Armed` when it is set to some time and enabled (that is, it will ring).
-    Armed(DateTime),
-}
-
 /// Tells if the alert is ringing or not. This, in turn, triggers the blinking or music.
 pub enum AlertRingState {
     Silent,
@@ -139,8 +123,8 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
             current_time: Default::default(),
             flags: Default::default(),
             dirty: Cell::new(false),
-            throwaway_alarm_state: Cell::new(ThrowawayAlarmState::Disarmed),
-            desired_alert_time_state: AlertTimeState::Unset,
+            alert_needs_rtc_update: Cell::new(false),
+            desired_alert_time_state: Cell::new(AlertTimeState::Unset),
             alert_ring_state: AlertRingState::Silent,
         }
     }
@@ -152,6 +136,40 @@ impl AppState<DateTime> {
         let now =
             (clock + self.get_clock_offset()).expect("date with clock offset is out of range");
         self.set_time(&now);
+    }
+
+    pub fn shift_alert_time(&self, seconds: i32) {
+        let shift = |t: DateTime| t + Span::from_seconds(seconds);
+        let shifted = match self.get_desired_alert_time_state() {
+            AlertTimeState::Unset => shift(self.get_time()).map(AlertTimeState::Disabled),
+            AlertTimeState::Disabled(t) => shift(t).map(AlertTimeState::Disabled),
+            AlertTimeState::Enabled(t) => shift(t).map(AlertTimeState::Enabled),
+        };
+        if let Ok(shifted) = shifted {
+            self.set_desired_alert_time_state(shifted);
+        }
+    }
+
+    /// Returns whether `choice` is one of the alert state choices. If it is, the
+    /// state is applied and the cursor goes back to the state row.
+    pub fn choose_alert_state(&self, choice: ItemId) -> bool {
+        let alert_set = &self.menu_items.alert_set;
+        let time = self
+            .get_desired_alert_time_state()
+            .time()
+            .unwrap_or_else(|| self.get_time());
+        let chosen = if choice == alert_set.choose_unset {
+            AlertTimeState::Unset
+        } else if choice == alert_set.choose_disabled {
+            AlertTimeState::Disabled(time)
+        } else if choice == alert_set.choose_enabled {
+            AlertTimeState::Enabled(time)
+        } else {
+            return false;
+        };
+        self.set_desired_alert_time_state(chosen);
+        self.set_settings_cursor(alert_set.state);
+        true
     }
 }
 
@@ -192,6 +210,10 @@ impl<T: Copy + PartialEq> AppState<T> {
             self.set_dirty();
         }
         moved
+    }
+    pub fn set_settings_cursor(&self, cursor: ItemId) {
+        self.settings_cursor.set(cursor);
+        self.set_dirty();
     }
     pub fn set_dirty(&self) {
         self.dirty.set(true)
@@ -254,12 +276,21 @@ impl<T: Copy + PartialEq> AppState<T> {
         let flags = self.flags.get();
         flags & v > 0
     }
-    pub fn set_alarm_state(&self, v: ThrowawayAlarmState) {
-        self.set_dirty();
-        self.throwaway_alarm_state.set(v);
+    pub fn get_alert_needs_rtc_update(&self) -> bool {
+        self.alert_needs_rtc_update.get()
     }
-    pub fn get_alarm_state(&self) -> ThrowawayAlarmState {
-        self.throwaway_alarm_state.get()
+    pub fn set_alert_needs_rtc_update(&self, v: bool) {
+        self.alert_needs_rtc_update.set(v);
+    }
+    pub fn get_desired_alert_time_state(&self) -> AlertTimeState {
+        self.desired_alert_time_state.get()
+    }
+    pub fn set_desired_alert_time_state(&self, v: AlertTimeState) {
+        if self.desired_alert_time_state.get() != v {
+            self.desired_alert_time_state.set(v);
+            self.alert_needs_rtc_update.set(true);
+            self.set_dirty();
+        }
     }
 }
 
@@ -311,6 +342,12 @@ impl<T: Copy + PartialEq> Diagnostics for AppState<T> {
         [CLOCK_FAILED, HUMIDITY_FAILED, PRESSURE_FAILED]
             .into_iter()
             .any(|flag| self.check_flag(flag))
+    }
+}
+
+impl<T: Copy + PartialEq> GetAlert for AppState<T> {
+    fn get_desired_alert_time_state(&self) -> AlertTimeState {
+        AppState::get_desired_alert_time_state(self)
     }
 }
 

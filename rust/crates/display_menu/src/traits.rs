@@ -58,3 +58,35 @@ impl TimeStyle {
 pub trait GetTimeStyle {
     fn get_time_style(&self) -> TimeStyle;
 }
+
+/// Tells if the alert was set and if is enabled. Does NOT say if the alert is ringing or is snoozed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AlertTimeState {
+    /// The alert is `Unset` when it is just not set. There is no value associated with the alert.
+    Unset,
+    /// The value us `Disabled` when it is set to some hour but not enabled (it will not ring).
+    Disabled(DateTime),
+    /// The alert is `Enabled` when it is set to some time and enabled (that is, it will ring).
+    Enabled(DateTime),
+}
+
+impl AlertTimeState {
+    pub fn name(self) -> &'static str {
+        match self {
+            AlertTimeState::Unset => "unset",
+            AlertTimeState::Disabled(_) => "disabled",
+            AlertTimeState::Enabled(_) => "enabled",
+        }
+    }
+
+    pub fn time(self) -> Option<DateTime> {
+        match self {
+            AlertTimeState::Unset => None,
+            AlertTimeState::Disabled(t) | AlertTimeState::Enabled(t) => Some(t),
+        }
+    }
+}
+
+pub trait GetAlert {
+    fn get_desired_alert_time_state(&self) -> AlertTimeState;
+}

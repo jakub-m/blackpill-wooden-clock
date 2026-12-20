@@ -144,6 +144,13 @@ pub fn ds3231_enable_alarm1(
     i2c.blocking_write(DS3231_ADDR, &[0x0F, 0x00])
 }
 
+pub fn ds3231_disable_alarm1(
+    i2c: &mut I2c<'static, Blocking, Master>,
+) -> Result<(), embassy_stm32::i2c::Error> {
+    i2c.blocking_write(DS3231_ADDR, &[0x0E, 0b0000_0100])?;
+    i2c.blocking_write(DS3231_ADDR, &[0x0F, 0x00])
+}
+
 //#[embassy_executor::main]
 //async fn main(_spawner: Spawner) {
 //    let p = embassy_stm32::init(Default::default());

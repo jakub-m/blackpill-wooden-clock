@@ -54,11 +54,13 @@ use display::{
     traits::GetTimeStyle,
 };
 use embassy_executor::Spawner;
-use embassy_futures::join::join5;
+use embassy_futures::join::join4;
+// use embassy_futures::join::join5;
 use embassy_futures::select::{select, Either};
 use embassy_stm32::bind_interrupts;
-use embassy_stm32::exti::{ExtiInput, InterruptHandler};
-use embassy_stm32::gpio::Pull;
+use embassy_stm32::exti::InterruptHandler;
+// use embassy_stm32::exti::ExtiInput;
+// use embassy_stm32::gpio::Pull;
 use embassy_stm32::i2c::{Config as I2cConfig, I2c, Master};
 use embassy_stm32::interrupt::typelevel;
 use embassy_stm32::mode::Blocking;
@@ -83,15 +85,16 @@ use encoder::*;
 mod rtc;
 use app_state::{
     flags::{CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED, PRESSURE_INIT_OK},
-    ThrowawayAlarmState,
+    AlertTimeState,
+    // ThrowawayAlarmState
 };
 use rtc::*;
 
 bind_interrupts!(struct Irqs {
     // This is needed for RTC.
     EXTI0 => InterruptHandler<typelevel::EXTI0>;
-    // This is needed for the alert.
-    EXTI1 => InterruptHandler<typelevel::EXTI1>;
+    // // This is needed for the alert.
+    // EXTI1 => InterruptHandler<typelevel::EXTI1>;
     // This is needed for encoder.
     // CLK is on PB7 (EXTI line 7) and the reset button on PB5 (EXTI line 5). On
     // STM32F1 lines 5..=9 are multiplexed onto the single EXTI9_5 NVIC vector, so
@@ -113,21 +116,6 @@ fn rtc_to_app_time(t: &DateTime) -> Option<AppDateTime> {
         second: t.second,
     })
     .ok()
-}
-
-fn app_to_rtc_time(t: AppDateTime) -> Option<DateTime> {
-    let civil = t.to_civil();
-    Some(DateTime {
-        year: u8::try_from(civil.year.checked_sub(2000)?)
-            .ok()
-            .filter(|y| *y <= 99)?,
-        month: civil.month,
-        day: civil.day,
-        weekday: 1,
-        hour: civil.hour,
-        minute: civil.minute,
-        second: civil.second,
-    })
 }
 
 enum Knob {
@@ -157,6 +145,11 @@ fn handle_knob(state: &AppState, clock: AppDateTime, knob: Knob) {
             }
         }
         DisplayMode::SettingsMenu => {
+            if matches!(knob, Knob::Click) && state.choose_alert_state(state.get_settings_cursor())
+            {
+                return;
+            }
+
             let moved = match knob {
                 Knob::Up => state.navigate_settings(Dir::Backward),
                 Knob::Down => state.navigate_settings(Dir::Foreward),
@@ -174,25 +167,16 @@ fn handle_knob(state: &AppState, clock: AppDateTime, knob: Knob) {
             };
             let cursor = state.get_settings_cursor();
 
-            let time_set = &state.menu_items.time_set;
-            // The clock offset is only seconds, so a year and a month are approximated.
-            let time_set_step: Option<i32> = if cursor == time_set.set_yy {
-                Some(365 * 86_400)
-            } else if cursor == time_set.set_mm {
-                Some(30 * 86_400)
-            } else if cursor == time_set.set_dd {
-                Some(86_400)
-            } else if cursor == time_set.set_hour {
-                Some(3_600)
-            } else if cursor == time_set.set_minute {
-                Some(60)
-            } else {
-                None
-            };
-            if let Some(step) = time_set_step {
+            if let Some(step) = state.menu_items.time_set.step(cursor) {
                 if delta != 0 {
                     shift_clock_offset(state, delta * step);
                     state.set_now(clock);
+                }
+            }
+
+            if let Some(step) = state.menu_items.alert_set.step(cursor) {
+                if delta != 0 {
+                    state.shift_alert_time(delta * step);
                 }
             }
 
@@ -346,6 +330,9 @@ async fn main(_spawner: Spawner) {
                 if clock_offset.seconds() != 0 {
                     update_rtc_clock(&app_state, &rtc_clock, &i2c, clock_offset).await;
                 }
+                if app_state.get_alert_needs_rtc_update() {
+                    update_rtc_alert(&app_state, &i2c).await;
+                }
             }
             // Debounce the encoder and button: ignore edges for 100 ms after each action.
             Timer::after_millis(100).await;
@@ -409,20 +396,20 @@ async fn main(_spawner: Spawner) {
         }
     };
 
-    // DS3231 INT/SQW is open-drain — pull-up keeps the line high until the
-    // alarm asserts it low. Use EXTI so the falling edge can wake STOP mode.
-    let mut int_pin = ExtiInput::new(p.PA1, p.EXTI1, Pull::Up, Irqs);
-    let alarm_loop = async {
-        loop {
-            if let ThrowawayAlarmState::Armed = app_state.get_alarm_state() {
-                int_pin.wait_for_low().await;
-                info!("alarm loop woken up!");
-                app_state.set_alarm_state(ThrowawayAlarmState::Fired);
-            } else {
-                Timer::after_millis(1000).await;
-            }
-        }
-    };
+    // // DS3231 INT/SQW is open-drain — pull-up keeps the line high until the
+    // // alarm asserts it low. Use EXTI so the falling edge can wake STOP mode.
+    // let mut int_pin = ExtiInput::new(p.PA1, p.EXTI1, Pull::Up, Irqs);
+    // let alarm_loop = async {
+    //     loop {
+    //         if let ThrowawayAlarmState::Armed = app_state.get_alarm_state() {
+    //             int_pin.wait_for_low().await;
+    //             info!("alarm loop woken up!");
+    //             app_state.set_alarm_state(ThrowawayAlarmState::Fired);
+    //         } else {
+    //             Timer::after_millis(1000).await;
+    //         }
+    //     }
+    // };
 
     let display_loop = async {
         loop {
@@ -451,14 +438,15 @@ async fn main(_spawner: Spawner) {
         }
     };
 
-    join5(
-        sensor_loop,
-        encoder_loop,
-        clock_loop,
-        alarm_loop,
-        display_loop,
-    )
-    .await;
+    // join5(
+    //     sensor_loop,
+    //     encoder_loop,
+    //     clock_loop,
+    //     alarm_loop,
+    //     display_loop,
+    // )
+    // .await;
+    join4(sensor_loop, encoder_loop, clock_loop, display_loop).await;
     //let mut led = Output::new(p.PC13, Level::High, Speed::Low);
     //loop {
     //    Timer::after_millis(500).await;
@@ -494,5 +482,52 @@ async fn update_rtc_clock(
             error!("Edited time does not fit the RTC");
             state.set_flag(CLOCK_FAILED);
         }
+    }
+}
+
+fn app_to_rtc_time(t: AppDateTime) -> Option<DateTime> {
+    let civil = t.to_civil();
+    Some(DateTime {
+        year: u8::try_from(civil.year.checked_sub(2000)?)
+            .ok()
+            .filter(|y| *y <= 99)?,
+        month: civil.month,
+        day: civil.day,
+        weekday: 1,
+        hour: civil.hour,
+        minute: civil.minute,
+        second: civil.second,
+    })
+}
+
+async fn update_rtc_alert(
+    state: &AppState,
+    i2c: &Mutex<NoopRawMutex, I2c<'static, Blocking, Master>>,
+) {
+    let alert = state.get_desired_alert_time_state();
+    let mut bus = i2c.lock().await;
+    match write_alert_to_rtc(&mut bus, alert) {
+        Ok(()) => {
+            info!("Alert saved to RTC");
+            state.set_alert_needs_rtc_update(false);
+        }
+        Err(e) => error!("Failed to save alert to RTC: {:?}", e),
+    }
+}
+
+fn write_alert_to_rtc(
+    bus: &mut I2c<'static, Blocking, Master>,
+    alert: AlertTimeState,
+) -> Result<(), embassy_stm32::i2c::Error> {
+    let time = match alert {
+        AlertTimeState::Unset => None,
+        AlertTimeState::Disabled(t) | AlertTimeState::Enabled(t) => Some(t.to_civil()),
+    };
+    if let Some(t) = time {
+        ds3231_set_alarm1_hms(bus, t.hour, t.minute, t.second)?;
+    }
+    match alert {
+        AlertTimeState::Enabled(_) => ds3231_enable_alarm1(bus),
+        AlertTimeState::Unset | AlertTimeState::Disabled(_) => ds3231_disable_alarm1(bus),
     }
 }
