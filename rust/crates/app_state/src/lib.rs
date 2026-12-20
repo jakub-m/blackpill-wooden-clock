@@ -149,6 +149,7 @@ impl AppState<DateTime> {
         };
         if let Ok(shifted) = shifted {
             self.set_desired_alert_time_state(shifted);
+            self.set_alert_needs_rtc_update(true);
         }
     }
 
@@ -170,6 +171,7 @@ impl AppState<DateTime> {
             return false;
         };
         self.set_desired_alert_time_state(chosen);
+        self.set_alert_needs_rtc_update(true);
         self.set_settings_cursor(alert_set.state);
         true
     }
@@ -298,7 +300,6 @@ impl<T: Copy + PartialEq> AppState<T> {
     pub fn set_desired_alert_time_state(&self, v: AlertTimeState) {
         if self.desired_alert_time_state.get() != v {
             self.desired_alert_time_state.set(v);
-            self.alert_needs_rtc_update.set(true);
             self.set_dirty();
         }
     }
