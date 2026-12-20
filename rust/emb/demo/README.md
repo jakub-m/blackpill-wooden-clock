@@ -4,10 +4,6 @@ Flask budget:
 
 # TODO
 
-## bugs
-
-- days have approx. offset.
-
 ## display
 
 - refine display so it is beautiful

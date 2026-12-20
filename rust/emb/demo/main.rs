@@ -84,7 +84,10 @@ mod encoder;
 use encoder::*;
 mod rtc;
 use app_state::{
-    flags::{CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED, PRESSURE_INIT_OK},
+    flags::{
+        ALERT_FAILED, CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED,
+        PRESSURE_INIT_OK,
+    },
     AlertTimeState,
     // ThrowawayAlarmState
 };
@@ -473,8 +476,12 @@ async fn update_rtc_alert(
         Ok(()) => {
             info!("Alert saved to RTC");
             state.set_alert_needs_rtc_update(false);
+            state.clear_flag(ALERT_FAILED);
         }
-        Err(e) => error!("Failed to save alert to RTC: {:?}", e),
+        Err(e) => {
+            error!("Failed to save alert to RTC: {:?}", e);
+            state.set_flag(ALERT_FAILED);
+        }
     }
 }
 

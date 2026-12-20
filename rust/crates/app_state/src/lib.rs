@@ -14,7 +14,8 @@ use display::{
     traits::{Diagnostics, Environment, GetAlert, GetNow, GetTimeStyle, TimeStyle, TimeText},
 };
 use flags::{
-    uflag, CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED, PRESSURE_INIT_OK,
+    uflag, ALERT_FAILED, CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED,
+    PRESSURE_INIT_OK,
 };
 use minimal_datetime::datetime::{DateTime, Span};
 
@@ -31,6 +32,8 @@ pub mod flags {
     pub const PRESSURE_INIT_OK: uflag = 1 << 3;
     /// Pressure initializatin or read failed.
     pub const PRESSURE_FAILED: uflag = 1 << 4;
+    /// Hardware alert failed.
+    pub const ALERT_FAILED: uflag = 1 << 5;
 }
 
 /// State of the whole application. This state is read and written by different
@@ -271,6 +274,14 @@ impl<T: Copy + PartialEq> AppState<T> {
             self.set_dirty();
         }
     }
+    pub fn clear_flag(&self, v: uflag) {
+        let c = self.flags.get();
+        let updated = c & !v;
+        if updated != c {
+            self.flags.set(updated);
+            self.set_dirty();
+        }
+    }
     pub fn check_flag(&self, v: uflag) -> bool {
         let flags = self.flags.get();
         flags & v > 0
@@ -325,12 +336,13 @@ impl<T: Copy + PartialEq> Environment for AppState<T> {
 
 impl<T: Copy + PartialEq> Diagnostics for AppState<T> {
     fn for_each_flag(&self, visit: &mut dyn FnMut(&str, bool)) {
-        const FLAG_NAMES: [(uflag, &str); 5] = [
+        const FLAG_NAMES: [(uflag, &str); 6] = [
             (CLOCK_FAILED, "clock failed"),
             (HUMIDITY_INIT_OK, "env sensor init ok"),
             (HUMIDITY_FAILED, "humidity failed"),
             (PRESSURE_INIT_OK, "pressure init ok"),
             (PRESSURE_FAILED, "pressure failed"),
+            (ALERT_FAILED, "alert failed"),
         ];
         for (flag, name) in FLAG_NAMES {
             visit(name, self.check_flag(flag));
@@ -338,7 +350,7 @@ impl<T: Copy + PartialEq> Diagnostics for AppState<T> {
     }
 
     fn any_failed(&self) -> bool {
-        [CLOCK_FAILED, HUMIDITY_FAILED, PRESSURE_FAILED]
+        [CLOCK_FAILED, HUMIDITY_FAILED, PRESSURE_FAILED, ALERT_FAILED]
             .into_iter()
             .any(|flag| self.check_flag(flag))
     }
