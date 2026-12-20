@@ -49,9 +49,9 @@ use app_state::DisplayMode;
 use defmt::*;
 use defmt_rtt as _;
 use display::{
-    display_environment::display_environment, display_failure::display_failure,
-    display_time::display_time_styled, displayable::menu_view::draw_menu, navigable_menu::Dir,
-    traits::GetTimeStyle,
+    display_alert::display_alert, display_environment::display_environment,
+    display_failure::display_failure, display_time::display_time_styled,
+    displayable::menu_view::draw_menu, navigable_menu::Dir, traits::GetTimeStyle,
 };
 use embassy_executor::Spawner;
 use embassy_futures::join::join5;
@@ -409,6 +409,7 @@ async fn main(_spawner: Spawner) {
                     display_time_styled(&app_state, &mut display);
                     display_environment(&app_state, &mut display);
                     display_failure(&app_state, &mut display);
+                    display_alert(&app_state, &mut display);
                 }
                 DisplayMode::SettingsMenu => draw_menu(
                     &mut display,

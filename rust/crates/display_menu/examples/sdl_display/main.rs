@@ -19,13 +19,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 type AppState = app_state::AppState<DateTime>;
 use app_state::{
     flags::{CLOCK_FAILED, HUMIDITY_INIT_OK},
-    DisplayMode,
+    AlertRingState, DisplayMode,
 };
 
 use display::{
-    display_environment::display_environment, display_failure::display_failure,
-    display_time::display_time_styled, displayable::menu_view::draw_menu, navigable_menu::Dir,
-    traits::GetTimeStyle,
+    display_alert::display_alert, display_environment::display_environment,
+    display_failure::display_failure, display_time::display_time_styled,
+    displayable::menu_view::draw_menu, navigable_menu::Dir, traits::GetTimeStyle,
 };
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
@@ -90,6 +90,7 @@ fn main() {
                 display_time_styled(&app_state, &mut display);
                 display_environment(&app_state, &mut display);
                 display_failure(&app_state, &mut display);
+                display_alert(&app_state, &mut display);
             }
             DisplayMode::SettingsMenu => display_settings_menu(&app_state, &mut display),
         }
@@ -105,6 +106,19 @@ fn main() {
                     }
             ) {
                 break 'running;
+            }
+            if matches!(
+                event,
+                SimulatorEvent::KeyDown {
+                    keycode: Keycode::A,
+                    ..
+                }
+            ) {
+                app_state.set_alert_ring_state(match app_state.get_alert_ring_state() {
+                    AlertRingState::Silent => AlertRingState::Ringing,
+                    AlertRingState::Ringing => AlertRingState::Silent,
+                });
+                continue;
             }
             enum Knob {
                 Up,

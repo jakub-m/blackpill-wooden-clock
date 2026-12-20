@@ -13,8 +13,6 @@ Flask budget:
 
 ## alert
 
-- Set alert in menu
-- Toggle alert on and off
 - Show on the main screen that the alert is armed
 - Play the sound on alert
 

@@ -87,6 +87,14 @@ impl AlertTimeState {
     }
 }
 
+/// Tells if the alert is ringing or not. This, in turn, triggers the blinking or music.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AlertRingState {
+    Silent,
+    Ringing,
+}
+
 pub trait GetAlert {
     fn get_desired_alert_time_state(&self) -> AlertTimeState;
+    fn get_alert_ring_state(&self) -> AlertRingState;
 }

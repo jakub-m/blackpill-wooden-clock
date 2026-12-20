@@ -8,7 +8,7 @@ use embedded_graphics::{
 use crate::{buf::write_into, traits::Environment};
 
 /// The row sits under the large time, at the bottom of the 64 px display, 10 px tall.
-const ENV_Y: i32 = 54;
+pub(crate) const ENV_Y: i32 = 54;
 /// Leaves the bottom left corner to the failure indicator.
 const ENV_LEFT_X: i32 = 8;
 

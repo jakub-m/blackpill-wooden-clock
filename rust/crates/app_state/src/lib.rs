@@ -6,7 +6,7 @@
 
 use core::cell::Cell;
 
-pub use display::traits::AlertTimeState;
+pub use display::traits::{AlertRingState, AlertTimeState};
 use display::{
     buf::{write_into, Buf},
     menu::{build_menu, MenuItemType, MenuItems, MENU_SIZE},
@@ -101,13 +101,6 @@ pub enum DisplayMode {
     Time,
     /// Settings menu, navigable with the knob.
     SettingsMenu,
-}
-
-/// Tells if the alert is ringing or not. This, in turn, triggers the blinking or music.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum AlertRingState {
-    Silent,
-    Ringing,
 }
 
 impl<T: Copy + PartialEq + Default> Default for AppState<T> {
@@ -370,6 +363,9 @@ impl<T: Copy + PartialEq> Diagnostics for AppState<T> {
 impl<T: Copy + PartialEq> GetAlert for AppState<T> {
     fn get_desired_alert_time_state(&self) -> AlertTimeState {
         AppState::get_desired_alert_time_state(self)
+    }
+    fn get_alert_ring_state(&self) -> AlertRingState {
+        AppState::get_alert_ring_state(self)
     }
 }
 
