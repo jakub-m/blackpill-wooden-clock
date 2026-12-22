@@ -26,6 +26,8 @@
 //! other:
 //! - Display log
 //! - DMA for SPI (display) and I2C (env. sensor)
+//! - If we don't display the seconds, do not update the state every second
+//! (dirty=false, seconds should not change every secon).
 
 #![no_std]
 #![no_main]
@@ -409,7 +411,13 @@ async fn main(_spawner: Spawner) {
 
     let display_loop = async {
         loop {
+            // is_dirty updates every second because this is how often RTC is read.
             let is_dirty = app_state.reset_dirty();
+
+            let should_negate_display =
+                matches!(app_state.get_alert_ring_state(), AlertRingState::Ringing)
+                    && app_state.get_time().second % 2 == 0;
+
             if !is_dirty {
                 Timer::after_millis(100).await; // refresh frequency
                 continue;
@@ -418,7 +426,7 @@ async fn main(_spawner: Spawner) {
             display.clear();
             match app_state.get_display_mode() {
                 DisplayMode::Time => {
-                    display_time_styled(&app_state, &mut display);
+                    display_time_styled(&app_state, &mut display, should_negate_display);
                     display_environment(&app_state, &mut display);
                     display_failure(&app_state, &mut display);
                     display_alert(&app_state, &mut display);

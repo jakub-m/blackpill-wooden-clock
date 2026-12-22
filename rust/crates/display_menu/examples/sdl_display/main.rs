@@ -87,7 +87,10 @@ fn main() {
         display.clear(BinaryColor::Off).unwrap();
         match app_state.get_display_mode() {
             DisplayMode::Time => {
-                display_time_styled(&app_state, &mut display);
+                let should_negate_display =
+                    matches!(app_state.get_alert_ring_state(), AlertRingState::Ringing)
+                        && app_state.get_time().second % 2 == 0;
+                display_time_styled(&app_state, &mut display, should_negate_display);
                 display_environment(&app_state, &mut display);
                 display_failure(&app_state, &mut display);
                 display_alert(&app_state, &mut display);

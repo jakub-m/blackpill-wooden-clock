@@ -2,6 +2,7 @@ use embedded_graphics::{
     mono_font::{MonoFont, MonoTextStyle},
     pixelcolor::BinaryColor,
     prelude::*,
+    primitives::{PrimitiveStyle, Rectangle},
     text::{Alignment, Baseline, Text, TextStyleBuilder},
 };
 
@@ -30,7 +31,7 @@ where
         .unwrap();
 }
 
-pub fn display_time_multi_style<D, T: TimeText>(app_state: &T, display: &mut D)
+pub fn display_time_multi_style<D, T: TimeText>(app_state: &T, display: &mut D, negate: bool)
 where
     D: DrawTarget<Color = BinaryColor>,
     D::Error: core::fmt::Debug,
@@ -41,8 +42,9 @@ where
         &GOTHIC_20_W18,
         &GOTHIC_20_W26,
     ];
+    let text_color = time_text_color(display, GOTHIC_20_W8.character_size.height, negate);
     let style =
-        MultiMonoTextStyle::new(FONTS, BinaryColor::On).expect("GOTHIC_20 widths share one height");
+        MultiMonoTextStyle::new(FONTS, text_color).expect("GOTHIC_20 widths share one height");
     let top_style = TextStyleBuilder::new()
         .alignment(Alignment::Center)
         .baseline(Baseline::Top)
@@ -59,12 +61,13 @@ where
 }
 
 /// Draws the time centered at the top of the display, in the large hollow font.
-pub fn display_time_hollow<D, T: TimeText>(app_state: &T, display: &mut D)
+pub fn display_time_hollow<D, T: TimeText>(app_state: &T, display: &mut D, negate: bool)
 where
     D: DrawTarget<Color = BinaryColor>,
     D::Error: core::fmt::Debug,
 {
-    let style = MonoTextStyle::new(&GOTHIC_40_NUM_HOLLOW, BinaryColor::On);
+    let text_color = time_text_color(display, GOTHIC_40_NUM_HOLLOW.character_size.height, negate);
+    let style = MonoTextStyle::new(&GOTHIC_40_NUM_HOLLOW, text_color);
     let top_style = TextStyleBuilder::new()
         .alignment(Alignment::Center)
         .baseline(Baseline::Top)
@@ -79,13 +82,32 @@ where
 }
 
 /// Draws the time in the style chosen in the settings.
-pub fn display_time_styled<D, T: TimeText + GetTimeStyle>(app_state: &T, display: &mut D)
-where
+pub fn display_time_styled<D, T: TimeText + GetTimeStyle>(
+    app_state: &T,
+    display: &mut D,
+    negate: bool,
+) where
     D: DrawTarget<Color = BinaryColor>,
     D::Error: core::fmt::Debug,
 {
     match app_state.get_time_style() {
-        TimeStyle::Hollow => display_time_hollow(app_state, display),
-        TimeStyle::Full => display_time_multi_style(app_state, display),
+        TimeStyle::Hollow => display_time_hollow(app_state, display, negate),
+        TimeStyle::Full => display_time_multi_style(app_state, display, negate),
     }
+}
+
+fn time_text_color<D>(display: &mut D, band_height: u32, negate: bool) -> BinaryColor
+where
+    D: DrawTarget<Color = BinaryColor>,
+    D::Error: core::fmt::Debug,
+{
+    if !negate {
+        return BinaryColor::On;
+    }
+    let width = display.bounding_box().size.width;
+    Rectangle::new(Point::zero(), Size::new(width, band_height))
+        .into_styled(PrimitiveStyle::with_fill(BinaryColor::On))
+        .draw(display)
+        .unwrap();
+    BinaryColor::Off
 }
