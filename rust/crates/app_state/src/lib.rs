@@ -94,6 +94,12 @@ pub struct AppState<T: Copy + PartialEq> {
     pub menu_items: MenuItems,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClickHandled {
+    Yes,
+    No,
+}
+
 /// Main mode of display. Like, show main date-time, or show settings menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayMode {
@@ -153,6 +159,18 @@ impl AppState<DateTime> {
         self.set_alert_ring_state(AlertRingState::Ringing);
         self.set_display_mode(DisplayMode::Time);
         true
+    }
+
+    pub fn start_alert_in_five_seconds(&self, cursor: ItemId) -> ClickHandled {
+        if cursor != self.menu_items.system.alert_in_five_seconds {
+            return ClickHandled::No;
+        }
+        if let Ok(time) = self.get_time() + Span::seconds(5) {
+            self.set_desired_alert_time_state(AlertTimeState::Enabled(time));
+            self.set_alert_needs_rtc_update(true);
+        }
+        self.set_display_mode(DisplayMode::Time);
+        ClickHandled::Yes
     }
 
     /// Returns whether `choice` is one of the alert state choices. If it is, the

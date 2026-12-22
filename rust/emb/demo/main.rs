@@ -76,7 +76,7 @@ use app_state::{
         ALERT_FAILED, CLOCK_FAILED, HUMIDITY_FAILED, HUMIDITY_INIT_OK, PRESSURE_FAILED,
         PRESSURE_INIT_OK,
     },
-    AlertRingState, AlertTimeState,
+    AlertRingState, AlertTimeState, ClickHandled,
 };
 use rtc::*;
 
@@ -150,6 +150,12 @@ fn handle_knob(state: &AppState, knob: Knob) {
 
             if matches!(knob, Knob::Click) && state.start_test_alert(cursor) {
                 info!("set alert to ringing");
+            }
+
+            if matches!(knob, Knob::Click)
+                && state.start_alert_in_five_seconds(cursor) == ClickHandled::Yes
+            {
+                info!("set alert to now + 5s");
             }
 
             if cursor == state.menu_items.display.time_style && delta != 0 {
@@ -360,9 +366,10 @@ async fn main(_spawner: Spawner) {
     // alarm asserts it low. Use EXTI so the falling edge can wake STOP mode.
     let mut int_pin = ExtiInput::new(p.PA1, p.EXTI1, Pull::Up, Irqs);
     let alert_loop = async {
+        debug!("entering alert loop");
         loop {
             int_pin.wait_for_low().await;
-            info!("alert loop woken up!");
+            info!("ALERT LOOP WOKEN UP!");
             app_state.set_alert_ring_state(AlertRingState::Ringing);
             if let Err(e) = clear_alert_flag(&i2c).await {
                 error!("Failed to clear alert flag in RTC: {:?}", e);

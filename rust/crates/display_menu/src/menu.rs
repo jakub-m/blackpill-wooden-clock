@@ -14,7 +14,7 @@ use crate::{
     traits::{Diagnostics, GetAlert, GetNow, GetTimeStyle},
 };
 
-pub const MENU_SIZE: usize = 38;
+pub const MENU_SIZE: usize = 39;
 
 /// Concrete types of menu items. Like, text, particular icon, etc.
 #[derive(Debug)]
@@ -45,6 +45,7 @@ pub struct MenuItems {
 
 pub struct SystemMenuItems {
     pub test_alert: ItemId,
+    pub alert_in_five_seconds: ItemId,
 }
 
 /// Items of the display menu that the knob edits.
@@ -171,11 +172,16 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
 
     let alert_set = build_alert_set_menu_items(&mut builder, node_set_alert);
 
-    let [node_system_back, node_diagnostics, node_diagnostics_screen, node_test_alert] =
+    let [node_system_back, node_diagnostics, node_diagnostics_screen, node_test_alert, node_alert_in_five_seconds] =
         builder.items();
     builder.bridge(node_system, node_system_back).unwrap();
     builder
-        .arrange_within_level(&[node_system_back, node_diagnostics, node_test_alert])
+        .arrange_within_level(&[
+            node_system_back,
+            node_diagnostics,
+            node_test_alert,
+            node_alert_in_five_seconds,
+        ])
         .unwrap();
     builder
         .set_value(node_system_back, MenuItemType::StaticText("back"))
@@ -185,6 +191,12 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
         .unwrap();
     builder
         .set_value(node_test_alert, MenuItemType::StaticText("test alert"))
+        .unwrap();
+    builder
+        .set_value(
+            node_alert_in_five_seconds,
+            MenuItemType::StaticText("alert +5s"),
+        )
         .unwrap();
     builder
         .bridge(node_diagnostics, node_diagnostics_screen)
@@ -205,6 +217,7 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
             },
             system: SystemMenuItems {
                 test_alert: node_test_alert,
+                alert_in_five_seconds: node_alert_in_five_seconds,
             },
         },
     )

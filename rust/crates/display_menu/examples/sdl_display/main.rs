@@ -198,6 +198,7 @@ fn main() {
 
                 if matches!(knob, Knob::Click) {
                     app_state.start_test_alert(app_state.get_settings_cursor());
+                    app_state.start_alert_in_five_seconds(app_state.get_settings_cursor());
                 }
 
                 if app_state.get_settings_cursor() == app_state.menu_items.display.time_style
