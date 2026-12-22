@@ -13,7 +13,7 @@ Flask budget:
 
 ## alert
 
-- Show on the main screen that the alert is armed
+- Blink main screen or show extra sign
 - Play the sound on alert
 
 ## hardware

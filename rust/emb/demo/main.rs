@@ -1,16 +1,5 @@
 //! This is a demo of all the capabilities of the board.
 //!
-//! # Tested
-//! - Humidity, temperature, pressure
-//! - OLED display
-//! - Setting RTC
-//! - Temperature
-//! - Encoder knob
-//! - Setting alarm in RTC
-//! - Fluent update of the screen on encoder
-//! - Storing settings in EEPROM
-//! - Audio, any sound
-//!
 //! # Missing essentials
 //! - Battery wake up
 //! - Wake-on-knob
@@ -19,7 +8,6 @@
 //! clock:
 //! - Sleep, wake up on alarm (this is done in rtc.rs)
 //! ux:
-//! - Navigable menu
 //! - Display brightness control
 //! power:
 //! - Battery estimate
@@ -54,7 +42,7 @@ use display::{
     displayable::menu_view::draw_menu, navigable_menu::Dir, traits::GetTimeStyle,
 };
 use embassy_executor::Spawner;
-use embassy_futures::join::join5;
+use embassy_futures::join::{join, join5};
 use embassy_futures::select::{select, Either};
 use embassy_stm32::bind_interrupts;
 use embassy_stm32::exti::{ExtiInput, InterruptHandler};
@@ -71,9 +59,10 @@ use ssd1309::{prelude::*, Builder};
 
 use defmt::debug;
 use embassy_stm32::gpio::{Level, Output, Speed};
-use embassy_stm32::Config;
 use embassy_time::{Delay, Timer};
 
+mod audio;
+use audio::Audio;
 mod oled_display;
 use oled_display::*;
 mod environ_sensor;
@@ -179,12 +168,7 @@ fn handle_knob(state: &AppState, clock: DateTime, knob: Knob) {
 async fn main(_spawner: Spawner) {
     debug!("hello");
 
-    let mut config = Config::default();
-    {
-        use embassy_stm32::rcc::*;
-        config.rcc.sys = Sysclk::HSI;
-    }
-    let p = embassy_stm32::init(config);
+    let p = embassy_stm32::init(audio::max_clock_config());
 
     let mut oled_display = init_oled_display(OledDisplayPins {
         oled_reset: p.PA4,
@@ -395,6 +379,34 @@ async fn main(_spawner: Spawner) {
         }
     };
 
+    let audio_loop = async {
+        let mut audio = Audio::new(p.TIM1, p.PA10, p.PB15);
+        let mut is_audio_playing = false;
+        loop {
+            let ringing = matches!(app_state.get_alert_ring_state(), AlertRingState::Ringing);
+
+            if is_audio_playing {
+                if ringing {
+                    // ok
+                } else {
+                    audio.stop();
+                    is_audio_playing = false;
+                }
+                // Audio is playing so keep shorter reaction loop to react on the knob press.
+                Timer::after_millis(100).await;
+            } else {
+                // audio in not playing
+                if ringing {
+                    audio.start();
+                    is_audio_playing = true;
+                } else {
+                    // ok
+                }
+                Timer::after_millis(1000).await;
+            }
+        }
+    };
+
     let display_loop = async {
         loop {
             let is_dirty = app_state.reset_dirty();
@@ -423,12 +435,15 @@ async fn main(_spawner: Spawner) {
         }
     };
 
-    join5(
-        sensor_loop,
-        encoder_loop,
-        clock_loop,
-        alert_loop,
-        display_loop,
+    join(
+        join5(
+            sensor_loop,
+            encoder_loop,
+            clock_loop,
+            alert_loop,
+            display_loop,
+        ),
+        audio_loop,
     )
     .await;
     //let mut led = Output::new(p.PC13, Level::High, Speed::Low);
