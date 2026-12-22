@@ -52,8 +52,11 @@ pub struct AppState<T: Copy + PartialEq> {
     /// Temperature in Celsius.
     temp_c: Cell<f32>,
 
-    /// Current time.
-    current_time: Cell<T>,
+    /// Time read from the RTC.
+    time_from_rtc: Cell<T>,
+
+    /// Time the user set in the settings. `None` until the user changes it.
+    desired_time_set_in_settings: Cell<Option<T>>,
 
     /// Extra binary flags.
     flags: Cell<uflag>,
@@ -78,9 +81,6 @@ pub struct AppState<T: Copy + PartialEq> {
 
     /// Tells if the alert is ringing _now_.
     alert_ring_state: Cell<AlertRingState>,
-
-    /// Offset of the clock, used when the user changes the date time settings.
-    clock_offset: Cell<Span>,
 
     /// What the display shows.
     display_mode: Cell<DisplayMode>,
@@ -110,13 +110,13 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
             settings_cursor: Cell::new(settings_menu.get_init_item_id()),
             settings_menu,
             menu_items,
-            clock_offset: Cell::new(Span::ZERO),
             display_mode: Cell::new(DisplayMode::Time),
             time_style: Default::default(),
             humidity_pct: Default::default(),
             pressure_pa: Default::default(),
             temp_c: Default::default(),
-            current_time: Default::default(),
+            time_from_rtc: Default::default(),
+            desired_time_set_in_settings: Cell::new(None),
             flags: Default::default(),
             dirty: Cell::new(false),
             alert_needs_rtc_update: Cell::new(false),
@@ -127,11 +127,10 @@ impl<T: Copy + PartialEq + Default> Default for AppState<T> {
 }
 
 impl AppState<DateTime> {
-    /// Local wall-clock time is the clock plus the clock offset.
-    pub fn set_now(&self, clock: DateTime) {
-        let now =
-            (clock + self.get_clock_offset()).expect("date with clock offset is out of range");
-        self.set_time(&now);
+    pub fn shift_desired_time_set_in_settings(&self, span: Span) {
+        if let Ok(shifted) = self.get_time() + span {
+            self.set_desired_time_set_in_settings(Some(shifted));
+        }
     }
 
     pub fn shift_alert_time(&self, span: Span) {
@@ -145,6 +144,15 @@ impl AppState<DateTime> {
             self.set_desired_alert_time_state(shifted);
             self.set_alert_needs_rtc_update(true);
         }
+    }
+
+    pub fn start_test_alert(&self, cursor: ItemId) -> bool {
+        if cursor != self.menu_items.system.test_alert {
+            return false;
+        }
+        self.set_alert_ring_state(AlertRingState::Ringing);
+        self.set_display_mode(DisplayMode::Time);
+        true
     }
 
     /// Returns whether `choice` is one of the alert state choices. If it is, the
@@ -172,12 +180,12 @@ impl AppState<DateTime> {
 }
 
 impl<T: Copy + PartialEq> AppState<T> {
-    pub fn get_clock_offset(&self) -> Span {
-        self.clock_offset.get()
+    pub fn get_desired_time_set_in_settings(&self) -> Option<T> {
+        self.desired_time_set_in_settings.get()
     }
-    pub fn set_clock_offset(&self, v: Span) {
-        if self.clock_offset.get() != v {
-            self.clock_offset.set(v);
+    pub fn set_desired_time_set_in_settings(&self, v: Option<T>) {
+        if self.desired_time_set_in_settings.get() != v {
+            self.desired_time_set_in_settings.set(v);
             self.set_dirty();
         }
     }
@@ -232,15 +240,19 @@ impl<T: Copy + PartialEq> AppState<T> {
     pub fn get_temp_c(&self) -> f32 {
         self.temp_c.get()
     }
-    pub fn set_time(&self, v: &T) {
-        let c = self.current_time.get();
-        if c != *v {
-            self.current_time.set(*v);
+    pub fn set_time_from_rtc(&self, v: &T) {
+        if self.time_from_rtc.get() != *v {
+            self.time_from_rtc.set(*v);
             self.set_dirty();
         }
     }
+    pub fn get_time_from_rtc(&self) -> T {
+        self.time_from_rtc.get()
+    }
     pub fn get_time(&self) -> T {
-        self.current_time.get()
+        self.desired_time_set_in_settings
+            .get()
+            .unwrap_or_else(|| self.time_from_rtc.get())
     }
     pub fn set_humidity(&self, v: f32) {
         let c = self.humidity_pct.get();

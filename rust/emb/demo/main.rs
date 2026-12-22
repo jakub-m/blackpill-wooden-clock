@@ -27,21 +27,20 @@
 //! - Display log
 //! - DMA for SPI (display) and I2C (env. sensor)
 //! - If we don't display the seconds, do not update the state every second
-//! (dirty=false, seconds should not change every secon).
+//! (dirty=false, seconds should not change every secon). Mind, this will break alert blinking the numbers, because blinking depends on rtc updatig dirty flag every second.
 
 #![no_std]
 #![no_main]
 
-use core::cell::Cell;
 use core::future::pending;
 
 use app_state::DisplayMode;
 use defmt::*;
 use defmt_rtt as _;
 use display::{
-    display_alert::display_alert, display_environment::display_environment,
-    display_failure::display_failure, display_time::display_time_styled,
-    displayable::menu_view::draw_menu, navigable_menu::Dir, traits::GetTimeStyle,
+    display_environment::display_environment, display_failure::display_failure,
+    display_time::display_time_styled, displayable::menu_view::draw_menu, navigable_menu::Dir,
+    traits::GetTimeStyle,
 };
 use embassy_executor::Spawner;
 use embassy_futures::join::{join, join5};
@@ -55,7 +54,7 @@ use embassy_stm32::mode::Blocking;
 use embassy_stm32::time::Hertz;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::mutex::Mutex;
-use minimal_datetime::datetime::{DateTime, Span};
+use minimal_datetime::datetime::DateTime;
 use panic_probe as _;
 use ssd1309::{prelude::*, Builder};
 
@@ -103,16 +102,11 @@ enum Knob {
     Click,
 }
 
-fn shift_clock_offset(state: &AppState, span: Span) {
-    let clock_offset = state.get_clock_offset();
-    state.set_clock_offset(clock_offset + span);
-}
-
 /// Translates one knob action to the change of the menu and of the app state.
 /// `clock` is the last time read from the RTC, without the user clock offset. The clock offset
 /// is applied right away, so the edit is visible without waiting for the next
 /// RTC read.
-fn handle_knob(state: &AppState, clock: DateTime, knob: Knob) {
+fn handle_knob(state: &AppState, knob: Knob) {
     match state.get_display_mode() {
         DisplayMode::Time => {
             if matches!(knob, Knob::Click) {
@@ -144,8 +138,7 @@ fn handle_knob(state: &AppState, clock: DateTime, knob: Knob) {
 
             if let Some(step) = state.menu_items.time_set.step(cursor) {
                 if delta != 0 {
-                    shift_clock_offset(state, if delta < 0 { -step } else { step });
-                    state.set_now(clock);
+                    state.shift_desired_time_set_in_settings(if delta < 0 { -step } else { step });
                 }
             }
 
@@ -153,6 +146,10 @@ fn handle_knob(state: &AppState, clock: DateTime, knob: Knob) {
                 if delta != 0 {
                     state.shift_alert_time(if delta < 0 { -step } else { step });
                 }
+            }
+
+            if matches!(knob, Knob::Click) && state.start_test_alert(cursor) {
+                info!("set alert to ringing");
             }
 
             if cursor == state.menu_items.display.time_style && delta != 0 {
@@ -266,9 +263,6 @@ async fn main(_spawner: Spawner) {
     if bmp280.is_some() {
         app_state.set_flag(PRESSURE_INIT_OK);
     }
-    // Last time read from the RTC, before the user clock offset is added.
-    let rtc_clock: Cell<DateTime> = Cell::new(DateTime::default());
-
     // The encoder loop reacts on the user rotating encoder knob or pushing the
     // button. All the encoder actions translate to the changes in the app state
     // and menu state.
@@ -291,15 +285,14 @@ async fn main(_spawner: Spawner) {
             };
             app_state.set_alert_ring_state(AlertRingState::Silent);
             let was_in_settings = matches!(app_state.get_display_mode(), DisplayMode::SettingsMenu);
-            handle_knob(&app_state, rtc_clock.get(), knob);
+            handle_knob(&app_state, knob);
             let is_in_settings = matches!(app_state.get_display_mode(), DisplayMode::SettingsMenu);
 
             if !was_in_settings && is_in_settings {
-                app_state.set_clock_offset(Span::ZERO);
+                app_state.set_desired_time_set_in_settings(None);
             } else if was_in_settings && !is_in_settings {
-                let clock_offset = app_state.get_clock_offset();
-                if clock_offset != Span::ZERO {
-                    update_rtc_clock(&app_state, &rtc_clock, &i2c, clock_offset).await;
+                if let Some(desired_time) = app_state.get_desired_time_set_in_settings() {
+                    update_rtc_clock(&app_state, &i2c, desired_time).await;
                 }
                 if app_state.get_alert_needs_rtc_update() {
                     update_rtc_alert(&app_state, &i2c).await;
@@ -316,8 +309,7 @@ async fn main(_spawner: Spawner) {
                 let mut bus = i2c.lock().await;
                 match ds3231_read_time(&mut bus) {
                     Ok(d) if d.is_valid() => {
-                        rtc_clock.set(d);
-                        app_state.set_now(d);
+                        app_state.set_time_from_rtc(&d);
                     }
                     Ok(_) => app_state.set_flag(CLOCK_FAILED),
                     Err(_) => app_state.set_flag(CLOCK_FAILED),
@@ -335,7 +327,6 @@ async fn main(_spawner: Spawner) {
         }
         debug!("loop on readings");
         loop {
-            debug!("read time");
             {
                 let mut bus = i2c.lock().await;
                 match aht20_read(&mut bus).await {
@@ -429,7 +420,6 @@ async fn main(_spawner: Spawner) {
                     display_time_styled(&app_state, &mut display, should_negate_display);
                     display_environment(&app_state, &mut display);
                     display_failure(&app_state, &mut display);
-                    display_alert(&app_state, &mut display);
                 }
                 DisplayMode::SettingsMenu => draw_menu(
                     &mut display,
@@ -463,23 +453,15 @@ async fn main(_spawner: Spawner) {
 
 async fn update_rtc_clock(
     state: &AppState,
-    rtc_clock: &Cell<DateTime>,
     i2c: &Mutex<NoopRawMutex, I2c<'static, Blocking, Master>>,
-    clock_offset: Span,
+    desired_time: DateTime,
 ) {
-    let Ok(new_time) = rtc_clock.get() + clock_offset else {
-        error!("Edited time does not fit the RTC");
-        state.set_flag(CLOCK_FAILED);
-        return;
-    };
-
     let mut bus = i2c.lock().await;
-    match ds3231_set_time(&mut bus, &new_time) {
+    match ds3231_set_time(&mut bus, &desired_time) {
         Ok(()) => {
-            info!("Time saved to RTC");
-            rtc_clock.set(new_time);
-            state.set_now(new_time);
-            state.set_clock_offset(Span::ZERO);
+            info!("Time saved to RTC: {}", desired_time);
+            state.set_time_from_rtc(&desired_time);
+            state.set_desired_time_set_in_settings(None);
         }
         Err(e) => {
             error!("Failed to save time to RTC: {:?}", e);
@@ -503,7 +485,16 @@ async fn update_rtc_alert(
     let mut bus = i2c.lock().await;
     match write_alert_to_rtc(&mut bus, alert) {
         Ok(()) => {
-            info!("Alert saved to RTC");
+            match alert.time() {
+                Some(t) => info!(
+                    "Alert set in RTC: {} at {=u8:02}:{=u8:02}:{=u8:02}",
+                    alert.name(),
+                    t.hour,
+                    t.minute,
+                    t.second
+                ),
+                None => info!("Alert set in RTC: {}", alert.name()),
+            }
             state.set_alert_needs_rtc_update(false);
             state.clear_flag(ALERT_FAILED);
         }

@@ -14,7 +14,7 @@ use embedded_graphics_simulator::{
 };
 
 use minimal_datetime::datetime::{DateTime, Span};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 type AppState = app_state::AppState<DateTime>;
 use app_state::{
@@ -23,9 +23,9 @@ use app_state::{
 };
 
 use display::{
-    display_alert::display_alert, display_environment::display_environment,
-    display_failure::display_failure, display_time::display_time_styled,
-    displayable::menu_view::draw_menu, navigable_menu::Dir, traits::GetTimeStyle,
+    display_environment::display_environment, display_failure::display_failure,
+    display_time::display_time_styled, displayable::menu_view::draw_menu, navigable_menu::Dir,
+    traits::GetTimeStyle,
 };
 
 const GREEN: Rgb888 = Rgb888::new(144, 245, 74);
@@ -54,9 +54,12 @@ fn now_utc() -> DateTime {
     (DateTime::default() + span).expect("time is out of range")
 }
 
-fn shift_clock_offset(app_state: &AppState, span: Span) {
-    let clock_offset = app_state.get_clock_offset();
-    app_state.set_clock_offset(clock_offset + span);
+fn simulated_rtc_now(rtc_set: &Option<(DateTime, Instant)>) -> DateTime {
+    match rtc_set {
+        Some((time, set_at)) => (*time + Span::seconds(set_at.elapsed().as_secs() as i32))
+            .expect("time is out of range"),
+        None => now_utc(),
+    }
 }
 
 fn main() {
@@ -79,10 +82,23 @@ fn main() {
     app_state.set_pressure(123_400.0);
     app_state.set_flag(HUMIDITY_INIT_OK);
     app_state.set_flag(CLOCK_FAILED);
-    app_state.set_now(now_utc());
+    app_state.set_time_from_rtc(&now_utc());
+
+    let mut rtc_set: Option<(DateTime, Instant)> = None;
+    let mut was_in_settings = false;
 
     'running: loop {
-        app_state.set_now(now_utc());
+        let is_in_settings = matches!(app_state.get_display_mode(), DisplayMode::SettingsMenu);
+        if !was_in_settings && is_in_settings {
+            app_state.set_desired_time_set_in_settings(None);
+        } else if was_in_settings && !is_in_settings {
+            if let Some(desired_time) = app_state.get_desired_time_set_in_settings() {
+                rtc_set = Some((desired_time, Instant::now()));
+                app_state.set_desired_time_set_in_settings(None);
+            }
+        }
+        was_in_settings = is_in_settings;
+        app_state.set_time_from_rtc(&simulated_rtc_now(&rtc_set));
 
         display.clear(BinaryColor::Off).unwrap();
         match app_state.get_display_mode() {
@@ -93,7 +109,6 @@ fn main() {
                 display_time_styled(&app_state, &mut display, should_negate_display);
                 display_environment(&app_state, &mut display);
                 display_failure(&app_state, &mut display);
-                display_alert(&app_state, &mut display);
             }
             DisplayMode::SettingsMenu => display_settings_menu(&app_state, &mut display),
         }
@@ -167,7 +182,11 @@ fn main() {
                     let cursor = app_state.get_settings_cursor();
                     if let Some(step) = app_state.menu_items.time_set.step(cursor) {
                         if delta != 0 {
-                            shift_clock_offset(&app_state, if delta < 0 { -step } else { step });
+                            app_state.shift_desired_time_set_in_settings(if delta < 0 {
+                                -step
+                            } else {
+                                step
+                            });
                         }
                     }
                     if let Some(step) = app_state.menu_items.alert_set.step(cursor) {
@@ -175,6 +194,10 @@ fn main() {
                             app_state.shift_alert_time(if delta < 0 { -step } else { step });
                         }
                     }
+                }
+
+                if matches!(knob, Knob::Click) {
+                    app_state.start_test_alert(app_state.get_settings_cursor());
                 }
 
                 if app_state.get_settings_cursor() == app_state.menu_items.display.time_style

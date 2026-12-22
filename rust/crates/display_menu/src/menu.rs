@@ -14,7 +14,7 @@ use crate::{
     traits::{Diagnostics, GetAlert, GetNow, GetTimeStyle},
 };
 
-pub const MENU_SIZE: usize = 35;
+pub const MENU_SIZE: usize = 38;
 
 /// Concrete types of menu items. Like, text, particular icon, etc.
 #[derive(Debug)]
@@ -40,6 +40,11 @@ pub struct MenuItems {
     pub time_set: TimeSetMenuItems,
     pub alert_set: AlertSetMenuItems,
     pub display: DisplayMenuItems,
+    pub system: SystemMenuItems,
+}
+
+pub struct SystemMenuItems {
+    pub test_alert: ItemId,
 }
 
 /// Items of the display menu that the knob edits.
@@ -166,10 +171,26 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
 
     let alert_set = build_alert_set_menu_items(&mut builder, node_set_alert);
 
-    let node_diagnostics = builder.item().unwrap();
-    builder.bridge(node_system, node_diagnostics).unwrap();
+    let [node_system_back, node_diagnostics, node_diagnostics_screen, node_test_alert] =
+        builder.items();
+    builder.bridge(node_system, node_system_back).unwrap();
     builder
-        .set_value(node_diagnostics, MenuItemType::Diagnostics)
+        .arrange_within_level(&[node_system_back, node_diagnostics, node_test_alert])
+        .unwrap();
+    builder
+        .set_value(node_system_back, MenuItemType::StaticText("back"))
+        .unwrap();
+    builder
+        .set_value(node_diagnostics, MenuItemType::StaticText("diagnostics"))
+        .unwrap();
+    builder
+        .set_value(node_test_alert, MenuItemType::StaticText("test alert"))
+        .unwrap();
+    builder
+        .bridge(node_diagnostics, node_diagnostics_screen)
+        .unwrap();
+    builder
+        .set_value(node_diagnostics_screen, MenuItemType::Diagnostics)
         .unwrap();
 
     let menu = builder.build().unwrap();
@@ -181,6 +202,9 @@ pub fn build_menu() -> (Menu<MenuItemType<'static>, MENU_SIZE>, MenuItems) {
             alert_set,
             display: DisplayMenuItems {
                 time_style: node_style_select,
+            },
+            system: SystemMenuItems {
+                test_alert: node_test_alert,
             },
         },
     )

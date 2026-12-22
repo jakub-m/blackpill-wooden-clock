@@ -1,6 +1,5 @@
 #![no_std]
 pub mod buf;
-pub mod display_alert;
 pub mod display_environment;
 pub mod display_failure;
 pub mod display_time;
