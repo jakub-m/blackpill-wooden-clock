@@ -4,3 +4,4 @@ kicad/Kicad-STM32/
 # git clone git@github.com:labtroll/KiCad-DesignRules.git
 kicad/KiCad-DesignRules/
 *.bak
+*.FCBak
