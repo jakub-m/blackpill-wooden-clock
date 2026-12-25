@@ -1,8 +1,8 @@
-Flask budget:
-
-- ~7kB for pretty font
-
 # TODO
+
+## feedback
+
+- show on main if alert armed and at what hour
 
 ## display
 
