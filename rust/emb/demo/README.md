@@ -16,10 +16,6 @@
 - Blink main screen or show extra sign
 - Play the sound on alert
 
-## hardware
-
-- add cable to encoder
-
 ## design v1 case , 3d print
 
 - allow programming, leave space for cables
