@@ -25,7 +25,12 @@ after the regulator.
 
 - Add extra power pads to easily connect external power source.
 
-- Mind easy access to programmer.
+- Mind easy access to programmer wires.
+
+- Look what programmer to use exactly and what wires will be needed.
+
+- PCB should take into account mounting in the case. Leave space for supports
+or screws, or cables.
 
 ### Hardware-specific
 
