@@ -58,4 +58,6 @@ AI was also very useful to iterate on sigma-delta decoder details.
 
 ### clock open, top
 
+![img](docs/pics/clock1.jpeg)
+![img](docs/pics/clock2.jpeg)
 ![img](docs/pics/clock-top-open.jpeg)
