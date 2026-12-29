@@ -1,23 +1,34 @@
-## Bootstrapping notes
+# Home-made clock
 
-- ST-link controller might draw enough current during the programming so a
-cheap USB adapter will reset. You need USB adapter, or extender, that has
-external power supply.
+It was meant to be wooden, but it is not.
 
-- You can supply external voltage to `EN_BAT` jumper (pin close to C3).
+Feats:
 
-- To program, connect external 3.3V to the board, after the regulator (EN_BAT,
-pin closer to C3). If you connect higher voltage and the regulator, ST-Link
-will struggle and will fail to program.
+- OLED display
+- LiPo with a charger
+- Self-made simplistic sound card, with sigma-delta decoder. The output power is laughably low but an alert woke me up!
+- Humidity, temperature, pressure readings
+- RTC (does not keep time when the main battery is off, don't know why)
+- Knob to navigate menu
+- PCB, with SMD (hand soldered)
+- 3d printed case
 
-- When running the programming, you might need to press reset on board.
+See [bootstrapping notes](docs/bootstrapping.md).
+
+## AI usage
+
+High! As for coding, I would have spent too much on figuring low level details of
+the embassy and the hardware interaction. AI (Claude Haiku and Sonnet) were
+absolutely invaluable.
+
+AI was also very useful to iterate on sigma-delta decoder details.
 
 ## Lessons and learnings
 
 ### Design
 
 - Add extra lab pins for measurements. Especially, add extra VCC and GND pins
-after the regulator.
+  after the regulator.
 
 - Double check MOS body diode, to ensure the MOS is placed correctly.
 
@@ -30,19 +41,21 @@ after the regulator.
 - Look what programmer to use exactly and what wires will be needed.
 
 - PCB should take into account mounting in the case. Leave space for supports
-or screws, or cables.
+  or screws, or cables.
 
 ### Hardware-specific
 
 - DMA and PWM didn't work well. I tried to use DMA to update PWM duty, but the
-output was miserable. The long stretches of no change, then bursts of changes.
-No idea why was that. Using clock interruptions and CPU to change PWM cycle
-worked far better.
+  output was miserable. The long stretches of no change, then bursts of changes.
+  No idea why was that. Using clock interruptions and CPU to change PWM cycle
+  worked far better.
 
 ### Rust
 
 - `jiff` is too big for the very limited memory budget.
 
-## AI use
+## Gallery
 
-- Generate exemplary Rust snippets, connect the libs.
+### clock open, top
+
+![img](docs/pics/clock-top-open.jpeg)
